@@ -95,7 +95,7 @@ test('only published versions reach KATALIS; dates and registration links are va
     assert.ok(catalog.includes('Tantangan Poster Sains'))
     const page = await (await request(detailPage)).text()
     assert.match(page, /Belum diumumkan/)
-    assert.match(page, /Buka pendaftaran resmi/)
+    assert.match(page, /Buka tautan simulasi/)
 
     const updateDraft = await request(`${record}?draft=true`, {
       method: 'PATCH', token, data: { title: privateTitle, _status: 'draft' },

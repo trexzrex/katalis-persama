@@ -49,6 +49,7 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
   }
   const competition = entry.entry
   const published = entry.kind === 'ready' ? entry.entry : null
+  const fixture = entry.kind === 'ready' && entry.source === 'fixture'
   const schedule = getClassSchedule(query.kelas)
   const result = schedule ? checkAttendance(schedule, competition.attendanceStages) : undefined
   const groupName = schedule ? `${schedule.grade} ${schedule.group}` : undefined
@@ -74,11 +75,12 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
 
         <header className={styles.intro}>
           <div className={styles.tags}>
-            <span className={styles.badge}>{published ? 'Uji panel' : 'Contoh'}</span>
+            <span className={styles.badge}>{published ? (fixture ? 'Uji panel' : 'Webpersama') : 'Contoh'}</span>
             <span>{competition.category}</span>
           </div>
           <h1>{competition.title}</h1>
-          <p className={styles.demoNote}>{published ? 'Data fiktif dari panel uji Webpersama.' : 'Lomba contoh. Pendaftaran tidak tersedia.'}</p>
+          {!published && <p className={styles.demoNote}>Lomba contoh. Pendaftaran tidak tersedia.</p>}
+          {fixture && <p className={styles.demoNote}>Data fiktif dari panel uji Webpersama.</p>}
         </header>
 
         <div className={styles.schedule}>
@@ -191,8 +193,10 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
             <h2>Pendaftaran</h2>
             {published.registrationMode === 'mandiri' && published.registrationUrl ? (
               <>
-                <p>Simulasi tautan penyelenggara. Klik tidak mencatat pendaftaran di KATALIS.</p>
-                <a className={styles.button} href={published.registrationUrl}>Buka pendaftaran resmi</a>
+                <p>{fixture
+                  ? 'Simulasi tautan penyelenggara. Klik tidak mencatat pendaftaran di KATALIS.'
+                  : 'Daftar di situs penyelenggara. Membuka tautan tidak berarti kamu sudah terdaftar.'}</p>
+                <a className={styles.button} href={published.registrationUrl}>{fixture ? 'Buka tautan simulasi' : 'Buka pendaftaran resmi'}</a>
               </>
             ) : <p>Jalur lewat sekolah. Formulir pengajuan belum tersedia.</p>}
           </section>

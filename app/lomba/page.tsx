@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { connection } from 'next/server'
 import { formatCalendarDate } from '../../lib/calendar-date'
 import { competitions } from '../../lib/competitions'
 import { listPublishedCompetitions } from '../../lib/webpersama-catalog'
@@ -8,9 +9,10 @@ import styles from '../site.module.css'
 export const metadata: Metadata = { title: 'Katalog Lomba' }
 
 export default async function CompetitionCatalogPage() {
+  await connection()
   const published = await listPublishedCompetitions()
   const entries = [
-    ...(published.kind === 'ready' ? published.entries.map(competition => ({ competition, badge: 'Uji panel' })) : []),
+    ...(published.kind === 'ready' ? published.entries.map(competition => ({ competition, badge: published.source === 'fixture' ? 'Uji panel' : 'Webpersama' })) : []),
     ...competitions.map(competition => ({ competition, badge: 'Contoh' })),
   ]
   return (
@@ -21,6 +23,9 @@ export default async function CompetitionCatalogPage() {
       </header>
 
       {published.kind === 'unavailable' && <p className={styles.catalogNote}>Lomba dari Webpersama belum bisa dimuat. Muat ulang untuk mencoba lagi.</p>}
+      {published.kind === 'ready' && published.source === 'production' && published.entries.length === 0 && (
+        <p className={styles.catalogNote}>Belum ada lomba yang diterbitkan Webpersama. Kamu bisa mencoba cek jadwal di lomba contoh.</p>
+      )}
       <ul className={styles.catalog} role="list">
         {entries.map(({ competition, badge }) => (
           <li key={competition.slug}>

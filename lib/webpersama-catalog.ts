@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { competitions } from './competitions'
 import { isCalendarDate } from './school-schedule'
 
 type PublishedCompetition = {
@@ -18,7 +19,8 @@ type PublishedCompetition = {
 }
 
 function isCompetitionSlug(value: unknown): value is string {
-  return typeof value === 'string' && value.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)
+  return typeof value === 'string' && value.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) &&
+    !competitions.some(example => example.slug === value)
 }
 
 function isHttpsLink(value: unknown): value is string {
@@ -48,21 +50,25 @@ function isEntry(entry: unknown): entry is PublishedCompetition {
     (typeof fee === 'string' || fee === null) && isHttpsLink(sourceUrl) &&
     ((registrationMode === 'mandiri' && isHttpsLink(registrationUrl)) || (registrationMode === 'sekolah' && registrationUrl === null)) &&
     typeof registrationDeadline === 'string' && isCalendarDate(registrationDeadline) &&
-    Array.isArray(attendanceStages) && attendanceStages.length > 0 && attendanceStages.every(isStage)
+    Array.isArray(attendanceStages) && attendanceStages.length > 0 && attendanceStages.length <= 30 && attendanceStages.every(isStage)
 }
 
 async function requestCatalog(slug?: string) {
-  if (process.env.NODE_ENV !== 'development' || process.env.KATALIS_LOCAL_CATALOG !== '1') {
-    return { kind: 'disabled' } as const
-  }
+  const fixture = process.env.NODE_ENV === 'development' && !process.env.VERCEL_ENV && process.env.KATALIS_LOCAL_CATALOG === '1'
+  const token = process.env.KATALIS_CATALOG_TOKEN
+  const production = process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV === 'production' && /^[a-f0-9]{64}$/.test(token ?? '')
+  if (!fixture && !production) return { kind: 'disabled' } as const
 
+  const source = fixture ? 'fixture' : 'production'
+  const base = fixture ? 'http://127.0.0.1:3101' : 'https://persama.my.id'
   const path = slug === undefined ? '' : `/${encodeURIComponent(slug)}`
   try {
-    const response = await fetch(`http://127.0.0.1:3101/api/katalis/v1/lomba${path}`, {
-      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8_000),
+    const response = await fetch(`${base}/api/katalis/v1/lomba${path}`, {
+      headers: production ? { Authorization: `Bearer ${token}` } : undefined,
+      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(fixture ? 8_000 : 4_000),
     })
     if (response.status === 404 && slug !== undefined) return { kind: 'missing' } as const
-    if (response.ok) return { kind: 'ok', data: await response.json() as unknown } as const
+    if (response.ok) return { kind: 'ok', source, data: await response.json() as unknown } as const
   } catch {
     // Show a retry message rather than treating an unreachable service as an empty catalog.
   }
@@ -74,7 +80,7 @@ export async function listPublishedCompetitions() {
   if (result.kind !== 'ok') return result
   const data = result.data as { entries?: unknown } | null
   if (!Array.isArray(data?.entries) || !data.entries.every(isEntry)) return { kind: 'unavailable' } as const
-  return { kind: 'ready', entries: data.entries } as const
+  return { kind: 'ready', entries: data.entries, source: result.source } as const
 }
 
 export const getPublishedCompetition = cache(async (slug: string) => {
@@ -82,5 +88,5 @@ export const getPublishedCompetition = cache(async (slug: string) => {
   const result = await requestCatalog(slug)
   if (result.kind !== 'ok') return result
   if (!isEntry(result.data) || result.data.slug !== slug) return { kind: 'unavailable' } as const
-  return { kind: 'ready', entry: result.data } as const
+  return { kind: 'ready', entry: result.data, source: result.source } as const
 })

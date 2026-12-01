@@ -72,7 +72,14 @@ Jika variabel sudah ada, gunakan `--force` hanya saat memperbarui paket yang dii
 
 3. Dari `webpersama-anak`, jalankan `$env:KATALIS_LOCAL_CATALOG = '1'` lalu `npm.cmd run dev`. Kunjungi [panel uji](http://127.0.0.1:3101/admin/collections/katalis-lomba) dan [katalog](http://127.0.0.1:3100/lomba). Untuk kembali ke katalog contoh mandiri, hentikan KATALIS, hapus variabel dengan `Remove-Item Env:KATALIS_LOCAL_CATALOG`, lalu jalankan lagi.
 
-Koleksi dan layanan terbit hanya aktif dalam mode development. Jika `KATALIS_LOCAL_CATALOG=1` tetapi mode atau alamat database Webpersama tidak cocok, Payload menolak inisialisasi. KATALIS membaca layanan itu dari servernya sendiri saat dijalankan dengan `npm run dev`; `npm run build` dan `npm start` hanya memakai lomba contoh. Skema produksi, hak publikasi produksi, dan pengajuan siswa belum diaktifkan.
+Mode uji hanya bekerja di development. Jika `KATALIS_LOCAL_CATALOG=1` tetapi mode atau alamat database Webpersama tidak cocok, Payload menolak inisialisasi. Build lokal biasa hanya memakai lomba contoh.
+
+### Integrasi katalog Production
+
+- Rilis integrasi ini mengikuti arahan pengguna: uji lokal, lalu Production tanpa Preview. Terapkan migrasi tambahan di Webpersama dari commit yang teruji. Validasi cadangan, skema uji, login panel, dan API sebelum mempromosikan kedua rilis.
+- `KATALIS_CATALOG_TOKEN` adalah rahasia server yang sama, khusus Production pada kedua proyek Vercel. KATALIS memanggil `https://persama.my.id` melalui server dan tidak menerima kredensial database. `KATALIS_PUBLISHER_ID` hanya di Webpersama; nilainya ID akun Payload pengelola katalog.
+- Panel menampilkan koleksi **Lomba KATALIS**. Isi sumber dan tautan resmi, simpan sebagai draf, periksa tanggal wajib hadir, lalu terbitkan. Daftar menampilkan hingga 100 lomba mandiri yang paling baru diperbarui; detail lomba terbit lama tetap dapat dibuka lewat URL-nya. Pengajuan lewat sekolah dan aspirasi belum aktif.
+- Jika rilis harus dibatalkan, kembalikan deployment KATALIS sebelumnya, lalu Webpersama. Pertahankan tabel baru dan cadangan; jangan hapus data katalog saat mengembalikan kode.
 
 `eslint-config-next` versi ini menarik plugin yang belum mendeklarasikan dukungan ESLint 10. KATALIS memakai ESLint 9 agar kompatibel; npm menandai versi itu sudah di luar masa dukungan.
 
