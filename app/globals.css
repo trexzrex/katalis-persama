@@ -1,0 +1,54 @@
+:root {
+  --color-prestige: #144647;
+  --color-hammam: #65dad2;
+  --color-ink: #202923;
+  --color-tint: #e8efea;
+  --color-surface: #faf9f5;
+  --color-white: #fff;
+  --color-muted: #505d54;
+  --color-line: #d7ded6;
+  --color-focus: #0a6862;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+h1, h2, h3, p, ul, ol, dl, dd {
+  margin: 0;
+}
+
+h1, h2 {
+  line-height: 1.13;
+}
+
+h1 {
+  color: var(--color-prestige);
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+::selection {
+  color: var(--color-prestige);
+  background: var(--color-hammam);
+}

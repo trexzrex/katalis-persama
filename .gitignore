@@ -1,0 +1,13 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+.vercel/
+*.xlsx
+*.pdf
+/lib/data/blocks-gasal-2026.json
+/lib/data/academic-agenda.ts
+/lib/data/academic-agenda-2026.json
+/tests/school-schedule.test.mjs
+/docs/research-KATALIS.md
