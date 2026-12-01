@@ -38,6 +38,7 @@ function readLocalData<T>(filename: string): T | undefined {
 function readPublishedSchedule(): PublishedSchedule | undefined {
   const value = process.env.KATALIS_PUBLISHED_SCHEDULE
   if (process.env.NODE_ENV !== 'production' || !value) return
+  if (process.env.VERCEL === '1' && process.env.VERCEL_ENV !== 'production') return
 
   try {
     return JSON.parse(gunzipSync(Buffer.from(value, 'base64'), { maxOutputLength: 256 * 1024 }).toString('utf8'))

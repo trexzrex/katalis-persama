@@ -9,6 +9,15 @@ const blocks = readScheduleFile('blocks-gasal-2026.json')
 const agenda = readScheduleFile('academic-agenda-2026.json')
 const gasal = agenda.semesters.gasal
 
+function isWithinGasal({ start, end }) {
+  return gasal.start <= start && start <= end && end <= gasal.end
+}
+
+const gasalEvents = agenda.events.filter(({ start, end }) => start <= gasal.end && gasal.start <= end)
+if (gasalEvents.some(event => !isWithinGasal(event))) {
+  throw new Error('Periksa agenda yang melewati batas semester gasal sebelum publikasi.')
+}
+
 // Send only information used by the calendar and conflict checks. Leave the
 // original files, workbook cell references, and genap agenda on disk.
 const publicBlocks = {
@@ -17,7 +26,12 @@ const publicBlocks = {
     grade,
     groups: groups.map(({ id, grade, group, periods }) => ({
       id, grade, group,
-      periods: periods.map(({ start, end, label, block }) => ({ start, end, label, block })),
+      periods: periods.map(({ start, end, label, block }) => {
+        if (!isWithinGasal({ start, end })) {
+          throw new Error('Periksa peta blok yang melewati batas semester gasal sebelum publikasi.')
+        }
+        return { start, end, label, block }
+      }),
     })),
   })),
 }
@@ -28,9 +42,7 @@ const publicAgenda = {
   semesters: agenda.semesters,
   missingBlockSchedule: agenda.missingBlockSchedule,
   labLabels: agenda.labLabels,
-  events: agenda.events
-    .filter(({ start, end }) => start <= gasal.end && gasal.start <= end)
-    .map(({ start, end, label, exams, grades, classLetters }) => ({ start, end, label, exams, grades, classLetters })),
+  events: gasalEvents.map(({ start, end, label, exams, grades, classLetters }) => ({ start, end, label, exams, grades, classLetters })),
 }
 
 const data = JSON.stringify({ blocks: publicBlocks, agenda: publicAgenda })
