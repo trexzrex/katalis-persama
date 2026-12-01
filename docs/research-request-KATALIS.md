@@ -14,8 +14,8 @@ Lakukan riset untuk membantu saya menentukan desain awal dan alur kerja **KATALI
 
 ## Bahan dan batasannya
 
-- `JADWAL KBM GASAL 2627 SISTEM BLOK ALL.xlsx`: nama sheet yang sudah diketahui adalah `PETA BLOK SISTEM`, `BLOK MAPEL`, `BLOK PRAKTIK`, dan `BLOK 1` sampai `BLOK 5`. Isi, tanggal, serta cakupan kelas belum diverifikasi. Nama file menunjukkan semester gasal; jangan anggap mencakup satu tahun penuh.
-- `Kalender Pendidikan TA 2026-2027.pdf`: isi belum terbaca dalam sesi sebelumnya. Jika salinan yang boleh dibagikan benar-benar dilampirkan dan bisa dibaca, sebutkan halaman atau bagian yang dijadikan rujukan. Jika tidak, tandai belum terverifikasi. Gunakan contoh fiktif untuk ilustrasi, bukan tanggal sekolah yang ditebak.
+- Peta blok per kelas dari sekolah: catat semester dan cakupan kelas dari sumber yang sudah diverifikasi.
+- Kalender pendidikan dari sekolah: gunakan halaman rujukan yang boleh dibagikan. Tandai informasi yang belum bisa diverifikasi; jangan menebak tanggal sekolah.
 - Jangan meminta atau menyalin nama siswa, NISN, kontak pribadi, isi aspirasi nyata, atau kredensial. Jika bahan sekolah tidak boleh diunggah ke layanan riset, gunakan ringkasan yang sudah disetujui sekolah dan tidak memuat data pribadi. Gunakan sumber publik untuk membandingkan pola umum; aturan internal harus dikonfirmasi kepada pihak sekolah.
 
 ## Pertanyaan riset

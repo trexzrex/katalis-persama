@@ -20,15 +20,15 @@ Pakai lingkungan terisolasi serta data fiktif untuk lomba contoh, pengajuan, asp
 
 ## Kalender lokal 2026/2027
 
-1. Dari beranda, buka **Kalender Kelas**. Pemilih memuat 14 kelompok X, 12 XI, 14 XII, dan 10 XIII. Pilih salah satu kelompok **Gasal**, lalu bandingkan jadwal dengan peta blok dan agenda sekolah dengan PDF lokal.
+1. Dari beranda, buka **Kalender Kelas**. Pilih salah satu kelompok **Gasal**, lalu bandingkan jadwal dengan peta blok dan agenda sekolah dengan PDF lokal.
 2. Ganti ke **Genap**: agenda PDF masih tampil, dengan pesan bahwa peta blok per kelas belum tersedia.
 3. Di **Tantangan Inovasi Kimia**, cek ketidakpastian untuk setiap tanggal wajib hadir. Tenggat tidak ikut dicek.
 4. Di **Tantangan Poster Sains**, pilih beberapa kelompok dan cocokkan hasil dengan peta blok lokal. Catatan izin hanya tampil pada hasil tidak bentrok.
 5. Jika file data dan tes jadwal lokal tersedia, atur `NODE_ENV=development`, lalu jalankan `node --test tests/school-schedule.test.mjs`. Skenario mencakup rentang inklusif, konflik dan ketidakpastian lintas semester, agenda ujian per kelompok, serta pergantian hari WITA.
 
-Sumber blok: `PETA BLOK SISTEM` edisi Juli 2026, diimpor ke `lib/data/blocks-gasal-2026.json` dengan `python scripts/import-block-schedule.py` (perlu `openpyxl` hanya untuk impor). Agenda di `lib/data/academic-agenda.ts` mengikuti keterangan tanggal pada halaman 1 PDF. Nama pengajar, tanda tangan, dan file sumber mentah tidak ditampilkan. Rilis sekolah masih membutuhkan konfirmasi versi dan aturan izin ujian.
+Impor dan transkripsi lampiran sekolah tersedia di lingkungan lokal. Nama pengajar, tanda tangan, dan file sumber mentah tidak ditampilkan. Rilis sekolah masih membutuhkan konfirmasi versi dan aturan ujian.
 
-**Hasil 1 Desember 2026:** semua 1.200 pasangan kelompok–minggu cocok dengan workbook. Tujuh tes jadwal lulus dengan zona `America/Los_Angeles`, bersama typecheck, lint, dan build. Edge memverifikasi pemilih 50 kelompok, gasal/genap, alasan setiap tahap, kelompok tidak valid, alur sentuh dan keyboard (termasuk tanpa JavaScript), reflow, dan pembesaran teks 200%. Axe-core tidak menemukan pelanggaran pada tampilan kalender gasal/genap dan hasil cek lomba. HP fisik dan pembaca layar belum diuji.
+**Hasil 1 Desember 2026:** seluruh entri impor cocok dengan workbook lokal. Tujuh tes jadwal lulus dengan zona `America/Los_Angeles`, bersama typecheck, lint, dan build. Edge memverifikasi pemilih kelompok, gasal/genap, alasan setiap tahap, kelompok tidak valid, alur sentuh dan keyboard (termasuk tanpa JavaScript), reflow, dan pembesaran teks 200%. Axe-core tidak menemukan pelanggaran pada tampilan kalender gasal/genap dan hasil cek lomba. HP fisik dan pembaca layar belum diuji.
 
 **Uji ulang setelah tambah contoh poster:** sembilan tes jadwal, typecheck, lint, dan build lulus. Edge pada 320 CSS px tanpa JavaScript memverifikasi dua entri katalog, ketiga status, alasan remedial/genap yang baru, dan tidak ada gulir horizontal pada hasil yang diuji.
 

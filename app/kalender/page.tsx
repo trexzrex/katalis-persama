@@ -1,13 +1,13 @@
 import type { Metadata } from 'next'
 import { formatCalendarDate } from '../../lib/calendar-date'
-import { academicSource, agendaFor, blockAt, blockKind, blockSource, getClassSchedule, scheduleUnavailableReason, schoolDay } from '../../lib/school-schedule'
+import { academicSource, agendaFor, blockAt, blockKind, blockSource, classGroups, getClassSchedule, scheduleUnavailableReason, schoolDay } from '../../lib/school-schedule'
 import { ClassScheduleForm } from '../class-schedule-form'
 import styles from '../school-schedule.module.css'
 import site from '../site.module.css'
 
 export const metadata: Metadata = {
   title: 'Kalender Kelas',
-  description: 'Peta blok per kelas dan kalender pendidikan SMK SMAK Makassar 2026/2027.',
+  description: 'Peta blok per kelas dan kalender pendidikan SMK SMAK Makassar.',
 }
 
 const kindLabel = { lab: 'Blok lab', teori: 'Blok teori', agenda: null }
@@ -86,7 +86,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
             </ol>
           </>
         ) : (
-          <p className={styles.note}>Pilih kelompok dari 50 pilihan di tingkat X, XI, XII, dan XIII untuk melihat jadwal blok gasal.</p>
+          <p className={styles.note}>Pilih salah satu dari {classGroups.reduce((total, { groups }) => total + groups.length, 0)} kelompok untuk melihat jadwal blok gasal.</p>
         )}
       </section>
 

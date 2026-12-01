@@ -27,16 +27,20 @@ Jalankan perintah di root repo yang sesuai. `webpersama` dan `webpersama-anak` a
 | Payload | `npm run generate:types`, `npm run generate:importmap` bila perlu; README mencatat `npx payload migrate:create` dan `npx payload migrate` | Tidak menjalankan migrasi. |
 | Browser | Jalankan lokal jika tersedia; periksa `/admin` dan alur publik yang terdampak | Jalankan skenario katalog pada [testing](testing.md). |
 
+### Deploy Preview
+
+Setelah perubahan teruji, commit dan push `main`, lalu jalankan `git push origin HEAD:preview`. Vercel terhubung ke GitHub dan membangun Preview dari branch `preview`. Deploy otomatis dari `main` dimatikan. Periksa status build dan URL Preview di [proyek Vercel](https://vercel.com/trex7/katalis-persama).
+
 Di PowerShell, gunakan `npm.cmd` jika `npm` diblokir kebijakan eksekusi skrip. Katalog lokal membaca `lib/competitions.ts`; tidak membutuhkan `.env`, Webpersama, atau PostgreSQL. Ikuti `AGENTS.md` Webpersama saat menyentuh repo induk, termasuk membaca panduan Next.js yang terpasang sebelum menulis kode Next.js di sana.
 
 ### Kalender uji lokal
 
 Kalender membaca `lib/data/blocks-gasal-2026.json` dan `lib/data/academic-agenda-2026.json` hanya dalam `npm run dev` lokal. Keduanya tidak ikut Git atau Vercel. Jika salah satu file tidak tersedia, kalender dan cek bentrok menjelaskan bahwa data jadwal belum tersedia.
 
-Peta blok dibuat dengan `python scripts/import-block-schedule.py` menggunakan lampiran Excel. Dari transkripsi lokal `lib/data/academic-agenda.ts`, buat JSON agenda dengan Node.js:
+Peta blok dibuat dengan skrip impor lokal `python scripts/import-block-schedule.py` menggunakan lampiran Excel. Dari transkripsi lokal `lib/data/academic-agenda.ts`, buat JSON agenda dengan Node.js:
 
 ```sh
-node --input-type=module -e "import { writeFileSync } from 'node:fs'; import { academicAgenda as events, academicSource as source } from './lib/data/academic-agenda.ts'; writeFileSync('./lib/data/academic-agenda-2026.json', JSON.stringify({ source, events }, null, 2))"
+node --input-type=module -e "import { writeFileSync } from 'node:fs'; import { agendaData } from './lib/data/academic-agenda.ts'; writeFileSync('./lib/data/academic-agenda-2026.json', JSON.stringify(agendaData, null, 2))"
 ```
 
 Mulai ulang server lokal setelah mengganti file JSON.

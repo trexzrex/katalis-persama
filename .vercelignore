@@ -1,7 +1,7 @@
 *.xlsx
 *.pdf
-lib/data/blocks-gasal-2026.json
-lib/data/academic-agenda.ts
-lib/data/academic-agenda-2026.json
+lib/data/
 tests/school-schedule.test.mjs
 docs/research-KATALIS.md
+scripts/import-block-schedule.py
+.env*

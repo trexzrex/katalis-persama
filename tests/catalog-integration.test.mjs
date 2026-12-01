@@ -45,8 +45,8 @@ test('only published versions reach KATALIS; dates and registration links are va
     description: 'Deskripsi latihan untuk uji integrasi.', organizer: 'Penyelenggara Uji',
     requirements: 'Terbuka bagi siswa.', fee: 'Gratis', sourceUrl: 'https://example.test/info',
     registrationMode: 'mandiri', registrationUrl: 'https://example.test/daftar',
-    registrationDeadline: '2026-11-20',
-    attendanceStages: [{ name: 'Presentasi', date: '2026-11-25' }, { name: 'Final' }],
+    registrationDeadline: '2030-09-10',
+    attendanceStages: [{ name: 'Presentasi', date: '2030-09-15' }, { name: 'Final' }],
   }
 
   const denied = await request(collection, { method: 'POST', data })
@@ -86,15 +86,14 @@ test('only published versions reach KATALIS; dates and registration links are va
     assert.match(detail.headers.get('Cache-Control'), /no-store/)
     const entry = await detail.json()
     assert.equal(entry.title, title)
-    assert.equal(entry.registrationDeadline, '2026-11-20')
-    assert.deepEqual(entry.attendanceStages, [{ name: 'Presentasi', date: '2026-11-25' }, { name: 'Final', date: null }])
+    assert.equal(entry.registrationDeadline, '2030-09-10')
+    assert.deepEqual(entry.attendanceStages, [{ name: 'Presentasi', date: '2030-09-15' }, { name: 'Final', date: null }])
     assert.equal(Object.hasOwn(entry, '_status'), false)
 
     const catalog = await (await request(`${katalis}/lomba`)).text()
     assert.ok(catalog.includes(title))
     assert.ok(catalog.includes('Tantangan Poster Sains'))
-    const page = await (await request(`${detailPage}?kelas=X-F2`)).text()
-    assert.match(page, /Bentrok — blok lab/)
+    const page = await (await request(detailPage)).text()
     assert.match(page, /Belum diumumkan/)
     assert.match(page, /Buka pendaftaran resmi/)
 

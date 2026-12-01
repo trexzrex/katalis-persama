@@ -4,7 +4,7 @@
 
 - Tahap: katalog dan kalender kelas lokal. Pengguna menyetujui tampilan katalog. Detail lomba contoh bisa mengecek tanggal wajib hadir terhadap jadwal sekolah dari lampiran.
 - Jalankan `npm run dev` di `webpersama-anak`, lalu buka `http://127.0.0.1:3100`. Data contoh ada di `lib/competitions.ts`. Mode uji lokal juga membaca lomba terbit dari panel Webpersama (`3101`) dengan PostgreSQL uji loopback (`55431`); lihat [cara menjalankan](agent_docs/tech_stack.md#integrasi-katalog-uji-lokal).
-- Pengguna meminta jadwal asli untuk semua tingkat. `/kalender` menampilkan peta blok gasal untuk 50 kelompok (X: 14, XI: 12, XII: 14, XIII: 10) dan agenda PDF tahun ajaran 2026/2027. Pengguna mengonfirmasi sekolah belum menerbitkan peta blok per kelas genap.
+- Pengguna meminta jadwal asli untuk semua tingkat. Di lingkungan lokal, `/kalender` menampilkan peta blok gasal dan agenda tahunan dari lampiran. Pengguna mengonfirmasi sekolah belum menerbitkan peta blok per kelas genap.
 
 ## Keputusan yang perlu dibawa ke sesi berikutnya
 

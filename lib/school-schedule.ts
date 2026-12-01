@@ -6,6 +6,7 @@ export type Semester = 'gasal' | 'genap'
 type BlockPeriod = { start: string; end: string; label: string; block: string | null }
 type ClassSchedule = { id: string; grade: string; group: string; periods: BlockPeriod[] }
 type BlockData = { source: string; sheet: string; year: string; grades: { grade: string; groups: ClassSchedule[] }[] }
+type DateRange = { start: string; end: string }
 type AcademicEvent = {
   start: string
   end: string
@@ -14,7 +15,14 @@ type AcademicEvent = {
   grades?: readonly string[]
   classLetters?: string
 }
-type AgendaData = { source: string; events: AcademicEvent[] }
+type AgendaData = {
+  source: string
+  events: AcademicEvent[]
+  blockVersion: string
+  semesters: Record<Semester, DateRange>
+  missingBlockSchedule: DateRange
+  labLabels: string[]
+}
 
 function readLocalData<T>(filename: string): T | undefined {
   if (process.env.NODE_ENV !== 'development' || process.env.VERCEL === '1') return
@@ -29,21 +37,15 @@ const blocks = readLocalData<BlockData>('blocks-gasal-2026.json')
 const agenda = readLocalData<AgendaData>('academic-agenda-2026.json')
 export const classGroups = blocks && agenda ? blocks.grades : []
 export const blockSource = blocks && agenda
-  ? { file: blocks.source, sheet: blocks.sheet, version: 'Juli 2026', year: blocks.year }
+  ? { file: blocks.source, sheet: blocks.sheet, version: agenda.blockVersion, year: blocks.year }
   : null
 export const academicSource = agenda?.source
 const academicAgenda = blocks && agenda ? agenda.events : []
 export const scheduleUnavailableReason = 'Data jadwal blok per kelas dan agenda sekolah belum tersedia di pratinjau ini.'
 
-const pdfSemesters = {
-  gasal: { start: '2026-06-01', end: '2027-01-03' },
-  genap: { start: '2027-01-04', end: '2027-07-05' },
-} as const
-
 const schedulesByGroup = new Map(classGroups.flatMap(({ groups }) => groups.map(group => [group.id, group])))
 const theory = /^T\s*\d+(?:\.\d+)?$/
-// BLOK MAPEL and BLOK PRAKTIK list these practical rotations. Informatika uses LAB there too.
-const labCodes = /^(DKL|VOLUMETRI|MIKRO|FIS\/KF\/AKF &ELEKTROKIMIA\/BK [12]|INSTRUMEN|PROKSIMAT|KANA\/ANORLINK\/BK(?: [12])?|K\.INSTR\/GC-HPLC|VALVER\/BATUBARA|INFRMTK(?:\/KKA)?\/BK)$/
+const labLabels = new Set(agenda?.labLabels)
 const makassarDay = new Intl.DateTimeFormat('en', {
   year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Makassar',
 })
@@ -63,7 +65,7 @@ export function blockAt(schedule: ClassSchedule | undefined, date: string) {
 }
 
 export function blockKind({ label }: BlockPeriod) {
-  if (labCodes.test(label)) return 'lab'
+  if (labLabels.has(label)) return 'lab'
   if (theory.test(label)) return 'teori'
   return 'agenda'
 }
@@ -76,7 +78,8 @@ function appliesTo(event: AcademicEvent, schedule?: ClassSchedule) {
 }
 
 export function agendaFor(semester: Semester, schedule?: ClassSchedule) {
-  const { start, end } = pdfSemesters[semester]
+  if (!agenda) return []
+  const { start, end } = agenda.semesters[semester]
   return academicAgenda.filter(event => event.start <= end && start <= event.end && appliesTo(event, schedule))
 }
 
@@ -102,10 +105,11 @@ function includesExamWeek(date: string, friday: string) {
 function checkDay(schedule: ClassSchedule | undefined, date: string | null): DayCheck {
   if (!date) return unknown('Tanggal wajib hadir belum diumumkan.')
   if (!isCalendarDate(date)) return unknown('Tanggal wajib hadir tidak valid.')
-  if (!blockSource) return unknown(scheduleUnavailableReason)
+  if (!blockSource || !agenda) return unknown(scheduleUnavailableReason)
   if (!schedule) return unknown('Kelompok kelas belum dipilih atau tidak tersedia.')
 
-  if (pdfSemesters.genap.start <= date && date <= '2027-07-03') {
+  const missing = agenda.missingBlockSchedule
+  if (missing.start <= date && date <= missing.end) {
     return unknown('Jadwal blok per kelas semester genap belum terbit. Kalender pendidikan hanya memuat agenda sekolah, tanpa jadwal kelompokmu.')
   }
 
@@ -129,8 +133,7 @@ function checkDay(schedule: ClassSchedule | undefined, date: string | null): Day
     return unknown(`Kalender pendidikan mencatat ${sessions.join(' dan ')}, tetapi tidak memuat jadwal sesi untuk tiap kelompok.`)
   }
 
-  // The PDF lists all gasal PAS on Fridays. The dates are exact, but the school
-  // has not confirmed whether competition permissions also cover the exam week.
+  // Keep the week uncertain when the scope beyond the exam date is unconfirmed.
   const pas = academicAgenda.find(event => event.label.startsWith('PAS gasal') &&
     includesExamWeek(date, event.start) && appliesTo(event, schedule))
   if (pas) {
@@ -141,8 +144,7 @@ function checkDay(schedule: ClassSchedule | undefined, date: string | null): Day
     return unknown('Kedua sumber berbeda: peta blok masih mencatat remedial di luar tanggal remedial pada kalender pendidikan.')
   }
 
-  // Worksheet A62 notes Ukom/ujian at the end of each block, without individual times.
-  // An OFF week may interrupt a block (Gasal Blok 3), so use its last listed period.
+  // If a break interrupts a block, use its last listed period for end-of-block exams.
   if (period.block && includesExamWeek(date, period.end) &&
     !schedule.periods.some(other => other.block === period.block && other.start > period.end)) {
     return unknown('Tanggal ini masuk minggu terakhir blok. Peta blok mencatat Ukom/ujian di akhir blok tanpa rincian tanggal per kelompok.')
