@@ -29,7 +29,9 @@ Jalankan perintah di root repo yang sesuai. `webpersama` dan `webpersama-anak` a
 
 ### Deploy Preview
 
-Setelah perubahan teruji, commit dan push `main`, lalu jalankan `git push origin HEAD:preview`. Vercel terhubung ke GitHub dan membangun Preview dari branch `preview`. Deploy otomatis dari `main` dimatikan. Periksa status build dan URL Preview di [proyek Vercel](https://vercel.com/trex7/katalis-persama).
+1. Setelah perubahan teruji, periksa bahwa commit tidak memuat data lokal. Push `main`, lalu jalankan `git push origin HEAD:preview` agar kedua branch menunjuk commit yang sama.
+2. Buka [Deployments di Vercel](https://vercel.com/trex7/katalis-persama/deployments). Jika push belum membuat deployment, pilih **Create Deployment**, lalu pilih branch `preview` dan cocokkan commit-nya. Deploy otomatis dari `main` dimatikan.
+3. Pastikan deployment berstatus **Ready**, targetnya **Preview**, dan commit-nya sama dengan yang dipush. Buka [URL branch Preview](https://katalis-persama-git-preview-trex7.vercel.app/) dengan akun Vercel yang punya akses.
 
 Di PowerShell, gunakan `npm.cmd` jika `npm` diblokir kebijakan eksekusi skrip. Katalog lokal membaca `lib/competitions.ts`; tidak membutuhkan `.env`, Webpersama, atau PostgreSQL. Ikuti `AGENTS.md` Webpersama saat menyentuh repo induk, termasuk membaca panduan Next.js yang terpasang sebelum menulis kode Next.js di sana.
 

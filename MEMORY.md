@@ -5,6 +5,7 @@
 - Tahap: katalog dan kalender kelas lokal. Pengguna menyetujui tampilan katalog. Detail lomba contoh bisa mengecek tanggal wajib hadir terhadap jadwal sekolah dari lampiran.
 - Jalankan `npm run dev` di `webpersama-anak`, lalu buka `http://127.0.0.1:3100`. Data contoh ada di `lib/competitions.ts`. Mode uji lokal juga membaca lomba terbit dari panel Webpersama (`3101`) dengan PostgreSQL uji loopback (`55431`); lihat [cara menjalankan](agent_docs/tech_stack.md#integrasi-katalog-uji-lokal).
 - Pengguna meminta jadwal asli untuk semua tingkat. Di lingkungan lokal, `/kalender` menampilkan peta blok gasal dan agenda tahunan dari lampiran. Pengguna mengonfirmasi sekolah belum menerbitkan peta blok per kelas genap.
+- Repo GitHub dan proyek Vercel `trex7/katalis-persama` sudah terhubung. Preview dari branch `preview` berstatus **Ready**. Build pertama dibuat sebagai Production tanpa domain; belum dipromosikan. Ikuti [alur Preview](agent_docs/tech_stack.md#deploy-preview) jika push tidak memicu build.
 
 ## Keputusan yang perlu dibawa ke sesi berikutnya
 
