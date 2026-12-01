@@ -8,10 +8,9 @@ export default function HomePage() {
   return (
     <main id="konten" tabIndex={-1} className={`${styles.container} ${styles.main} ${styles.homeMain}`}>
       <header className={styles.hero}>
-        <p className={styles.kicker}>Kanal lomba siswa</p>
         <h1>Temukan lomba.<br />Catat jadwalnya.</h1>
         <p className={styles.lead}>
-          Lihat tenggat pendaftaran dan tanggal wajib hadir untuk setiap lomba di katalog KATALIS.
+          Lihat tenggat lomba dan cek apakah tanggal wajib hadir bentrok dengan jadwal kelompokmu.
         </p>
         <Link className={styles.button} href="/lomba">
           Lihat Lomba

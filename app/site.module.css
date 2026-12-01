@@ -110,7 +110,7 @@
 .hero h1 {
   font-size: clamp(2.25rem, 1.25rem + 5.4vw, 5.5rem);
   line-height: 1.02;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
 }
 
 .intro h1 {
@@ -124,6 +124,7 @@
   max-inline-size: 52ch;
   color: var(--color-muted);
   font-size: clamp(1rem, 0.95rem + 0.3vw, 1.125rem);
+  text-wrap: pretty;
 }
 
 .button, .textLink {
@@ -203,6 +204,7 @@
 .entryInfo p, .about p {
   max-inline-size: 62ch;
   color: var(--color-muted);
+  text-wrap: pretty;
 }
 
 .dateLabel, .demoNote {
@@ -282,6 +284,10 @@
   margin-block-start: 0.75rem;
 }
 
+.about p + p {
+  margin-block-start: 0.5rem;
+}
+
 .deadlineDate {
   color: var(--color-prestige);
   font-size: clamp(1.375rem, 1.125rem + 1vw, 1.75rem);
@@ -322,6 +328,24 @@
 
   .schedule {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+@media (max-width: 41.99em) {
+  .detail {
+    gap: 1rem;
+  }
+
+  .detail .intro {
+    gap: 0.625rem;
+  }
+
+  .schedule {
+    gap: 0.75rem;
+  }
+
+  .stage {
+    padding-block: 0.375rem;
   }
 }
 

@@ -32,6 +32,11 @@ export default async function CompetitionCatalogPage() {
                 </div>
                 <h2>{competition.title}</h2>
                 <p>{competition.summary}</p>
+                {badge === 'Contoh' && (
+                  <p className={styles.demoNote}>{competition.attendanceStages.length === 1
+                    ? '1 tanggal wajib hadir. Kamu bisa membandingkan hasil antarkelompok.'
+                    : '2 tanggal wajib hadir, lintas semester.'}</p>
+                )}
               </div>
               <div className={styles.entryAction}>
                 <dl>

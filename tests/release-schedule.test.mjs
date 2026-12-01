@@ -96,6 +96,62 @@ test('a Vercel Preview process ignores a misconfigured schedule variable', () =>
   `, 'preview')
 })
 
+test('calendar labels source disagreement only on the overlapping dates and in the applicable semester', () => {
+  const data = scheduleFixture()
+  data.agenda.events.push({ start: '2030-08-07', end: '2030-08-12', label: 'Libur semester contoh' })
+  const releaseData = gzipSync(JSON.stringify(data)).toString('base64')
+  runScheduleCheck('production', new URL('..', import.meta.url), releaseData, `
+    import assert from 'node:assert/strict'
+    import * as schedule from ${JSON.stringify(schoolScheduleUrl.href)}
+    const group = schedule.getClassSchedule('X-U1')
+    const dates = ranges => ranges.map(({start, end}) => [start, end])
+    assert.deepEqual(dates(schedule.scheduleDisagreements('gasal', group)), [['2030-08-07','2030-08-09']])
+    assert.deepEqual(dates(schedule.scheduleDisagreements('gasal')), [['2030-08-07','2030-08-09']])
+    assert.deepEqual(schedule.scheduleDisagreements('genap', group), [])
+    assert.equal(schedule.checkAttendance(group, [{date:'2030-08-07'}]).status, 'unknown')
+    assert.equal(schedule.checkAttendance(group, [{date:'2030-08-06'}]).status, 'conflict')
+  `, 'production')
+})
+
+test('an unfiltered agenda does not present a group-specific disagreement as school-wide', () => {
+  const data = scheduleFixture()
+  data.agenda.events.push({ start: '2030-08-07', end: '2030-08-12', label: 'Libur semester contoh' })
+  data.blocks.grades[0].groups.push({
+    id: 'X-U2', grade: 'X', group: 'U2',
+    periods: [{ start: '2030-08-07', end: '2030-08-12', label: 'LIBUR SEMESTER', block: null }],
+  })
+  runScheduleCheck('production', new URL('..', import.meta.url), gzipSync(JSON.stringify(data)).toString('base64'), `
+    import assert from 'node:assert/strict'
+    import * as schedule from ${JSON.stringify(schoolScheduleUrl.href)}
+    assert.deepEqual(schedule.scheduleDisagreements('gasal'), [])
+    assert.equal(schedule.scheduleDisagreements('gasal', schedule.getClassSchedule('X-U1')).length, 1)
+  `, 'production')
+})
+
+test('the month view bounds navigation and date selection to the requested semester', async () => {
+  const calendar = await import('../lib/calendar-date.ts')
+  const term = { start: '2032-01-04', end: '2032-06-28' }
+  const january = calendar.monthView(term, '2031-12-31', '2032-99', '2031-12-31')
+  assert.equal(january.month, '2032-01')
+  assert.equal(january.previous, undefined)
+  assert.equal(january.next, '2032-02')
+  assert.equal(january.selected, undefined)
+  assert.equal(january.invalidQuery, true)
+  const leapDay = calendar.monthView(term, '2032-01-10', undefined, '2032-02-29')
+  assert.equal(leapDay.selected, '2032-02-29')
+  assert.equal(leapDay.invalidQuery, false)
+  assert.equal(leapDay.month, '2032-02')
+  assert.equal(leapDay.weeks.flat().filter(Boolean).length, 29)
+  assert.equal(leapDay.weeks[0][0], null)
+  assert.equal(leapDay.weeks[0][6], '2032-02-01')
+  const june = calendar.monthView(term, '2032-01-10', '2032-06', '2032-06-29')
+  assert.equal(june.selected, undefined)
+  assert.equal(june.next, undefined)
+  assert.equal(june.invalidQuery, true)
+  assert.equal(calendar.monthView(term, '2031-12-31').invalidQuery, false)
+  assert.equal(calendar.monthView(term, '2032-03-01', ['2032-02', '2032-03']).invalidQuery, true)
+})
+
 test('the packer limits publication to gasal and rejects boundary-spanning data', () => {
   const dir = mkdtempSync(join(tmpdir(), 'katalis-pack-'))
   try {

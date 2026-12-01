@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { formatCalendarDate } from '../../../lib/calendar-date'
 import { competitions } from '../../../lib/competitions'
-import { blockSource, checkAttendance, getClassSchedule, isCalendarDate, scheduleUnavailableReason } from '../../../lib/school-schedule'
+import { blockAt, blockSource, checkAttendance, getClassSchedule, isCalendarDate, scheduleUnavailableReason, semesterForDate, type Semester } from '../../../lib/school-schedule'
 import { getPublishedCompetition } from '../../../lib/webpersama-catalog'
 import { ClassScheduleForm } from '../../class-schedule-form'
 import checkStyles from '../../school-schedule.module.css'
@@ -51,6 +51,16 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
   const published = entry.kind === 'ready' ? entry.entry : null
   const schedule = getClassSchedule(query.kelas)
   const result = schedule ? checkAttendance(schedule, competition.attendanceStages) : undefined
+  const groupName = schedule ? `${schedule.grade} ${schedule.group}` : undefined
+  const invalidGroup = Boolean(query.kelas) && !schedule
+  const semesterDates = new Map<Semester, string>()
+  for (const { date } of result?.dates ?? []) {
+    if (!date || !isCalendarDate(date)) continue
+    const semester = semesterForDate(date)
+    if (semester && !semesterDates.has(semester)) semesterDates.set(semester, date)
+  }
+  const conflicts = result?.dates.filter(day => day.status === 'conflict').length ?? 0
+  const uncertain = result?.dates.filter(day => day.status === 'unknown').length ?? 0
 
   return (
     <main id="konten" tabIndex={-1} className={`${styles.container} ${styles.main}`}>
@@ -68,8 +78,7 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
             <span>{competition.category}</span>
           </div>
           <h1>{competition.title}</h1>
-          <p className={styles.lead}>{competition.summary}</p>
-          <p className={styles.demoNote}>{published ? 'Data fiktif dari panel uji Webpersama.' : 'Lomba fiktif untuk uji katalog. Pendaftaran tidak tersedia.'}</p>
+          <p className={styles.demoNote}>{published ? 'Data fiktif dari panel uji Webpersama.' : 'Lomba contoh. Pendaftaran tidak tersedia.'}</p>
         </header>
 
         <div className={styles.schedule}>
@@ -82,7 +91,6 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
 
           <section className={styles.attendance}>
             <h2>Tanggal wajib hadir</h2>
-            <p>Jadwal tiap tahap bagi peserta yang mengikutinya.</p>
             <dl className={styles.stages}>
               {competition.attendanceStages.map((stage, index) => (
                 <div key={index} className={styles.stage}>
@@ -98,53 +106,76 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
           </section>
         </div>
 
-        <section className={checkStyles.section} aria-labelledby="cek-jadwal">
-          <h2 id="cek-jadwal" tabIndex={-1}>Cek bentrok jadwal</h2>
+        <section className={checkStyles.section} aria-labelledby="judul-cek">
+          <h2 id="judul-cek"><span id={blockSource && !invalidGroup ? 'cek-jadwal' : undefined} tabIndex={blockSource && !invalidGroup ? -1 : undefined}>Cek bentrok jadwal</span></h2>
           {blockSource ? (
             <>
-              <p className={checkStyles.note}>Pilih kelompokmu untuk mencocokkan tanggal wajib hadir dengan jadwal sekolah {blockSource.year}.</p>
+              <p id="panduan-pilihan" className={checkStyles.note}>
+                Hanya tanggal wajib hadir yang dicek. Tekan Cek bentrok untuk hasil baru.
+              </p>
+              {invalidGroup && (
+                <p id="cek-jadwal" tabIndex={-1} className={checkStyles.error}>
+                  <span id="hasil-cek" tabIndex={-1}>Kelompok tidak ditemukan. Pilih dari daftar.</span>
+                </p>
+              )}
               <ClassScheduleForm
-                action={`/lomba/${competition.slug}#cek-jadwal`} group={schedule?.id}
-                invalidGroup={query.kelas !== undefined && !schedule} label="Cek tanggal hadir"
+                action={`/lomba/${competition.slug}#hasil-cek`} group={schedule?.id}
+                errorId={invalidGroup ? 'hasil-cek' : undefined} label="Cek bentrok"
               />
+              {!result && !invalidGroup && <p id="hasil-cek" tabIndex={-1} className={checkStyles.note}>Pilih kelompok untuk melihat hasil cek.</p>}
             </>
           ) : (
-            <div className={checkStyles.notice}>
-              <h3>{statusLabel.unknown}</h3>
+            <div id="cek-jadwal" tabIndex={-1} className={checkStyles.notice}>
+              <h3 id="hasil-cek" tabIndex={-1}>{statusLabel.unknown}</h3>
               <p className={checkStyles.note}>{scheduleUnavailableReason}</p>
             </div>
           )}
-          {schedule && result && (
+          {schedule && groupName && result && (
             <>
-              <div className={checkStyles.notice}>
-                <p className={styles.kicker}>Hasil untuk {schedule.grade} {schedule.group}</p>
-                <h3>{statusLabel[result.status]}</h3>
-                {result.status === 'unknown' && (
-                  <p className={checkStyles.note}>Cek alasan untuk setiap tanggal wajib hadir di bawah.</p>
+              <div className={checkStyles.notice} data-status={result.status}>
+                <h3 id="hasil-cek" tabIndex={-1}>Hasil cek terakhir · {groupName}</h3>
+                <p className={checkStyles.rowTitle}>{statusLabel[result.status]}</p>
+                <p className={checkStyles.note}>{competition.title}{!published && ' · Contoh, pendaftaran tidak tersedia'}</p>
+                {conflicts > 0 && uncertain > 0 && (
+                  <p>{conflicts} tanggal bentrok; {uncertain} tanggal belum bisa dipastikan.</p>
                 )}
                 {result.status === 'clear' && <p className={checkStyles.note}>Bukan izin resmi sekolah.</p>}
               </div>
               <ol className={checkStyles.rows} role="list">
-                {result.dates.map((day, index) => (
-                  <li key={index} className={checkStyles.row}>
-                    <div>
-                      <p className={checkStyles.rowTitle}>{day.name}</p>
-                      {day.date && isCalendarDate(day.date) && <time className={checkStyles.date} dateTime={day.date}>{formatCalendarDate(day.date)}</time>}
-                    </div>
-                    <div>
-                      <p className={checkStyles.rowTitle}>{statusLabel[day.status]}</p>
-                      <p className={checkStyles.note}>{day.reason}</p>
-                    </div>
-                  </li>
-                ))}
+                {result.dates.map((day, index) => {
+                  const semester = day.date && isCalendarDate(day.date) ? semesterForDate(day.date) : undefined
+                  return (
+                    <li key={index} className={checkStyles.row}>
+                      <div>
+                        <p className={checkStyles.rowTitle}>{day.name}</p>
+                        {day.date && isCalendarDate(day.date) && <time className={checkStyles.date} dateTime={day.date}>{formatCalendarDate(day.date)}</time>}
+                      </div>
+                      <div>
+                        <p className={checkStyles.rowTitle}>{statusLabel[day.status]}</p>
+                        <p className={checkStyles.note}>{day.reason}</p>
+                        {semester === 'gasal' && blockSource && day.date && blockAt(schedule, day.date) && (
+                          <p className={checkStyles.source}>Peta blok Gasal · edisi {blockSource.version}</p>
+                        )}
+                      </div>
+                    </li>
+                  )
+                })}
               </ol>
-              <Link className={styles.textLink} href={`/kalender?kelas=${schedule.id}&semester=gasal#jadwal`}>Lihat kalender {schedule.grade} {schedule.group}</Link>
+              <div className={checkStyles.actions}>
+                <a className={styles.textLink} href="#cek-jadwal">Ubah kelompok</a>
+                {[...semesterDates].map(([semester, date]) => (
+                  <a key={semester} className={styles.textLink} href={`/kalender?kelas=${schedule.id}&semester=${semester}&tanggal=${date}#jadwal`}>
+                    Kalender {semester === 'gasal' ? 'Gasal' : 'Genap'} · {groupName}
+                  </a>
+                ))}
+              </div>
             </>
           )}
         </section>
 
         <section className={styles.about}>
           <h2>Tentang lomba</h2>
+          <p>{competition.summary}</p>
           <p>{competition.description}</p>
           {published && (
             <dl className={styles.competitionFacts}>

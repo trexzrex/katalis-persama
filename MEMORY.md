@@ -17,6 +17,13 @@
 - 1 Desember 2026 — Setelah kode KATALIS selesai dan teruji, push ke `trexzrex/katalis-persama` dan verifikasi Vercel Preview. Dokumen sekolah dan hasil ekstraksinya tetap lokal sampai izin publikasi dikonfirmasi.
 - 30 November 2026 — Pengguna memilih **Portal editorial terang** untuk menggantikan Poster KATALIS dan kartu lama. Beranda memakai judul serif rata kiri dan tombol hijau Webpersama; katalog memakai baris bergaris tipis berlabel **Contoh**; detail memisahkan tenggat dari daftar tanggal wajib hadir. Referensi: [Hero Minimalism](https://21st.dev/@lyanchouss/components/hero-minimalism) dan [Changelog List](https://21st.dev/@shadcnstore/components/changelog-4). CSS lokal, tanpa dependensi baru.
 
+## Audit situs publik — 1 Desember 2026
+
+- Tiga subagent mengaudit fungsi, merancang UI, dan mengevaluasi alur siswa secara terpisah. Temuan diteruskan ke perancang, lalu rancangan V2 ditinjau ulang dan disetujui pengguna.
+- V2 membedakan pilihan formulir yang belum dikirim dari hasil cek terakhir. Edge dapat memulihkan pilihan belum dikirim ketika kembali ke halaman yang disimpan, bahkan dengan `autocomplete="off"`; hasil dan navigasi kalender tetap memakai pilihan yang dikirim.
+- Rancangan mempertahankan Portal Editorial Terang dan GET native. Hasil valid menampilkan kelompok dan alasan per tanggal; tautan tidak valid membuka pesan yang dapat difokuskan sebelum pemilih. Tautan kalender menyebut semester tujuan dan hasil cek menyebut edisi sumber untuk tanggal yang memakainya.
+- Kalender bulanan memakai navigasi dan tautan tanggal tanpa bergantung pada JavaScript. Penanda beda sumber diturunkan dari irisan tanggal; tampilan tanpa kelompok hanya menandai irisan yang berlaku bagi semua kelompok. Paket publik tetap Gasal saja.
+
 ## Keputusan terbuka dan dampaknya
 
 | Yang belum diputuskan | Tindakan saat dibutuhkan |

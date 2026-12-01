@@ -16,7 +16,7 @@
   font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
 }
 
-.section [id] {
+.section [id], .search [id] {
   scroll-margin-block-start: 1rem;
 }
 
@@ -25,6 +25,22 @@
   flex-wrap: wrap;
   align-items: start;
   gap: 0.875rem;
+}
+
+.search {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.pending {
+  display: none;
+  flex-basis: 100%;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.form:has(option:checked:not([selected])) .pending {
+  display: block;
 }
 
 .field {
@@ -66,13 +82,51 @@
 
 .error {
   color: #812f24;
-  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.field select:is(:user-invalid, [aria-invalid='true']) {
+  border-color: #812f24;
 }
 
 .notice {
   padding: 0.875rem 1rem;
-  border-inline-start: 3px solid var(--color-prestige);
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
   background: var(--color-tint);
+}
+
+.notice:is([data-status='unknown'], [data-status='conflict']), .warning {
+  background: #f6eddd;
+  color: #624421;
+}
+
+.warning {
+  margin-block-start: 0.375rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.source {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+.jumpLink {
+  justify-self: start;
+}
+
+.dayEvents {
+  padding-inline-start: 1.25rem;
+  font-size: 0.875rem;
 }
 
 .notice h3 {
@@ -114,5 +168,12 @@
 
   .submit {
     margin-block-start: 1.85em;
+  }
+}
+
+@media (max-width: 41.99em) {
+  .form {
+    display: grid;
+    gap: 0.625rem;
   }
 }

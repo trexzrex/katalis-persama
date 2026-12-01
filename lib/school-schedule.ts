@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { formatCalendarDate, formatCalendarRange } from './calendar-date.ts'
+import { formatCalendarDate, formatCalendarRange, isCalendarDate } from './calendar-date.ts'
+
+export { isCalendarDate } from './calendar-date.ts'
 
 export type Semester = 'gasal' | 'genap'
 type BlockPeriod = { start: string; end: string; label: string; block: string | null }
@@ -98,17 +100,53 @@ export function agendaFor(semester: Semester, schedule?: ClassSchedule) {
   return academicAgenda.filter(event => event.start <= end && start <= event.end && appliesTo(event, schedule))
 }
 
+export function semesterRange(semester: Semester) {
+  return agenda?.semesters[semester]
+}
+
+export function semesterForDate(date: string) {
+  return (['gasal', 'genap'] as const).find(semester => {
+    const term = semesterRange(semester)
+    return term && term.start <= date && date <= term.end
+  })
+}
+
+const isSemesterBreak = (event: AcademicEvent) => event.label.startsWith('Libur semester')
+
+function intersect(left: DateRange, right: DateRange): DateRange | undefined {
+  const start = left.start > right.start ? left.start : right.start
+  const end = left.end < right.end ? left.end : right.end
+  return start <= end ? { start, end } : undefined
+}
+
+export function scheduleDisagreements(semester: Semester, schedule?: ClassSchedule) {
+  const term = semesterRange(semester)
+  if (semester !== 'gasal' || !term) return []
+  const groups = schedule ? [schedule] : [...schedulesByGroup.values()]
+  return agendaFor(semester, schedule).filter(isSemesterBreak).flatMap(event => {
+    const window = intersect(term, event)
+    if (!window || groups.length === 0) return []
+    // The unfiltered view only shows disagreements shared by every group.
+    let shared: (DateRange & { blockLabel?: string })[] = [window]
+    for (const group of groups) {
+      if (!appliesTo(event, group)) return []
+      shared = shared.flatMap(range => group.periods.flatMap(period => {
+        const overlap = period.label !== 'LIBUR SEMESTER' && intersect(range, period)
+        if (!overlap) return []
+        const blockLabel = range === window || range.blockLabel === period.label ? period.label : undefined
+        return [{ ...overlap, blockLabel }]
+      }))
+      if (!shared.length) break
+    }
+    return shared.map(range => ({ ...range, event }))
+  })
+}
+
 type Status = 'conflict' | 'unknown' | 'clear'
 type DayCheck = { status: Status; reason: string }
 
 function unknown(reason: string): DayCheck {
   return { status: 'unknown', reason }
-}
-
-export function isCalendarDate(date: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false
-  const parsed = new Date(date)
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date
 }
 
 function includesExamWeek(date: string, friday: string) {
@@ -132,7 +170,7 @@ function checkDay(schedule: ClassSchedule | undefined, date: string | null): Day
   if (!period) return unknown('Tidak ada rentang jadwal kelompokmu yang mencakup tanggal ini di peta blok.')
 
   const events = academicAgenda.filter(event => event.start <= date && date <= event.end && appliesTo(event, schedule))
-  const semesterBreak = events.some(event => event.label.startsWith('Libur semester'))
+  const semesterBreak = events.some(isSemesterBreak)
   if (semesterBreak && period.label !== 'LIBUR SEMESTER') {
     return unknown(`Kedua sumber berbeda: peta blok mencatat ${period.label}, kalender pendidikan mencatat libur semester.`)
   }
@@ -156,7 +194,7 @@ function checkDay(schedule: ClassSchedule | undefined, date: string | null): Day
   }
 
   if (period.label === 'REMEDIAL') {
-    return unknown('Kedua sumber berbeda: peta blok masih mencatat remedial di luar tanggal remedial pada kalender pendidikan.')
+    return unknown('Peta blok mencatat remedial. Kalender pendidikan tidak mencatat sesi remedial kelompok ini pada tanggal tersebut.')
   }
 
   // If a break interrupts a block, use its last listed period for end-of-block exams.
