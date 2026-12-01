@@ -78,7 +78,7 @@ Mode uji hanya bekerja di development. Jika `KATALIS_LOCAL_CATALOG=1` tetapi mod
 
 - Rilis integrasi ini mengikuti arahan pengguna: uji lokal, lalu Production tanpa Preview. Terapkan migrasi tambahan di Webpersama dari commit yang teruji. Validasi cadangan, skema uji, login panel, dan API sebelum mempromosikan kedua rilis.
 - `KATALIS_CATALOG_TOKEN` adalah rahasia server yang sama, khusus Production pada kedua proyek Vercel. KATALIS memanggil `https://persama.my.id` melalui server dan tidak menerima kredensial database. `KATALIS_PUBLISHER_ID` hanya di Webpersama; nilainya ID akun Payload pengelola katalog.
-- Panel menampilkan koleksi **Lomba KATALIS**. Isi sumber dan tautan resmi, simpan sebagai draf, periksa tanggal wajib hadir, lalu terbitkan. Daftar menampilkan hingga 100 lomba mandiri yang paling baru diperbarui; detail lomba terbit lama tetap dapat dibuka lewat URL-nya. Pengajuan lewat sekolah dan aspirasi belum aktif.
+- Panel menampilkan koleksi **Lomba KATALIS**. Isi sumber resmi dan, untuk jalur mandiri, tautan pendaftaran resmi. Simpan sebagai draf, periksa tanggal wajib hadir, lalu terbitkan. Daftar menampilkan hingga 100 lomba terbit yang paling baru diperbarui dari kedua jalur; detail lomba terbit lama tetap dapat dibuka lewat URL-nya. Jalur lewat sekolah hanya menampilkan informasi dan cek jadwal. Pengajuan dan aspirasi belum aktif.
 - Jika rilis harus dibatalkan, kembalikan deployment KATALIS sebelumnya, lalu Webpersama. Pertahankan tabel baru dan cadangan; jangan hapus data katalog saat mengembalikan kode.
 
 `eslint-config-next` versi ini menarik plugin yang belum mendeklarasikan dukungan ESLint 10. KATALIS memakai ESLint 9 agar kompatibel; npm menandai versi itu sudah di luar masa dukungan.

@@ -125,8 +125,17 @@ test('only published versions reach KATALIS; dates and registration links are va
     const schoolPage = await request(detailPage)
     assert.equal(schoolPage.status, 200)
     const schoolHtml = await schoolPage.text()
-    assert.match(schoolHtml, /Formulir pengajuan belum tersedia/)
+    assert.match(schoolHtml, /Pendaftaran lewat sekolah/)
+    assert.match(schoolHtml, /Pengajuan belum tersedia di KATALIS/)
+    assert.ok(schoolHtml.indexOf('Pengajuan belum tersedia di KATALIS') < schoolHtml.indexOf('<h2>Tenggat pendaftaran</h2>'))
+    assert.doesNotMatch(schoolHtml, /Buka pendaftaran resmi|Buka tautan simulasi|Ajukan lewat sekolah/)
     assert.doesNotMatch(schoolHtml, /https:\/\/example\.test\/daftar/)
+    const schoolCatalog = await request(`${katalis}/lomba`)
+    assert.equal(schoolCatalog.status, 200)
+    const cards = (await schoolCatalog.text()).match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? []
+    const schoolCard = cards.find(card => card.includes(`<h2>${title}</h2>`))
+    assert.match(schoolCard ?? '', /Pendaftaran: Lewat sekolah/)
+    assert.doesNotMatch(cards.find(card => card.includes('<h2>Tantangan Poster Sains</h2>')) ?? '', /Pendaftaran: Lewat sekolah/)
   } finally {
     const cleanup = await request(record, { method: 'DELETE', token })
     assert.ok(cleanup.ok, `fixture cleanup returned ${cleanup.status}`)

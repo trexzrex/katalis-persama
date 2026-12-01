@@ -81,6 +81,9 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
           <h1>{competition.title}</h1>
           {!published && <p className={styles.demoNote}>Lomba contoh. Pendaftaran tidak tersedia.</p>}
           {fixture && <p className={styles.demoNote}>Data fiktif dari panel uji Webpersama.</p>}
+          {published?.registrationMode === 'sekolah' && (
+            <p className={styles.demoNote}><strong>Pendaftaran lewat sekolah.</strong> Pengajuan belum tersedia di KATALIS.</p>
+          )}
         </header>
 
         <div className={styles.schedule}>
@@ -188,17 +191,13 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
             </dl>
           )}
         </section>
-        {published && (
+        {published?.registrationMode === 'mandiri' && published.registrationUrl && (
           <section className={styles.about}>
             <h2>Pendaftaran</h2>
-            {published.registrationMode === 'mandiri' && published.registrationUrl ? (
-              <>
-                <p>{fixture
-                  ? 'Simulasi tautan penyelenggara. Klik tidak mencatat pendaftaran di KATALIS.'
-                  : 'Daftar di situs penyelenggara. Membuka tautan tidak berarti kamu sudah terdaftar.'}</p>
-                <a className={styles.button} href={published.registrationUrl}>{fixture ? 'Buka tautan simulasi' : 'Buka pendaftaran resmi'}</a>
-              </>
-            ) : <p>Jalur lewat sekolah. Formulir pengajuan belum tersedia.</p>}
+            <p>{fixture
+              ? 'Simulasi tautan penyelenggara. Klik tidak mencatat pendaftaran di KATALIS.'
+              : 'Daftar di situs penyelenggara. Membuka tautan tidak berarti kamu sudah terdaftar.'}</p>
+            <a className={styles.button} href={published.registrationUrl}>{fixture ? 'Buka tautan simulasi' : 'Buka pendaftaran resmi'}</a>
           </section>
         )}
       </article>
