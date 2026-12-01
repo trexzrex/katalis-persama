@@ -59,7 +59,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
       <section className={styles.section} aria-labelledby="jadwal">
         <h2 id="jadwal" tabIndex={-1}>{groupName ? `Jadwal ${groupName}` : 'Jadwal blok per kelas'}</h2>
         {semester === 'genap' ? (
-          <p className={styles.notice}>Peta blok per kelas semester genap belum tersedia. Agenda sekolah dari kalender pendidikan tetap tersedia di bawah.</p>
+          <p className={styles.notice}>Peta blok per kelas semester genap belum tersedia.</p>
         ) : schedule ? (
           <>
             <div className={styles.notice}>
@@ -68,7 +68,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
             </div>
             <p className={styles.note}>
               Sumber blok gasal: {blockSource.file} · {blockSource.sheet} · edisi {blockSource.version}.
-              Label kegiatan mengikuti Excel; bandingkan dengan agenda sekolah jika jadwal berbeda.
+              Bandingkan dengan agenda sekolah jika jadwal berbeda.
             </p>
             <ol className={styles.rows} role="list">
               {schedule.periods.map(period => {
@@ -92,17 +92,21 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
 
       <section className={styles.section} aria-labelledby="agenda-sekolah">
         <h2 id="agenda-sekolah">Agenda sekolah · {semester === 'gasal' ? 'Gasal' : 'Genap'}</h2>
-        <p className={styles.note}>
-          Sumber: {academicSource} (halaman 1). {groupName ? `Menampilkan agenda umum dan agenda untuk ${groupName}.` : 'Menampilkan agenda umum dan agenda semua tingkat.'}
-        </p>
-        <ol className={styles.rows} role="list">
-          {events.map(event => (
-            <li className={styles.row} key={`${event.start}-${event.label}`}>
-              <p className={styles.date}><DateRange start={event.start} end={event.end} /></p>
-              <p className={styles.rowTitle}>{event.label}</p>
-            </li>
-          ))}
-        </ol>
+        {events.length ? (
+          <>
+            <p className={styles.note}>
+              Sumber: {academicSource} (halaman 1). {groupName ? `Menampilkan agenda umum dan agenda untuk ${groupName}.` : 'Menampilkan agenda umum dan agenda semua tingkat.'}
+            </p>
+            <ol className={styles.rows} role="list">
+              {events.map(event => (
+                <li className={styles.row} key={`${event.start}-${event.label}`}>
+                  <p className={styles.date}><DateRange start={event.start} end={event.end} /></p>
+                  <p className={styles.rowTitle}>{event.label}</p>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : <p className={styles.note}>Agenda semester ini belum tersedia di situs ini.</p>}
       </section>
     </main>
   )

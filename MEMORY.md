@@ -5,7 +5,7 @@
 - Tahap: katalog dan kalender kelas lokal. Pengguna menyetujui tampilan katalog. Detail lomba contoh bisa mengecek tanggal wajib hadir terhadap jadwal sekolah dari lampiran.
 - Jalankan `npm run dev` di `webpersama-anak`, lalu buka `http://127.0.0.1:3100`. Data contoh ada di `lib/competitions.ts`. Mode uji lokal juga membaca lomba terbit dari panel Webpersama (`3101`) dengan PostgreSQL uji loopback (`55431`); lihat [cara menjalankan](agent_docs/tech_stack.md#integrasi-katalog-uji-lokal).
 - Pengguna meminta jadwal asli untuk semua tingkat. Di lingkungan lokal, `/kalender` menampilkan peta blok gasal dan agenda tahunan dari lampiran. Pengguna mengonfirmasi sekolah belum menerbitkan peta blok per kelas genap.
-- Repo GitHub dan proyek Vercel `trex7/katalis-persama` sudah terhubung. Preview dari branch `preview` berstatus **Ready**. Build pertama dibuat sebagai Production tanpa domain; belum dipromosikan. Ikuti [alur Preview](agent_docs/tech_stack.md#deploy-preview) jika push tidak memicu build.
+- [KATALIS publik](https://katalis-persama.vercel.app/) memakai Production dan bisa dibuka tanpa login. Pengguna mengizinkan blok per kelas dan agenda gasal dipakai untuk kalender dan cek bentrok publik. [Paket gasal](agent_docs/tech_stack.md#kalender-gasal-publik) disimpan di pengaturan server Production; lampiran dan ekstraksi lokal tetap di luar Git. Belum ada peta blok genap.
 
 ## Keputusan yang perlu dibawa ke sesi berikutnya
 
@@ -21,7 +21,7 @@
 
 | Yang belum diputuskan | Tindakan saat dibutuhkan |
 |---|---|
-| Peta blok genap, versi resmi, petugas penerbit, cakupan ujian, dan izin membuka kalender | Unggah peta blok genap saat tersedia; konfirmasi versi dan aturan ke sekolah sebelum rilis. Pratinjau lokal sudah memakai lampiran gasal dan kalender pendidikan sesuai arahan pengguna. |
+| Peta blok genap, petugas penerbit dan cakupan ujian | Minta peta blok genap saat terbit. Konfirmasi versi dan aturan ujian ke sekolah; tanggal yang belum tercakup atau tidak jelas tetap belum pasti. |
 | Login siswa, data minimum, tenggat internal, peninjau dan pemberi izin, pengecualian | Konfirmasi ke sekolah sebelum menerima pengajuan nyata. Jangan menggunakan ID kelas sebagai bukti identitas. |
 | Penerima aspirasi, pengganti, rujukan, penyimpanan, dan penghapusan | Konfirmasi kebijakan sekolah sebelum menerima aspirasi nyata. Gunakan pesan dan akun contoh untuk pengujian. |
 | Pemilik repo, migrasi, rilis dan tagihan; host, alamat, kuota, akses antarsitus dan lingkungan uji | Tinjau dengan pengelola Webpersama. Belum menghalangi perencanaan lokal; jangan sambungkan pilot ke produksi atau berasumsi paket gratis memenuhi kebutuhan. |

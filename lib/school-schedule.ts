@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { formatCalendarDate, formatCalendarRange } from './calendar-date.ts'
 
 export type Semester = 'gasal' | 'genap'
@@ -23,6 +24,7 @@ type AgendaData = {
   missingBlockSchedule: DateRange
   labLabels: string[]
 }
+type PublishedSchedule = { blocks: BlockData; agenda: AgendaData }
 
 function readLocalData<T>(filename: string): T | undefined {
   if (process.env.NODE_ENV !== 'development' || process.env.VERCEL === '1') return
@@ -33,15 +35,27 @@ function readLocalData<T>(filename: string): T | undefined {
   }
 }
 
-const blocks = readLocalData<BlockData>('blocks-gasal-2026.json')
-const agenda = readLocalData<AgendaData>('academic-agenda-2026.json')
+function readPublishedSchedule(): PublishedSchedule | undefined {
+  const value = process.env.KATALIS_PUBLISHED_SCHEDULE
+  if (process.env.NODE_ENV !== 'production' || !value) return
+
+  try {
+    return JSON.parse(gunzipSync(Buffer.from(value, 'base64'), { maxOutputLength: 256 * 1024 }).toString('utf8'))
+  } catch {
+    throw new Error('KATALIS_PUBLISHED_SCHEDULE tidak bisa dibaca. Buat ulang paket jadwal sebelum deploy.')
+  }
+}
+
+const published = readPublishedSchedule()
+const blocks = published?.blocks ?? readLocalData<BlockData>('blocks-gasal-2026.json')
+const agenda = published?.agenda ?? readLocalData<AgendaData>('academic-agenda-2026.json')
 export const classGroups = blocks && agenda ? blocks.grades : []
 export const blockSource = blocks && agenda
   ? { file: blocks.source, sheet: blocks.sheet, version: agenda.blockVersion, year: blocks.year }
   : null
 export const academicSource = agenda?.source
 const academicAgenda = blocks && agenda ? agenda.events : []
-export const scheduleUnavailableReason = 'Data jadwal blok per kelas dan agenda sekolah belum tersedia di pratinjau ini.'
+export const scheduleUnavailableReason = 'Data jadwal blok per kelas dan agenda sekolah belum tersedia di situs ini.'
 
 const schedulesByGroup = new Map(classGroups.flatMap(({ groups }) => groups.map(group => [group.id, group])))
 const theory = /^T\s*\d+(?:\.\d+)?$/

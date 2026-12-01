@@ -43,9 +43,9 @@ Impor dan transkripsi lampiran sekolah tersedia di lingkungan lokal. Nama pengaj
 5. Jalankan `node --test tests/catalog-integration.test.mjs` dari `webpersama-anak` dengan `KATALIS_FIXTURE_PASSWORD` berisi sandi khusus admin uji `katalis-fixture@example.test`. Tes membuat akun fiktif jika database uji baru dan menghapus entri lomba yang dibuatnya.
 6. Dari `webpersama`, jalankan `node --test tests/katalis-local.test.mjs` untuk memastikan konfigurasi uji yang salah ditolak. Tes ini tidak membuka koneksi database.
 
-## Vercel Preview
+## Vercel
 
-`node --test tests/release-schedule.test.mjs` memastikan data kalender lokal tidak dibaca pada build rilis, dan checkout tanpa lampiran tetap berfungsi. Pada Preview, `/lomba` menampilkan dua entri **Contoh**; `/kalender` dan cek bentrok menjelaskan bahwa data jadwal belum tersedia.
+`node --test tests/release-schedule.test.mjs` memeriksa build tanpa data dan cek bentrok dengan paket contoh tanpa lampiran. Pada Preview, `/kalender` dan cek bentrok menjelaskan bahwa data jadwal belum tersedia. Pada Production dengan paket gasal yang diizinkan, pilih kelompok dan cocokkan hasil cek dengan data lokal. Pilih semester genap dan pastikan pesan data belum tersedia tampil. Katalog Vercel tetap memuat dua entri **Contoh**.
 
 ## Skenario minimum
 

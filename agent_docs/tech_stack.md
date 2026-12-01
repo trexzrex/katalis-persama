@@ -9,8 +9,8 @@
 | Website siswa | Next.js App Router dan TypeScript dalam `webpersama-anak`; manifest memakai Node.js `>=22.23.5` selaras dengan Webpersama. CSS Modules dan token CSS mengacu pada Webpersama tanpa menautkan rilis visual kedua aplikasi. |
 | Layanan data dan panel | Browser menuju server KATALIS; server memanggil layanan terbatas Next.js di Webpersama. Payload CMS 3 pada Webpersama mengelola koleksi KATALIS dan akun petugas melalui panel yang sama. |
 | Penyimpanan | Satu PostgreSQL produksi Webpersama melalui adapter Payload. README induk mencatat Supabase dan R2; KATALIS tidak membutuhkan database sendiri atau penyimpanan berkas baru. Uji dengan PostgreSQL terisolasi dan data fiktif. |
-| Akses | Hak petugas dipisah di server. Login siswa, akses kalender tanpa akun, dan mekanisme perlindungan antarsitus masih terbuka. ID kelas bukan bukti identitas. |
-| Rilis | Kode KATALIS dipush ke [trexzrex/katalis-persama](https://github.com/trexzrex/katalis-persama) dan dideploy ke Vercel Preview. Rilis produksi, alamat sekolah, dan migrasi masih terpisah. |
+| Akses | Kalender gasal publik dapat dibuka tanpa akun. Hak petugas dipisah di server. Login siswa untuk pengajuan dan perlindungan antarsitus masih terbuka. ID kelas bukan bukti identitas. |
+| Rilis | Kode dipush ke [trexzrex/katalis-persama](https://github.com/trexzrex/katalis-persama). [Situs publik](https://katalis-persama.vercel.app/) memakai Vercel Production. Rilis yang terhubung ke Webpersama, alamat sekolah, dan migrasi masih terpisah. |
 | Alat pengembangan | OpenCode membaca `AGENTS.md` dari folder proyek. Buka `webpersama-anak` sebagai workspace. Tidak perlu adapter tambahan. Model atau akun khusus tidak ditetapkan untuk proyek ini; AI tidak dipanggil oleh produk. |
 
 ## Perintah yang tercatat
@@ -37,7 +37,7 @@ Di PowerShell, gunakan `npm.cmd` jika `npm` diblokir kebijakan eksekusi skrip. K
 
 ### Kalender uji lokal
 
-Kalender membaca `lib/data/blocks-gasal-2026.json` dan `lib/data/academic-agenda-2026.json` hanya dalam `npm run dev` lokal. Keduanya tidak ikut Git atau Vercel. Jika salah satu file tidak tersedia, kalender dan cek bentrok menjelaskan bahwa data jadwal belum tersedia.
+`npm run dev` lokal membaca `lib/data/blocks-gasal-2026.json` dan `lib/data/academic-agenda-2026.json`. Kedua file tetap di luar Git dan sumber deploy Vercel. Jika data belum tersedia, kalender dan cek bentrok menampilkan penjelasan.
 
 Peta blok dibuat dengan skrip impor lokal `python scripts/import-block-schedule.py` menggunakan lampiran Excel. Dari transkripsi lokal `lib/data/academic-agenda.ts`, buat JSON agenda dengan Node.js:
 
@@ -46,6 +46,16 @@ node --input-type=module -e "import { writeFileSync } from 'node:fs'; import { a
 ```
 
 Mulai ulang server lokal setelah mengganti file JSON.
+
+### Kalender gasal publik
+
+Setelah memeriksa sumber yang diizinkan, jalankan `node scripts/pack-published-schedule.mjs`. Skrip menghasilkan paket berisi blok kelas dan agenda gasal yang dipakai situs. Untuk Vercel, kirim langsung ke pengaturan server **Production**:
+
+```powershell
+node scripts/pack-published-schedule.mjs | vercel.cmd env add KATALIS_PUBLISHED_SCHEDULE production --project katalis-persama --scope trex7 --sensitive --yes
+```
+
+Jika variabel sudah ada, gunakan `--force` hanya saat memperbarui paket yang diizinkan. Deploy ulang Production dari commit `main` yang teruji, lalu promosikan build yang **Ready** agar domain publik memakai data baru. Periksa [kalender publik](https://katalis-persama.vercel.app/kalender) dan hasil cek di detail lomba. Preview tidak perlu variabel ini.
 
 ### Integrasi katalog uji lokal
 
