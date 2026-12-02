@@ -106,3 +106,16 @@ Impor dan transkripsi lampiran sekolah tersedia di lingkungan lokal. Nama pengaj
 - TypeScript, ESLint, dan build kedua aplikasi lulus. Uji browser lokal pada 320, 390, dan 1280 CSS px dengan JavaScript mati memeriksa sandi salah, masuk langsung, tidak adanya fitur ganti sandi, serta keluar.
 - Production: akun sintetis dengan hash lama bisa langsung masuk memakai NIS yang sama persis. Sandi yang berbeda, sandi buatan lama, dan sesi lama ditolak; percobaan gagal tidak membuat sesi baru. Rute ganti sandi mengembalikan `404` dan keluar mencabut sesi baru. Setelah data uji dihapus, jumlah kembali **953 akun aktif**. Tidak ada login Production dengan akun siswa nyata.
 - Beranda KATALIS, `/akun`, `/kalender`, `/lomba`, dan beranda Webpersama terbuka tanpa login. API akun tanpa token dan `/akun/aktivasi` mengembalikan `404`.
+
+## Simulasi pengajuan lewat sekolah
+
+1. Ikuti [konfigurasi simulasi](tech_stack.md#pengajuan-jalur-sekolah--simulasi-lokal). Buka [lomba uji](http://127.0.0.1:3116/lomba/uji-pengajuan-sekolah), pilih **Ajukan lewat sekolah**, dan masuk memakai NIS fiktif sebagai NIS dan kata sandi.
+2. Pilih Kelompok Uji A, B, atau C. Tenggat sekolah **5 Januari 2099 (WITA)** berbeda dari tenggat penyelenggara **10 Januari 2099**. Hasil memeriksa penyisihan **15 Januari** dan final **16 Januari**.
+3. Setelah tersimpan, **Pengajuan diterima KATALIS** muncul dengan kelompok dan dua hasil tahap. A tidak bentrok; B bentrok blok lab saat penyisihan dan belum pasti saat final; C belum pasti pada kedua tahap. Keterangan **Bukan izin resmi sekolah** hanya muncul pada hasil keseluruhan tidak bentrok. Penerimaan tidak mendaftarkan siswa ke penyelenggara.
+4. Muat ulang dan kirim ulang. Kelompok dan hasil pertama tetap sama. Buka [panel peninjau](http://127.0.0.1:3117/admin/pengajuan-uji) memakai akun peninjau fiktif. Periksa kedua tahap, revisi jadwal, dan jumlah catatan. Coba buka panel yang sama dengan akun admin uji tanpa penugasan.
+
+Untuk mencoba pengiriman baru pada database hasil uji ini, gunakan akun fiktif `00017004`; tiga akun sebelumnya sudah punya catatan. Kata sandi akun uji sama persis dengan NIS, termasuk nol di depan. Menjalankan seed ulang tidak menghapus pengajuan.
+
+**Hasil:** Edge tanpa JavaScript pada 320, 390, dan 1280 CSS px lulus untuk masuk, memilih kelompok, mengirim, fokus hasil, memuat ulang, dan keluar. Uji dengan sesi kedaluwarsa meminta masuk kembali. Saat PostgreSQL uji menolak simpan, pilihan tetap terisi dan tidak ada catatan atau konfirmasi palsu. Setelah kirim ulang tetap ada tiga catatan untuk tiga akun fiktif. Uji PostgreSQL juga memeriksa dua kiriman serentak untuk satu akun.
+
+Panel peninjau lulus pada 320, 390, dan 1440 CSS px. Panel menampilkan hasil kedua tahap tanpa gulir horizontal. Admin tanpa penugasan dan pengunjung tanpa login tidak menerima catatan. Koleksi pengajuan tidak tersedia melalui REST atau skema GraphQL Payload. Audit fungsi, desain, dan evaluasi dilakukan terpisah. Uji ini tidak melibatkan siswa nyata, HP fisik, atau pembaca layar.

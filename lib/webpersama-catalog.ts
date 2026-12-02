@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { competitions } from './competitions'
 import { isCalendarDate } from './school-schedule'
+import { applicationConfig } from './school-application'
 
 type PublishedCompetition = {
   slug: string
@@ -54,13 +55,14 @@ function isEntry(entry: unknown): entry is PublishedCompetition {
 }
 
 async function requestCatalog(slug?: string) {
-  const fixture = process.env.NODE_ENV === 'development' && !process.env.VERCEL_ENV && process.env.KATALIS_LOCAL_CATALOG === '1'
+  const application = applicationConfig()
+  const fixture = application || (process.env.NODE_ENV === 'development' && !process.env.VERCEL_ENV && process.env.KATALIS_LOCAL_CATALOG === '1')
   const token = process.env.KATALIS_CATALOG_TOKEN
   const production = process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV === 'production' && /^[a-f0-9]{64}$/.test(token ?? '')
   if (!fixture && !production) return { kind: 'disabled' } as const
 
   const source = fixture ? 'fixture' : 'production'
-  const base = fixture ? 'http://127.0.0.1:3101' : 'https://persama.my.id'
+  const base = application ? 'http://127.0.0.1:3117' : fixture ? 'http://127.0.0.1:3101' : 'https://persama.my.id'
   const path = slug === undefined ? '' : `/${encodeURIComponent(slug)}`
   try {
     const response = await fetch(`${base}/api/katalis/v1/lomba${path}`, {

@@ -89,6 +89,13 @@ Mode uji hanya bekerja di development. Jika `KATALIS_LOCAL_CATALOG=1` tetapi mod
 - Jika siswa tidak ingat NIS, arahkan ke pengelola data sekolah. Karena NIS dipakai sebagai sandi, siapa pun yang mengetahuinya dapat masuk; jangan mengandalkan login ini untuk membuka data sensitif.
 - Tidak ada pergantian petugas aktivasi karena peran itu dihapus. Untuk menghentikan login, nonaktifkan fitur di kedua deployment atau set `enabled = false` pada baris siswa; pertahankan skema dan data sampai keputusan pemulihan diambil.
 
+### Pengajuan jalur sekolah — simulasi lokal
+
+- Jalankan kedua aplikasi di development dengan `KATALIS_LOCAL_APPLICATION=1`, `KATALIS_LOCAL_STUDENT=1`, dan `KATALIS_STUDENT_TOKEN` uji yang sama. Jangan aktifkan `KATALIS_LOCAL_CATALOG` atau `KATALIS_STUDENT_LIVE` pada sesi ini.
+- Di Webpersama, pakai database `postgresql://katalis_fixture@127.0.0.1:55431/katalis_application_test?sslmode=disable`. Buat `KATALIS_STUDENT_KEY` dan `PAYLOAD_SECRET` khusus uji, set `NODE_ENV=development` dan jalankan `node --conditions=development scripts/seed-katalis-application.mjs`. Skrip mengisi database dengan satu lomba fiktif, empat akun siswa (`00017001`–`00017004`), serta akun peninjau dan admin uji; lihat `docs/KATALIS-PENGAJUAN-UJI.md` di checkout Webpersama. Jalankan Webpersama dengan `node node_modules/next/dist/bin/next dev --turbopack --hostname 127.0.0.1 --port 3117`.
+- Di KATALIS, jalankan `node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3116`. Buka [detail lomba uji](http://127.0.0.1:3116/lomba/uji-pengajuan-sekolah), pilih **Ajukan lewat sekolah**, masuk dengan akun fiktif, lalu pilih kelompok. Peninjau yang ditunjuk dapat membaca hasil per tahap di [panel uji](http://127.0.0.1:3117/admin/pengajuan-uji).
+- Simulasi menyimpan satu pengajuan per akun uji untuk lomba itu. Kirim ulang menampilkan pengajuan pertama. Data kelas dipilih sendiri, jadwal fiktif, dan panel hanya baca. Tidak ada konfigurasi Production untuk mengaktifkan simulasi.
+
 ## Keputusan implementasi yang perlu dijaga
 
 - Aturan cek tanggal ada di Webpersama agar hasil siswa dan petugas konsisten. Gunakan `YYYY-MM-DD` untuk tanggal tanpa jam dan `Asia/Makassar` untuk hari ini serta waktu lokal yang punya jam. Validasi tanggal nyata dan cakupan versi terbit; jangan ubah tanggal kalender menjadi tanggal UTC lalu mengambil harinya.

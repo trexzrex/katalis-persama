@@ -9,7 +9,7 @@ function listFrom(env, response = { entries: [] }, status = 200) {
   const result = spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', '--input-type=module', '--eval', `
     import { registerHooks } from 'node:module'
     registerHooks({ resolve(specifier, context, next) {
-      if (['./school-schedule', './competitions'].includes(specifier) && context.parentURL?.endsWith('/webpersama-catalog.ts')) {
+      if (['./school-schedule', './competitions', './school-application', './student-auth'].includes(specifier)) {
         return next(specifier + '.ts', context)
       }
       return next(specifier, context)
@@ -24,7 +24,7 @@ function listFrom(env, response = { entries: [] }, status = 200) {
     console.log(JSON.stringify({ result, calls }))
   `], {
     cwd: root, encoding: 'utf8',
-    env: { ...process.env, NODE_ENV: 'production', VERCEL_ENV: '', KATALIS_LOCAL_CATALOG: '', KATALIS_CATALOG_TOKEN: '', TEST_SLUG: '', ...env },
+    env: { ...process.env, NODE_ENV: 'production', VERCEL_ENV: '', VERCEL: '', KATALIS_LOCAL_CATALOG: '', KATALIS_LOCAL_APPLICATION: '', KATALIS_LOCAL_STUDENT: '', KATALIS_STUDENT_LIVE: '', KATALIS_CATALOG_TOKEN: '', KATALIS_STUDENT_TOKEN: '', TEST_SLUG: '', ...env },
   })
   assert.equal(result.status, 0, result.stderr)
   return JSON.parse(result.stdout)
@@ -39,6 +39,15 @@ test('connected production reads only the fixed Webpersama API with catalog auth
   assert.equal(missing.result.kind, 'missing')
   assert.equal(missing.calls[0].url, 'https://persama.my.id/api/katalis/v1/lomba/belum-ada')
   assert.equal(listFrom({ VERCEL_ENV: 'production', KATALIS_CATALOG_TOKEN: token }, {}, 503).result.kind, 'unavailable')
+})
+
+test('application mode reads only its loopback catalog without sending the student token', () => {
+  const fixture = { NODE_ENV: 'development', KATALIS_LOCAL_APPLICATION: '1', KATALIS_LOCAL_STUDENT: '1', KATALIS_STUDENT_TOKEN: token }
+  assert.deepEqual(listFrom(fixture), {
+    result: { kind: 'ready', entries: [], source: 'fixture' },
+    calls: [{ url: 'http://127.0.0.1:3117/api/katalis/v1/lomba', auth: null, redirect: 'error' }],
+  })
+  assert.deepEqual(listFrom({ ...fixture, VERCEL_ENV: 'preview' }), { result: { kind: 'disabled' }, calls: [] })
 })
 
 test('no cloud credentials or fixtures are used outside their matching environments', () => {

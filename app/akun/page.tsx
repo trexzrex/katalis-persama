@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { APPLICATION_RESULT, applicationConfig } from '../../lib/school-application'
 import { isSession, requestStudentAuth, studentAuthConfig, studentCookie } from '../../lib/student-auth'
 import site from '../site.module.css'
 import { AccountForm, AccountScreen, NisField, PasswordField } from './account-ui'
@@ -19,11 +20,12 @@ const messages = {
   sessionEnded: ended,
 } as const
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ pesan?: string | string[] }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ pesan?: string | string[]; lanjut?: string | string[] }> }) {
   const config = studentAuthConfig()
   if (!config) notFound()
 
-  const { pesan } = await searchParams
+  const { pesan, lanjut } = await searchParams
+  const application = lanjut === 'pengajuan' && applicationConfig() !== null
   const notice = typeof pesan === 'string' && Object.hasOwn(messages, pesan) ? messages[pesan as keyof typeof messages] : undefined
   const cookieStore = await cookies()
   const session = cookieStore.get(studentCookie(config).name)?.value
@@ -32,6 +34,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   if (status?.status === 'ok') {
     return (
       <AccountScreen title="Akun siswa" lead="Kamu sudah masuk ke KATALIS.">
+        {application && <a className={site.button} href={APPLICATION_RESULT}>Lanjut ke pengajuan uji</a>}
         <Link className={site.textLink} href="/" prefetch={false}>Kembali ke beranda</Link>
         <AccountForm action="keluar" label="Keluar dari akun" labelledBy="judul-akun" secondary />
       </AccountScreen>
@@ -49,7 +52,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   return (
     <AccountScreen title="Masuk akun siswa" lead="Isi kedua kolom dengan NIS yang sama." notice={notice ?? (status?.status === 'invalid' ? ended : undefined)}>
+      {application && <p>Gunakan NIS fiktif dari pengelola uji.</p>}
       <AccountForm action="masuk" label="Masuk" labelledBy="judul-akun">
+        {application && <input type="hidden" name="lanjut" value="pengajuan" />}
         <NisField />
         <PasswordField />
       </AccountForm>

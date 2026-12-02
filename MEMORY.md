@@ -6,6 +6,7 @@
 - Jalankan `npm run dev` di `webpersama-anak`, lalu buka `http://127.0.0.1:3100`. Data contoh ada di `lib/competitions.ts`. Mode uji lokal juga membaca lomba terbit dari panel Webpersama (`3101`) dengan PostgreSQL uji loopback (`55431`); lihat [cara menjalankan](agent_docs/tech_stack.md#integrasi-katalog-uji-lokal).
 - Pengguna meminta jadwal asli untuk semua tingkat. Di lingkungan lokal, `/kalender` menampilkan peta blok gasal dan agenda tahunan dari lampiran. Pengguna mengonfirmasi sekolah belum menerbitkan peta blok per kelas genap.
 - [KATALIS publik](https://katalis-persama.vercel.app/) memakai Production dan bisa dibuka tanpa login. Pengguna mengizinkan blok per kelas dan agenda gasal dipakai untuk kalender dan cek bentrok publik. [Paket gasal](agent_docs/tech_stack.md#kalender-gasal-publik) disimpan di pengaturan server Production; lampiran dan ekstraksi lokal tetap di luar Git. Belum ada peta blok genap.
+- Simulasi lokal pengajuan lewat sekolah lulus dengan satu lomba fiktif, tiga hasil jadwal, dan peninjau baca-saja di Webpersama. Hasil per tahap dibaca dari catatan pertama yang tersimpan. [Hasil dan cara uji](agent_docs/testing.md#simulasi-pengajuan-lewat-sekolah). Tidak dipush atau dirilis.
 
 ## Keputusan yang perlu dibawa ke sesi berikutnya
 
@@ -65,7 +66,8 @@
 - [x] Lingkungan lokal dan PostgreSQL uji terisolasi siap.
 - [x] Alur draf, terbit, dan revisi draf teruji dari panel Webpersama hingga katalog siswa. Konfigurasi uji yang salah ditolak sebelum Payload menyiapkan database; R2 nonaktif untuk uji ini.
 - [x] Tautan simulasi penyelenggara dan pemberitahuan bahwa formulir jalur sekolah belum tersedia teruji.
-- [ ] Pengajuan jalur sekolah menunggu keputusan kebijakan.
+- [x] Simulasi lokal pengajuan jalur sekolah dengan akun, lomba, dan jadwal fiktif teruji.
+- [ ] Pengajuan jalur sekolah nyata menunggu data minimum, tenggat internal, peninjau, pemberi izin, dan aturan pengecualian dari sekolah.
 - [x] Kalender gasal semua kelompok, agenda sekolah, dan cek bentrok dari lampiran tersedia di pratinjau lokal.
 - [ ] Kalender kelas dan cek bentrok lintas semester teruji.
 - [ ] Aspirasi privat dan batas akses petugas teruji.

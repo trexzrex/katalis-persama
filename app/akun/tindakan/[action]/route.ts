@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { field, readForm } from '../../../../lib/native-form'
+import { APPLICATION_RESULT, applicationConfig } from '../../../../lib/school-application'
 import {
   ACCOUNT_RESULT_ID, SESSION_MAX_AGE, MAX_NIS,
   isSession, requestStudentAuth, studentAuthConfig, studentCookie, studentIp,
 } from '../../../../lib/student-auth'
 
 const account = '/akun'
-const maxFormBytes = 4096
 
 function response(status: number, location?: string) {
   return new NextResponse(null, {
@@ -16,37 +17,6 @@ function response(status: number, location?: string) {
 
 function go(location: string) {
   return response(303, `${location}#${ACCOUNT_RESULT_ID}`)
-}
-
-async function readForm(request: Request) {
-  // All account forms use native URL encoding; cap actual bytes, not a supplied length.
-  if (request.headers.get('content-type')?.split(';')[0] !== 'application/x-www-form-urlencoded') return null
-  const reader = request.body?.getReader()
-  if (!reader) return null
-  const decoder = new TextDecoder()
-  let size = 0
-  let body = ''
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) return new URLSearchParams(body + decoder.decode())
-      size += value.byteLength
-      if (size > maxFormBytes) {
-        void reader.cancel().catch(() => {})
-        return null
-      }
-      body += decoder.decode(value, { stream: true })
-    }
-  } catch {
-    return null
-  } finally {
-    reader.releaseLock()
-  }
-}
-
-function field(form: URLSearchParams | null, name: string) {
-  const values = form?.getAll(name)
-  return values?.length === 1 ? values[0] : ''
 }
 
 function validNis(nis: string) {
@@ -66,13 +36,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const form = await readForm(request)
       const nis = field(form, 'nis')
       const password = field(form, 'password')
-      if (!validNis(nis) || password !== nis) return go(`${account}?pesan=invalid`)
+      const application = field(form, 'lanjut') === 'pengajuan' && applicationConfig() !== null
+      const again = (message: string) => go(`${account}?pesan=${message}${application ? '&lanjut=pengajuan' : ''}`)
+      if (!validNis(nis) || password !== nis) return again('invalid')
       const ip = studentIp(config, request.headers)
-      if (!ip) return go(`${account}?pesan=unavailable`)
+      if (!ip) return again('unavailable')
       const result = await requestStudentAuth(config, { action: 'login', nis, password, ip })
-      if (result.status !== 'ok') return go(`${account}?pesan=${result.status}`)
+      if (result.status !== 'ok') return again(result.status)
 
-      const signedIn = go(account)
+      const signedIn = application ? response(303, APPLICATION_RESULT) : go(account)
       signedIn.cookies.set({ ...sessionCookie, value: result.session, maxAge: SESSION_MAX_AGE })
       return signedIn
     }
