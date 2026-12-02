@@ -122,12 +122,8 @@ Panel peninjau lulus pada 320, 390, dan 1440 CSS px. Panel menampilkan hasil ked
 
 **Akses LAN:** dengan `KATALIS_LOCAL_LAN=1` dan kedua server di `0.0.0.0`, alur siswa tanpa JavaScript dan panel peninjau lulus lewat `http://192.168.100.8:3116` dan `http://192.168.100.8:3117`. Origin privat pada port lain, IP publik, dan permintaan tanpa flag LAN ditolak. Ini baru diuji dari komputer yang sama melalui IP LAN, bukan dari HP atau perangkat kedua.
 
-## Pengajuan uji Production — 2 Desember 2026
+## Penutupan simulasi Production — 2 Desember 2026
 
-- Demo `/demo` dihapus. Rute demo dan `/api/katalis/demo` mengembalikan `404`; schema `katalis_demo` sudah dihapus dari database Production.
-- Alur nyata `/akun` → `/akun/pengajuan` diaktifkan di Production dengan `KATALIS_APPLICATION_TEST=1`. Login `00017001` (sandi sama dengan NIS) mengarah ke formulir, kirim **Kelompok Uji B** menyimpan pengajuan, dan muat ulang menampilkan **Bentrok** pada penyisihan serta **Belum bisa dipastikan** pada final. Akun `00017002`–`00017004` masih kosong untuk uji berikutnya.
-- Panel peninjau membaca catatan lewat Payload Webpersama untuk akun peninjau yang ditunjuk pada `katalis_private.application_fixture` (id `1`). Tidak ada aksi setujui atau tolak.
-- Perlindungan: kirim lintas situs `403`; tanpa `Authorization` endpoint pengajuan `404`; lomba uji tidak muncul di `/lomba` dan detailnya tidak menampilkan data uji; `/`, `/akun`, `/lomba`, `/kalender` tetap `200`.
-- 953 akun siswa nyata tidak diubah. Empat akun uji ditandai di `katalis_private.application_test_student` agar dapat dihapus tanpa menyentuh akun lain.
-- `node --test tests/school-application.test.mjs` lulus `9` tes di KATALIS; `node --test tests/katalis-application-live.test.mjs` lulus `2` tes di Webpersama. `npm run typecheck` dan `npm run lint` KATALIS lulus; `next typegen` + `tsc --noEmit` Webpersama lulus.
-- Rilis: KATALIS `023d2e0` (`dpl_4RWidrUnS1S3LtrGb31gCrbbD8L9`), Webpersama `6ca30e5` (`dpl_pvkjio700-trex7.vercel.app`). Rute seed sekali pakai dan token seed sudah dihapus.
+- Pemeriksaan setelah flag Production dicabut: `/akun`, `/lomba`, dan `/kalender` merespons `200`; `/demo`, `/akun/pengajuan`, dan API pengajuan merespons `404`.
+- Pemeriksaan database setelah penonaktifan: empat akun fiktif yang ditandai nonaktif, 953 akun siswa aktif. Pemeriksaan publik tidak memakai kredensial siswa.
+- Cakupan regresi: `tests/school-application.test.mjs` (KATALIS) dan `tests/katalis-application-live.test.mjs` (Webpersama) memastikan flag lama tidak membuka simulasi di Production saat konfigurasi login siswa aktif.

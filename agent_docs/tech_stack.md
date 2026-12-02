@@ -97,11 +97,11 @@ Mode uji hanya bekerja di development. Jika `KATALIS_LOCAL_CATALOG=1` tetapi mod
 - Untuk perangkat lain di LAN, set `KATALIS_LOCAL_LAN=1` di kedua proses (dan di `.env.local` bila dipakai), lalu ganti `--hostname 127.0.0.1` menjadi `--hostname 0.0.0.0`. Buka `http://<IP-LAN>:3116` dan `http://<IP-LAN>:3117/admin/pengajuan-uji`; IP dapat dilihat dengan `ipconfig`. Origin LAN hanya diterima untuk IPv4 privat pada port `3116`, dan hanya bila flag itu aktif. Jangan gunakan pada Wi-Fi publik atau jaringan yang tidak dipercaya; akun peninjau uji memakai kata sandi contoh. Windows Firewall harus mengizinkan Node.js masuk pada jaringan tersebut.
 - Simulasi menyimpan satu pengajuan per akun uji untuk lomba itu. Kirim ulang menampilkan pengajuan pertama. Data kelas dipilih sendiri, jadwal fiktif, dan panel hanya baca. Tidak ada konfigurasi Production untuk mengaktifkan simulasi.
 
-### Pengajuan uji Production
+### Pengajuan di Production
 
-- Rute `/akun` dan `/akun/pengajuan` dipakai di Production. Aktif hanya bila `KATALIS_APPLICATION_TEST=1` di kedua proyek; Webpersama juga wajib `KATALIS_STUDENT_LIVE=1` dan hanya menerima permintaan dari `https://persama.my.id`. Tanpa flag, formulir dan API pengajuan `404`; login siswa tetap berjalan.
-- Akun uji `00017001`–`00017004` (sandi sama dengan NIS) disimpan di `katalis_private.student` dan ditandai di `katalis_private.application_test_student`. Lomba uji `uji-pengajuan-sekolah` dan baris `katalis_private.application_fixture` menyertainya. Lomba itu tidak muncul di katalog publik dan URL detailnya `404`.
-- Jangan menambah akun uji tanpa penanda. Untuk mencabut, hapus siswa yang ditandai, tabel penanda, baris fixture, lalu lomba uji dari panel Webpersama; jangan menghapus siswa lain.
+- Login siswa aktif di `/akun`. Periksa perubahan Production dengan akun nyata yang berwenang; NIS dan kata sandi tidak dicatat di repo atau log.
+- `/akun/pengajuan` dan API pengajuan Webpersama mengembalikan `404` sampai alur resmi tersedia. Sakelar lama `KATALIS_APPLICATION_TEST` tidak berpengaruh. Simulasi memakai database loopback di development saja.
+- Empat akun fiktif lama ditandai di `katalis_private.application_test_student` dan sudah dinonaktifkan. Lomba fiktif lama tetap disaring dari katalog publik. Catatan fiktif tidak dipakai untuk pengajuan resmi.
 
 ## Keputusan implementasi yang perlu dijaga
 

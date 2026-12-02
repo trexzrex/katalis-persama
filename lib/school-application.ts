@@ -27,15 +27,6 @@ type Result = { status: 'closed' | 'invalid' | 'group' | 'unavailable' } | { sta
   { status: 'saved'; group: Group; outcome: Outcome; stages: Stage[] }
 
 export function applicationConfig(env: Record<string, string | undefined> = process.env) {
-  if (env.NODE_ENV === 'production' && env.VERCEL_ENV === 'production') {
-    // Production test flow: only with the explicit flag and the live student
-    // service; real student accounts stay usable for login.
-    if (env.KATALIS_APPLICATION_TEST !== '1' || env.KATALIS_STUDENT_LIVE !== '1' ||
-      env.KATALIS_LOCAL_STUDENT === '1') return null
-    const auth = studentAuthConfig(env)
-    if (!auth || !auth.secure) return null
-    return { auth, endpoint: 'https://persama.my.id/api/katalis/v1/pengajuan' }
-  }
   if (env.NODE_ENV !== 'development' || env.VERCEL_ENV || env.VERCEL ||
     env.KATALIS_LOCAL_APPLICATION !== '1' || env.KATALIS_LOCAL_CATALOG === '1' || env.KATALIS_STUDENT_LIVE === '1') return null
   const auth = studentAuthConfig(env)
@@ -53,9 +44,6 @@ function isPrivateIpv4(hostname: string) {
 // LAN access is opt-in and limited to the fixture form port on a private IPv4.
 export function applicationOriginAllowed(origin: string | null, host: string | null, env = process.env) {
   if (!origin || !host) return false
-  if (env.NODE_ENV === 'production' && env.VERCEL_ENV === 'production') {
-    return origin === 'https://katalis-persama.vercel.app' && host === 'katalis-persama.vercel.app'
-  }
   try {
     const url = new URL(origin)
     if (url.protocol !== 'http:' || url.port !== '3116') return false
