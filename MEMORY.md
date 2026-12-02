@@ -45,6 +45,7 @@
 - Impor daftar pilot sudah dijalankan. Daftar dibatasi pada **953 NIS tabel absensi** menurut persetujuan pengguna; lampiran tanpa NIS tidak dipakai dan tidak ada NIS yang ditebak dari nama. Ekspor memakai `--scope attendance` yang tetap menolak baris rusak, ganda, atau jumlah tidak cocok. Skema privat dan 953 digest sudah masuk PostgreSQL Production lewat URI sesi 5432 dengan CA terverifikasi. Cadangan sebelum perubahan ~457 KB. Tidak ada NIS mentah di repo atau log.
 - Akun siswa memakai pool PostgreSQL sendiri agar tidak bergantung pada transaction pooler pool Payload. Variabel Production: `KATALIS_STUDENT_LIVE=1`, `KATALIS_STUDENT_TOKEN` (kedua proyek), `KATALIS_STUDENT_KEY` dan `KATALIS_STUDENT_DATABASE_URI` (sesi 5432) serta `KATALIS_STUDENT_DB_CA` (Webpersama saja). Kunci HMAC hanya ada di Webpersama. Kolom `must_change` dihapus; tabel `approval` juga dihapus.
 - Rilis sebelumnya, saat penggantian sandi masih opsional: KATALIS `ec8653d` (`dpl_GqpMWQ2ZSxCKmHy9shvsRWBc2Jfk`) dan Webpersama `b683802` (`dpl_2WZWz34FUeyp9cYGXy2bgTqnTEmJ`). Mengembalikan layanan Webpersama ke versi itu juga mengembalikan kebijakan sandi lama.
+- Rilis NIS sebagai satu-satunya sandi: KATALIS `d195187` (`dpl_6efa3Mtyhe75qP2DSjfdCnzXjKvK`) dan Webpersama `f5ae246` (`dpl_GrTd5ALmbRWdYxqCBeGdoSFoTd43`) di `main` dan Production tanpa Preview. Uji akun sintetis di domain publik lulus. Akun uji dan sesinya dihapus; jumlah siswa tetap **953 aktif**. Tidak ada migrasi atau impor ulang untuk perubahan ini.
 
 ## Keputusan terbuka dan dampaknya
 

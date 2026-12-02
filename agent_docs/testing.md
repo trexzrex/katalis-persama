@@ -99,4 +99,10 @@ Impor dan transkripsi lampiran sekolah tersedia di lingkungan lokal. Nama pengaj
 - Impor ke PostgreSQL Production memakai URI sesi 5432 dengan `rejectUnauthorized: true` dan CA akar Supabase. Skema privat dibuat dan **953 digest** masuk; menjalankan impor kedua kali menambah 0 baris. Cadangan `pg_dump` sebelum perubahan berukuran ~457 KB dan daftar isinya diverifikasi. Tidak ada NIS mentah di repo, log, atau unggahan deploy.
 - Akun siswa memakai pool koneksi sendiri (`studentPool`), bukan pool Payload, karena pool bersama dapat memakai transaction pooler yang tidak aman untuk `BEGIN` dan kunci baris. Uji integrasi memakai pool baru.
 
-- Pemeriksa PDF hanya melaporkan angka agregat. Dari 38 halaman, 25 tabel memuat 953 NIS unik. Lampiran tanpa NIS memuat 166 baris nama; 67 tidak punya kecocokan nama persis di tabel absensi. Ekspor diblokir sampai cakupan daftar resmi jelas. Tidak ada pengaturan atau data Production yang diubah untuk fitur ini.
+- Pemeriksaan awal PDF hanya melaporkan angka agregat. Dari 38 halaman, 25 tabel memuat 953 NIS unik. Lampiran tanpa NIS memuat 166 baris nama; 67 tidak punya kecocokan nama persis di tabel absensi. Ekspor saat itu ditahan sampai pengguna menyetujui cakupan tabel absensi.
+
+### Verifikasi rilis login NIS — 2 Desember 2026
+
+- TypeScript, ESLint, dan build kedua aplikasi lulus. Uji browser lokal pada 320, 390, dan 1280 CSS px dengan JavaScript mati memeriksa sandi salah, masuk langsung, tidak adanya fitur ganti sandi, serta keluar.
+- Production: akun sintetis dengan hash lama bisa langsung masuk memakai NIS yang sama persis. Sandi yang berbeda, sandi buatan lama, dan sesi lama ditolak; percobaan gagal tidak membuat sesi baru. Rute ganti sandi mengembalikan `404` dan keluar mencabut sesi baru. Setelah data uji dihapus, jumlah kembali **953 akun aktif**. Tidak ada login Production dengan akun siswa nyata.
+- Beranda KATALIS, `/akun`, `/kalender`, `/lomba`, dan beranda Webpersama terbuka tanpa login. API akun tanpa token dan `/akun/aktivasi` mengembalikan `404`.
