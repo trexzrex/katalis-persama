@@ -4,7 +4,7 @@ import site from '../site.module.css'
 import styles from './account.module.css'
 
 type Notice = { text: string; tone?: 'error' | 'success' }
-type Action = 'mulai' | 'cek' | 'masuk' | 'aktifkan' | 'keluar' | 'ubah-sandi'
+type Action = 'masuk' | 'keluar' | 'ubah-sandi' | 'ubah-sandi-awal'
 
 export function AccountScreen({ title, lead, notice, children }: {
   title: string
@@ -54,26 +54,26 @@ export function NisField() {
 }
 
 export function PasswordField({ name, invalid, changing }: {
-  name: 'password' | 'initialPassword' | 'currentPassword' | 'newPassword'
+  name: 'password' | 'currentPassword' | 'newPassword'
   invalid?: boolean
   changing?: boolean
 }) {
-  const initial = name === 'initialPassword'
   const isNew = name === 'newPassword'
   const label = {
-    password: 'Kata sandi', initialPassword: 'Kata sandi awal',
-    currentPassword: 'Kata sandi saat ini', newPassword: 'Kata sandi baru',
+    password: 'Kata sandi',
+    currentPassword: 'Kata sandi saat ini',
+    newPassword: 'Kata sandi baru',
   }[name]
   const hint = isNew
     ? `${MIN_NEW_PASSWORD}–${MAX_PASSWORD} karakter. Gunakan sandi yang berbeda dari ${changing ? 'kata sandi saat ini dan NIS' : 'NIS'}.`
-    : initial ? 'Sandi awal sama dengan NIS kamu.' : null
+    : null
   return (
     <p className={styles.field}>
       <label htmlFor={name}>{label}</label>
       {hint && <span className={styles.hint} id={`${name}-hint`}>{hint}</span>}
       <input id={name} name={name} type="password" autoComplete={isNew ? 'new-password' : 'current-password'}
-        inputMode={initial ? 'numeric' : undefined} enterKeyHint={initial || name === 'currentPassword' ? 'next' : 'done'}
-        minLength={isNew ? MIN_NEW_PASSWORD : undefined} maxLength={initial ? MAX_NIS : MAX_PASSWORD}
+        enterKeyHint={name === 'currentPassword' ? 'next' : 'done'}
+        minLength={isNew ? MIN_NEW_PASSWORD : undefined} maxLength={MAX_PASSWORD}
         aria-describedby={hint ? `${name}-hint` : undefined} aria-invalid={invalid || undefined} required />
     </p>
   )

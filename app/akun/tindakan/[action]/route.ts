@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
-  ACCOUNT_RESULT_ID, ACTIVATION_MAX_AGE, SESSION_MAX_AGE, MAX_NIS, MAX_PASSWORD, MIN_NEW_PASSWORD,
-  activationProof, createActivationProof, isSession, requestStudentAuth,
-  studentAuthConfig, studentCookie, studentIp,
+  ACCOUNT_RESULT_ID, SESSION_MAX_AGE, MAX_NIS, MAX_PASSWORD, MIN_NEW_PASSWORD,
+  isSession, requestStudentAuth, studentAuthConfig, studentCookie, studentIp,
 } from '../../../../lib/student-auth'
 
 const account = '/akun'
-const activation = '/akun/aktivasi'
 const maxFormBytes = 4096
 
 function response(status: number, location?: string) {
@@ -61,43 +59,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (request.headers.get('origin') !== config.origin) return response(403)
 
   const { action } = await params
-  const actCookie = studentCookie(config, 'activation')
-  const sessionCookie = studentCookie(config, 'session')
+  const sessionCookie = studentCookie(config)
 
   switch (action) {
-    case 'mulai': {
-      const started = go(activation)
-      started.cookies.set({ ...actCookie, value: createActivationProof(), maxAge: ACTIVATION_MAX_AGE })
-      return started
-    }
-    case 'cek':
-    case 'aktifkan': {
-      const proof = activationProof(request.cookies.get(actCookie.name)?.value)
-      if (!proof) {
-        const expired = go(`${activation}?pesan=expired`)
-        expired.cookies.set({ ...actCookie, value: '', maxAge: 0 })
-        return expired
-      }
-      // The redirected page checks approval on the server. No approval state comes from the URL.
-      if (action === 'cek') return go(`${activation}?cek=1`)
-
-      const form = await readForm(request)
-      const nis = field(form, 'nis')
-      const initialPassword = field(form, 'initialPassword')
-      const newPassword = field(form, 'newPassword')
-      const retry = `${activation}?cek=1&pesan=`
-      if (!validNis(nis) || initialPassword !== nis) return go(`${retry}activationInvalid`)
-      if (newPassword.length < MIN_NEW_PASSWORD || newPassword.length > MAX_PASSWORD || newPassword === nis) {
-        return go(`${retry}password`)
-      }
-      const result = await requestStudentAuth(config, { action: 'activate', proof, nis, initialPassword, newPassword })
-      if (result.status === 'invalid') return go(`${retry}activationInvalid`)
-      if (result.status !== 'ok') return go(`${retry}${result.status}`)
-
-      const activated = go(`${account}?pesan=activated`)
-      activated.cookies.set({ ...actCookie, value: '', maxAge: 0 })
-      return activated
-    }
     case 'masuk': {
       const form = await readForm(request)
       const nis = field(form, 'nis')
@@ -110,8 +74,27 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
       const signedIn = go(account)
       signedIn.cookies.set({ ...sessionCookie, value: result.session, maxAge: SESSION_MAX_AGE })
-      signedIn.cookies.set({ ...actCookie, value: '', maxAge: 0 })
       return signedIn
+    }
+    case 'ubah-sandi-awal': {
+      const session = request.cookies.get(sessionCookie.name)?.value
+      if (!isSession(session)) return go(`${account}?pesan=sessionEnded`)
+
+      const form = await readForm(request)
+      const newPassword = field(form, 'newPassword')
+      if (newPassword.length < MIN_NEW_PASSWORD || newPassword.length > MAX_PASSWORD) {
+        return go(`${account}?pesan=changePassword`)
+      }
+
+      const { status } = await requestStudentAuth(config, { action: 'change', session, newPassword })
+      if (status === 'invalid') return go(`${account}?pesan=sessionEnded`)
+      if (status === 'password') return go(`${account}?pesan=changePassword`)
+      if (status === 'limited') return go(`${account}?pesan=changeLimited`)
+      if (status === 'unavailable') return go(`${account}?pesan=unavailable`)
+
+      const changed = go(`${account}?pesan=passwordChanged`)
+      changed.cookies.set({ ...sessionCookie, value: '', maxAge: 0 })
+      return changed
     }
     case 'ubah-sandi': {
       const session = request.cookies.get(sessionCookie.name)?.value

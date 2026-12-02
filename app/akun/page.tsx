@@ -13,10 +13,9 @@ const unavailable = { tone: 'error', text: 'Layanan akun sedang tidak tersedia. 
 const ended = { text: 'Sesi sudah berakhir. Silakan masuk lagi.' }
 
 const messages = {
-  activated: { tone: 'success', text: 'Akun sudah aktif. Masuk dengan NIS dan kata sandi baru.' },
   passwordChanged: { tone: 'success', text: 'Kata sandi sudah diganti. Masuk lagi dengan kata sandi baru.' },
   logout: { tone: 'success', text: 'Kamu sudah keluar.' },
-  invalid: { tone: 'error', text: 'NIS atau kata sandi tidak cocok. Jika belum pernah masuk, aktifkan akun bersama petugas.' },
+  invalid: { tone: 'error', text: 'NIS atau kata sandi tidak cocok. Jika belum pernah masuk, gunakan NIS sebagai kata sandi awal.' },
   limited: { tone: 'error', text: 'Terlalu banyak percobaan masuk. Tunggu sebentar sebelum mencoba lagi.' },
   unavailable,
   sessionEnded: ended,
@@ -36,10 +35,25 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const { pesan } = await searchParams
   const notice = typeof pesan === 'string' && Object.hasOwn(messages, pesan) ? messages[pesan as keyof typeof messages] : undefined
   const cookieStore = await cookies()
-  const session = cookieStore.get(studentCookie(config, 'session').name)?.value
-  const status = isSession(session) ? (await requestStudentAuth(config, { action: 'session', session })).status : null
+  const session = cookieStore.get(studentCookie(config).name)?.value
+  const status = isSession(session) ? await requestStudentAuth(config, { action: 'session', session }) : null
 
-  if (status === 'ok') {
+  if (status?.status === 'ok' && status.mustChange) {
+    const changeNotice = typeof pesan === 'string' && Object.hasOwn(changeMessages, pesan)
+      ? changeMessages[pesan as keyof typeof changeMessages] : undefined
+    return (
+      <AccountScreen title="Buat kata sandi baru" lead="Akunmu sudah aktif. Sebelum memakai KATALIS, ganti kata sandi awal (NIS) dengan kata sandi sendiri."
+        notice={changeNotice}>
+        <AccountForm action="ubah-sandi-awal" label="Simpan kata sandi baru" labelledBy="judul-akun">
+          <PasswordField name="newPassword" invalid={pesan === 'changePassword'} />
+        </AccountForm>
+        <p className={styles.helper}>Setelah disimpan, masuk lagi dengan NIS dan kata sandi baru.</p>
+        <Link className={site.textLink} href="/" prefetch={false}>Kembali ke beranda</Link>
+      </AccountScreen>
+    )
+  }
+
+  if (status?.status === 'ok') {
     const changeNotice = typeof pesan === 'string' && Object.hasOwn(changeMessages, pesan)
       ? changeMessages[pesan as keyof typeof changeMessages] : undefined
     return (
@@ -61,7 +75,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     )
   }
 
-  if (status === 'unavailable') {
+  if (status?.status === 'unavailable') {
     return (
       <AccountScreen title="Akun siswa" lead="Status sesi belum bisa diperiksa." notice={unavailable}>
         <AccountForm action="keluar" label="Keluar dari akun" labelledBy="judul-akun" secondary />
@@ -71,16 +85,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   }
 
   return (
-    <AccountScreen title="Masuk akun siswa" lead="Gunakan NIS dan kata sandi akun KATALIS." notice={notice ?? (status === 'invalid' ? ended : undefined)}>
+    <AccountScreen title="Masuk akun siswa" lead="Gunakan NIS dan kata sandi akun KATALIS." notice={notice ?? (status?.status === 'invalid' ? ended : undefined)}>
       <AccountForm action="masuk" label="Masuk" labelledBy="judul-akun">
         <NisField />
         <PasswordField name="password" />
       </AccountForm>
-      <section className={styles.followup} aria-labelledby="pertama-kali">
-        <h2 id="pertama-kali">Belum pernah masuk?</h2>
-        <p>Aktifkan akun di browser ini dengan didampingi petugas sekolah.</p>
-        <AccountForm action="mulai" label="Mulai aktivasi" labelledBy="pertama-kali" secondary />
-      </section>
+      <p className={styles.helper}>Pertama kali masuk? Gunakan NIS sebagai kata sandi awal. Setelah masuk, kamu wajib membuat kata sandi sendiri.</p>
       <p className={styles.helper}>Lupa kata sandi? Hubungi petugas sekolah.</p>
     </AccountScreen>
   )

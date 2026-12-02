@@ -1,8 +1,6 @@
-import { createHash, randomBytes } from 'node:crypto'
 import { isIP } from 'node:net'
 
 const HEX_SECRET = /^[0-9a-f]{64}$/
-export const ACTIVATION_MAX_AGE = 10 * 60
 export const SESSION_MAX_AGE = 8 * 60 * 60
 export const MIN_NEW_PASSWORD = 15
 export const MAX_PASSWORD = 128
@@ -33,30 +31,14 @@ export function studentAuthConfig(env: Record<string, string | undefined> = proc
   return null
 }
 
-export function studentCookie(config: StudentAuthConfig, purpose: 'activation' | 'session') {
+export function studentCookie(config: StudentAuthConfig) {
   return {
-    name: `${config.secure ? '__Host-' : ''}katalis-${purpose}`,
+    name: `${config.secure ? '__Host-' : ''}katalis-session`,
     path: config.secure ? '/' : '/akun',
     secure: config.secure,
     httpOnly: true,
     sameSite: 'strict' as const,
   }
-}
-
-export function createActivationProof() {
-  const issuedAt = Math.floor(Date.now() / 1000).toString(16).padStart(8, '0')
-  return issuedAt + randomBytes(28).toString('hex')
-}
-
-export function activationProof(value: string | undefined, now = Math.floor(Date.now() / 1000)) {
-  if (!value || !HEX_SECRET.test(value)) return null
-  const seconds = now - Number.parseInt(value.slice(0, 8), 16)
-  return seconds >= -30 && seconds < ACTIVATION_MAX_AGE ? value : null
-}
-
-export function activationReference(proof: string) {
-  const digest = createHash('sha256').update(`katalis-activation:${proof}`).digest('hex')
-  return `${digest.slice(0, 4)} ${digest.slice(4, 8)} ${digest.slice(8, 12)} ${digest.slice(12, 16)}`
 }
 
 export function isSession(value: unknown): value is string {
@@ -69,23 +51,19 @@ export function studentIp(config: StudentAuthConfig, headers: Headers) {
   return ip && isIP(ip) ? ip : null
 }
 
-type StatusRequest = { action: 'status'; proof: string }
-type ActivationRequest = { action: 'activate'; proof: string; nis: string; initialPassword: string; newPassword: string }
 type LoginRequest = { action: 'login'; nis: string; password: string; ip: string }
-type ChangePasswordRequest = { action: 'change'; session: string; currentPassword: string; newPassword: string }
+type ChangePasswordRequest = { action: 'change'; session: string; currentPassword?: string; newPassword: string }
 type SessionRequest = { action: 'session' | 'logout'; session: string }
-type AuthRequest = StatusRequest | ActivationRequest | LoginRequest | ChangePasswordRequest | SessionRequest
+type AuthRequest = LoginRequest | ChangePasswordRequest | SessionRequest
 
-type StatusResult = { status: 'waiting' | 'approved' | 'expired' | 'unavailable' }
 type PasswordResult = { status: 'ok' | 'invalid' | 'password' | 'limited' | 'unavailable' }
-type LoginResult = { status: 'ok'; session: string } | { status: 'invalid' | 'limited' | 'unavailable' }
-type SessionResult = { status: 'ok' | 'invalid' | 'unavailable' }
+type LoginResult = { status: 'ok'; session: string; mustChange: boolean } | { status: 'invalid' | 'limited' | 'unavailable' }
+type SessionResult = { status: 'ok'; mustChange: boolean } | { status: 'invalid' | 'unavailable' }
 
-export function requestStudentAuth(config: StudentAuthConfig, request: StatusRequest): Promise<StatusResult>
-export function requestStudentAuth(config: StudentAuthConfig, request: ActivationRequest | ChangePasswordRequest): Promise<PasswordResult>
+export function requestStudentAuth(config: StudentAuthConfig, request: ChangePasswordRequest): Promise<PasswordResult>
 export function requestStudentAuth(config: StudentAuthConfig, request: LoginRequest): Promise<LoginResult>
 export function requestStudentAuth(config: StudentAuthConfig, request: SessionRequest): Promise<SessionResult>
-export async function requestStudentAuth(config: StudentAuthConfig, request: AuthRequest): Promise<StatusResult | PasswordResult | LoginResult | SessionResult> {
+export async function requestStudentAuth(config: StudentAuthConfig, request: AuthRequest): Promise<PasswordResult | LoginResult | SessionResult> {
   try {
     const response = await fetch(config.endpoint, {
       method: 'POST',
@@ -96,23 +74,24 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
       signal: AbortSignal.timeout(5000),
     })
     if (!response.ok) return { status: 'unavailable' }
-    const data: { status?: unknown; session?: unknown } | null = await response.json()
+    const data: { status?: unknown; session?: unknown; mustChange?: unknown } | null = await response.json()
     const status = data?.status
     switch (request.action) {
-      case 'status':
-        if (status === 'waiting' || status === 'approved' || status === 'expired') return { status }
-        break
-      case 'activate':
       case 'change':
         if (status === 'ok' || status === 'invalid' || status === 'password' || status === 'limited') return { status }
         break
       case 'login':
         if (status === 'invalid' || status === 'limited') return { status }
-        if (status === 'ok' && isSession(data?.session)) return { status, session: data.session }
+        if (status === 'ok' && isSession(data?.session) && typeof data?.mustChange === 'boolean') {
+          return { status, session: data.session, mustChange: data.mustChange }
+        }
         break
       case 'session':
+        if (status === 'invalid') return { status }
+        if (status === 'ok' && typeof data?.mustChange === 'boolean') return { status, mustChange: data.mustChange }
+        break
       case 'logout':
-        if (status === 'ok' || status === 'invalid') return { status }
+        if (status === 'ok' || status === 'invalid') return { status: 'ok', mustChange: false }
         break
     }
   } catch {
