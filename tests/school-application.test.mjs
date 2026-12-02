@@ -44,7 +44,7 @@ function request(path, fields, { origin = local, cookie = session } = {}) {
 }
 
 const { POST } = await import('../app/akun/pengajuan/kirim/route.ts')
-const { applicationConfig, requestApplication } = await import('../lib/school-application.ts')
+const { applicationConfig, applicationOriginAllowed, requestApplication } = await import('../lib/school-application.ts')
 
 test('application requires both local flags, a student token, and non-Vercel development', async t => {
   setup(t, { VERCEL_ENV: 'production' })
@@ -162,4 +162,19 @@ test('when signing in from local application only, return to the fixed form and 
   service.mock.mockImplementation(async () => Response.json({ status: 'invalid' }))
   const failure = await login(request(path, { ...fields, lanjut: 'pengajuan' }), context)
   assert.equal(failure.headers.get('Location'), '/akun?pesan=invalid&lanjut=pengajuan#hasil-akun')
+})
+
+test('production test flow needs its own flag and only accepts the public KATALIS origin', async t => {
+  setup(t, {
+    NODE_ENV: 'production', VERCEL_ENV: 'production', VERCEL: '1',
+    KATALIS_APPLICATION_TEST: '1', KATALIS_STUDENT_LIVE: '1',
+    KATALIS_LOCAL_APPLICATION: undefined, KATALIS_LOCAL_STUDENT: undefined, KATALIS_LOCAL_CATALOG: undefined,
+  })
+  const config = applicationConfig()
+  assert.equal(config?.endpoint, 'https://persama.my.id/api/katalis/v1/pengajuan')
+  assert.equal(config?.auth.secure, true)
+  assert.equal(applicationOriginAllowed('https://katalis-persama.vercel.app', 'katalis-persama.vercel.app'), true)
+  assert.equal(applicationOriginAllowed('https://katalis-persama.vercel.app', 'evil.test'), false)
+  assert.equal(applicationOriginAllowed('https://evil.test', 'katalis-persama.vercel.app'), false)
+  assert.equal(applicationConfig({ NODE_ENV: 'production', VERCEL_ENV: 'production', KATALIS_APPLICATION_TEST: '0' }), null)
 })

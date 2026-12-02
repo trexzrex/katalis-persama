@@ -121,12 +121,3 @@ Untuk mencoba pengiriman baru pada database hasil uji ini, gunakan akun fiktif `
 Panel peninjau lulus pada 320, 390, dan 1440 CSS px. Panel menampilkan hasil kedua tahap tanpa gulir horizontal. Admin tanpa penugasan dan pengunjung tanpa login tidak menerima catatan. Koleksi pengajuan tidak tersedia melalui REST atau skema GraphQL Payload. Audit fungsi, desain, dan evaluasi dilakukan terpisah. Uji ini tidak melibatkan siswa nyata, HP fisik, atau pembaca layar.
 
 **Akses LAN:** dengan `KATALIS_LOCAL_LAN=1` dan kedua server di `0.0.0.0`, alur siswa tanpa JavaScript dan panel peninjau lulus lewat `http://192.168.100.8:3116` dan `http://192.168.100.8:3117`. Origin privat pada port lain, IP publik, dan permintaan tanpa flag LAN ditolak. Ini baru diuji dari komputer yang sama melalui IP LAN, bukan dari HP atau perangkat kedua.
-
-## Demo pengajuan publik — 2 Desember 2026
-
-- Uji lokal tanpa JavaScript: `/demo` menampilkan akun fiktif, masuk dengan `00017001` (sandi sama dengan NIS), pilih **Kelompok Demo B**, kirim, lalu muat ulang. Hasil tetap **Pengajuan demo tersimpan** dengan **Bentrok** pada tahap penyisihan dan **Belum bisa dipastikan** pada final.
-- Panel `/demo/panel` terkunci sebelum kata sandi benar; sandi salah ditolak, sandi peninjau membuka daftar baca-saja dan menampilkan catatan Kelompok Demo B. Tidak ada aksi setujui atau tolak.
-- Kirim lintas situs mengembalikan `403`. Keluar menghapus cookie sesi demo. Data hanya berada di schema `katalis_demo`; tidak ada baris `katalis_private` atau data siswa yang dibaca.
-- `node --test tests/demo-application.test.mjs` lulus `4` tes di KATALIS; `node --test tests/katalis-demo.test.mjs` lulus `3` tes di Webpersama. `npm run typecheck` dan `npm run lint` KATALIS lulus; `tsc --noEmit` Webpersama lulus.
-- Verifikasi domain publik: `https://katalis-persama.vercel.app/demo` terbuka, alur masuk → pilih Kelompok Demo B → simpan → panel peninjau lulus; panel tanpa sandi tetap terkunci dan sandi salah ditolak. `/`, `/lomba`, `/akun`, dan `/kalender` tetap `200`. Endpoint demo tanpa token mengembalikan `404`. Schema `katalis_demo` dibuat otomatis pada database Payload.
-- Rilis: KATALIS `35ed92e` (`dpl_7Fh9yntZnwk1gLDdqhpAmkNnJ3yK`), Webpersama `066f342` (`dpl_6LdnsuiXJfbpZf8fyjeXDM2hGYc8`). Akun `00017001` sudah memiliki satu catatan demo dari uji rilis; gunakan `00017002`–`00017004` untuk kiriman baru.

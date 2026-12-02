@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { demoConfig } from '../lib/demo-application'
 import { studentAuthConfig } from '../lib/student-auth'
 import './globals.css'
 import styles from './site.module.css'
@@ -30,7 +29,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </Link>
             <nav className={styles.headerNav} aria-label="Navigasi utama">
               <Link href="/kalender" className={styles.textLink}>Kalender Kelas</Link>
-              {demoConfig() && <Link href="/demo" className={styles.textLink}>Demo pengajuan</Link>}
               {studentAuthConfig() && <a href="/akun" className={styles.textLink}>Akun siswa</a>}
               <span className={styles.school}>SMK SMAK Makassar</span>
             </nav>

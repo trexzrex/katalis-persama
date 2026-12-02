@@ -30,8 +30,10 @@ export default async function ApplicationPage({ searchParams }: PageProps<'/akun
   const fixture = competition.kind === 'ready' && competition.source === 'fixture' && competition.entry.registrationMode === 'sekolah'
     ? competition.entry : null
   if (status.status === 'invalid' && !fixture && competition.kind !== 'unavailable') notFound()
-  const result = status.status === 'saved' || status.status === 'closed' || fixture
-    ? status : { status: 'unavailable' } as const
+  // The production test contest is hidden from the public catalog, so the
+  // status result must not depend on reading it back.
+  const result = status.status === 'group' || status.status === 'unavailable'
+    ? { status: 'unavailable' } as const : status
   const groupError = result.status === 'open' && query.pesan === 'group'
   const saveError = result.status === 'open' && query.pesan === 'unavailable'
   const previousGroup = query.pesan === 'unavailable' && isApplicationGroup(query.kelas) ? query.kelas : ''
@@ -41,7 +43,7 @@ export default async function ApplicationPage({ searchParams }: PageProps<'/akun
       <article className={site.detail}>
         <a className={site.textLink} href={competitionPath}>Kembali ke detail lomba uji</a>
         <header className={site.intro}>
-          <div className={site.tags}><span className={site.badge}>Uji lokal</span></div>
+          <div className={site.tags}><span className={site.badge}>Uji coba</span></div>
           <h1>Pengajuan lewat sekolah</h1>
           <p className={site.lead}>{fixture?.title ?? 'Uji Pengajuan Sekolah'}</p>
           <p>Gunakan akun dan kelompok fiktif yang disediakan untuk uji coba.</p>

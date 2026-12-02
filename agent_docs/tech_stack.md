@@ -97,11 +97,11 @@ Mode uji hanya bekerja di development. Jika `KATALIS_LOCAL_CATALOG=1` tetapi mod
 - Untuk perangkat lain di LAN, set `KATALIS_LOCAL_LAN=1` di kedua proses (dan di `.env.local` bila dipakai), lalu ganti `--hostname 127.0.0.1` menjadi `--hostname 0.0.0.0`. Buka `http://<IP-LAN>:3116` dan `http://<IP-LAN>:3117/admin/pengajuan-uji`; IP dapat dilihat dengan `ipconfig`. Origin LAN hanya diterima untuk IPv4 privat pada port `3116`, dan hanya bila flag itu aktif. Jangan gunakan pada Wi-Fi publik atau jaringan yang tidak dipercaya; akun peninjau uji memakai kata sandi contoh. Windows Firewall harus mengizinkan Node.js masuk pada jaringan tersebut.
 - Simulasi menyimpan satu pengajuan per akun uji untuk lomba itu. Kirim ulang menampilkan pengajuan pertama. Data kelas dipilih sendiri, jadwal fiktif, dan panel hanya baca. Tidak ada konfigurasi Production untuk mengaktifkan simulasi.
 
-### Demo pengajuan publik
+### Pengajuan uji Production
 
-- Demo publik memakai rute terpisah `/demo` di KATALIS dan endpoint `/api/katalis/demo` di Webpersama. Datanya disimpan di schema `katalis_demo` pada database Payload Webpersama, bukan di `katalis_private`, `public.katalis_lomba`, atau tabel siswa.
-- Aktifkan hanya dengan `KATALIS_DEMO=1` di kedua proyek, `KATALIS_DEMO_TOKEN` 64 heksadesimal yang sama, `KATALIS_DEMO_KEY` 64 heksadesimal (Webpersama saja), dan `KATALIS_DEMO_REVIEWER` (KATALIS saja). `KATALIS_DEMO_ENDPOINT` menunjuk endpoint; Production wajib `https://`. Untuk lokal, pakai `http://127.0.0.1:3117/api/katalis/demo` dan `KATALIS_DEMO_SSL=0` bila PostgreSQL tanpa TLS.
-- Akun fiktif `00017001`–`00017004` dengan sandi sama dengan NIS. Panel `/demo/panel` baca-saja dan terkunci kata sandi peninjau. Jangan memakai NIS, jadwal, atau catatan nyata. Tanpa flag demo, seluruh rute dan API mengembalikan `404`.
+- Rute `/akun` dan `/akun/pengajuan` dipakai di Production. Aktif hanya bila `KATALIS_APPLICATION_TEST=1` di kedua proyek; Webpersama juga wajib `KATALIS_STUDENT_LIVE=1` dan hanya menerima permintaan dari `https://persama.my.id`. Tanpa flag, formulir dan API pengajuan `404`; login siswa tetap berjalan.
+- Akun uji `00017001`–`00017004` (sandi sama dengan NIS) disimpan di `katalis_private.student` dan ditandai di `katalis_private.application_test_student`. Lomba uji `uji-pengajuan-sekolah` dan baris `katalis_private.application_fixture` menyertainya. Lomba itu tidak muncul di katalog publik dan URL detailnya `404`.
+- Jangan menambah akun uji tanpa penanda. Untuk mencabut, hapus siswa yang ditandai, tabel penanda, baris fixture, lalu lomba uji dari panel Webpersama; jangan menghapus siswa lain.
 
 ## Keputusan implementasi yang perlu dijaga
 

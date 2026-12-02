@@ -52,7 +52,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   return (
     <AccountScreen title="Masuk akun siswa" lead="Isi kedua kolom dengan NIS yang sama." notice={notice ?? (status?.status === 'invalid' ? ended : undefined)}>
-      {application && <p>Gunakan NIS fiktif dari pengelola uji.</p>}
+      {application && <p>Gunakan NIS dan kata sandi yang diberikan sekolah.</p>}
       <AccountForm action="masuk" label="Masuk" labelledBy="judul-akun">
         {application && <input type="hidden" name="lanjut" value="pengajuan" />}
         <NisField />
