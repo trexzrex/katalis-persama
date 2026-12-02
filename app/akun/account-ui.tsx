@@ -4,7 +4,7 @@ import site from '../site.module.css'
 import styles from './account.module.css'
 
 type Notice = { text: string; tone?: 'error' | 'success' }
-type Action = 'masuk' | 'keluar' | 'ubah-sandi' | 'ubah-sandi-awal'
+type Action = 'masuk' | 'keluar' | 'ubah-sandi'
 
 export function AccountScreen({ title, lead, notice, children }: {
   title: string

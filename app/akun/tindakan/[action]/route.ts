@@ -76,26 +76,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       signedIn.cookies.set({ ...sessionCookie, value: result.session, maxAge: SESSION_MAX_AGE })
       return signedIn
     }
-    case 'ubah-sandi-awal': {
-      const session = request.cookies.get(sessionCookie.name)?.value
-      if (!isSession(session)) return go(`${account}?pesan=sessionEnded`)
-
-      const form = await readForm(request)
-      const newPassword = field(form, 'newPassword')
-      if (newPassword.length < MIN_NEW_PASSWORD || newPassword.length > MAX_PASSWORD) {
-        return go(`${account}?pesan=changePassword`)
-      }
-
-      const { status } = await requestStudentAuth(config, { action: 'change', session, newPassword })
-      if (status === 'invalid') return go(`${account}?pesan=sessionEnded`)
-      if (status === 'password') return go(`${account}?pesan=changePassword`)
-      if (status === 'limited') return go(`${account}?pesan=changeLimited`)
-      if (status === 'unavailable') return go(`${account}?pesan=unavailable`)
-
-      const changed = go(`${account}?pesan=passwordChanged`)
-      changed.cookies.set({ ...sessionCookie, value: '', maxAge: 0 })
-      return changed
-    }
     case 'ubah-sandi': {
       const session = request.cookies.get(sessionCookie.name)?.value
       if (!isSession(session)) return go(`${account}?pesan=sessionEnded`)

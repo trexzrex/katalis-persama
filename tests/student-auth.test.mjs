@@ -106,7 +106,7 @@ test('login sends NIS and password to Webpersama, then stores the session cookie
   const service = t.mock.method(globalThis, 'fetch', async (url, init) => {
     assert.equal(new Headers(init.headers).get('authorization'), `Bearer ${token}`)
     assert.deepEqual(JSON.parse(init.body), { action: 'login', nis, password: nis, ip: '127.0.0.1' })
-    return Response.json({ status: 'ok', session, mustChange: true })
+    return Response.json({ status: 'ok', session })
   })
   const response = await submit('masuk', { fields })
   assert.equal(response.status, 303)
@@ -122,7 +122,7 @@ test('login sends NIS and password to Webpersama, then stores the session cookie
 
 test('production session cookie is Secure and host-only; redirect cannot follow request host', async t => {
   setEnvironment(t, { ...live, KATALIS_CATALOG_TOKEN: 'c'.repeat(64) })
-  const service = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok', session, mustChange: true }))
+  const service = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok', session }))
   const response = await submit('masuk', { origin: production, host: 'https://example.test', ip: '203.0.113.7', fields: { nis: '123456', password: '123456' } })
   assert.equal(response.status, 303)
   assert.equal(response.headers.get('Location'), '/akun#hasil-akun')
@@ -147,16 +147,16 @@ test('backend requests use fixed endpoints, never follow redirects, and reject m
       assert.equal(init.cache, 'no-store')
       assert.equal(new Headers(init.headers).get('authorization'), `Bearer ${token}`)
       assert.deepEqual(JSON.parse(init.body), { action: 'session', session })
-      return Response.json({ status: 'ok', mustChange: true, name: 'PRIVATE' })
+      return Response.json({ status: 'ok', name: 'PRIVATE' })
     })
-    assert.deepEqual(await requestStudentAuth(studentAuthConfig(env), { action: 'session', session }), { status: 'ok', mustChange: true })
+    assert.deepEqual(await requestStudentAuth(studentAuthConfig(env), { action: 'session', session }), { status: 'ok' })
     assert.equal(mockFetch.mock.callCount(), 1)
     mockFetch.mock.restore()
   }
   const config = studentAuthConfig(development)
   const mockFetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok', session }, { status: 502 }))
   assert.deepEqual(await requestStudentAuth(config, { action: 'session', session }), { status: 'unavailable' })
-  mockFetch.mock.mockImplementation(async () => Response.json({ status: 'ok' }))
+  mockFetch.mock.mockImplementation(async () => Response.json({ status: 'success' }))
   assert.deepEqual(await requestStudentAuth(config, { action: 'session', session }), { status: 'unavailable' })
   mockFetch.mock.mockImplementation(async () => { throw new Error('upstream detail') })
   assert.deepEqual(await requestStudentAuth(config, { action: 'session', session }), { status: 'unavailable' })
@@ -190,18 +190,6 @@ test('logout revokes the backend session and deletes the browser copy even on se
   assert.equal(failed.cookies.get('katalis-session').maxAge, 0)
 })
 
-test('first sign-in can set a new password without sending the NIS again', async t => {
-  setEnvironment(t)
-  const fields = { newPassword: 'new private test passphrase' }
-  const service = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok' }))
-  const response = await submit('ubah-sandi-awal', { cookie: `katalis-session=${session}`, fields })
-  assert.equal(service.mock.callCount(), 1)
-  assert.deepEqual(JSON.parse(service.mock.calls[0].arguments[1].body), { action: 'change', session, newPassword: fields.newPassword })
-  assert.equal(response.status, 303)
-  assert.equal(response.headers.get('Location'), '/akun?pesan=passwordChanged#hasil-akun')
-  assert.equal(response.cookies.get('katalis-session').maxAge, 0)
-})
-
 test('password change reads session from cookie and sends passwords only to Webpersama', async t => {
   setEnvironment(t)
   const fields = { currentPassword: 'prior test password', newPassword: 'new private test passphrase' }
@@ -215,27 +203,14 @@ test('password change reads session from cookie and sends passwords only to Webp
   assert.equal(await response.text(), '')
 })
 
-test('password change requires cookie session and a distinct new password of 15–128 characters', async t => {
+test('password change requires cookie session and a distinct new password of 6–128 characters', async t => {
   setEnvironment(t)
   const service = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok' }))
   const currentPassword = 'current test password'
   const anonymous = await submit('ubah-sandi', { fields: { currentPassword, newPassword: 'new test password', session } })
   assert.equal(anonymous.headers.get('Location'), '/akun?pesan=sessionEnded#hasil-akun')
-  for (const newPassword of ['x'.repeat(14), 'x'.repeat(129), currentPassword]) {
+  for (const newPassword of ['x'.repeat(5), 'x'.repeat(129), currentPassword]) {
     const response = await submit('ubah-sandi', { cookie: `katalis-session=${session}`, fields: { currentPassword, newPassword } })
-    assert.equal(response.headers.get('Location'), '/akun?pesan=changePassword#hasil-akun')
-    assert.equal(response.headers.has('Set-Cookie'), false)
-  }
-  assert.equal(service.mock.callCount(), 0)
-})
-
-test('first sign-in password change requires a session and a valid new password', async t => {
-  setEnvironment(t)
-  const service = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok' }))
-  assert.equal((await submit('ubah-sandi-awal', { fields: { newPassword: 'long enough password' } })).headers.get('Location'),
-    '/akun?pesan=sessionEnded#hasil-akun')
-  for (const newPassword of ['x'.repeat(14), 'x'.repeat(129)]) {
-    const response = await submit('ubah-sandi-awal', { cookie: `katalis-session=${session}`, fields: { newPassword } })
     assert.equal(response.headers.get('Location'), '/akun?pesan=changePassword#hasil-akun')
     assert.equal(response.headers.has('Set-Cookie'), false)
   }

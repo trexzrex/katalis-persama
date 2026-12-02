@@ -2,7 +2,7 @@ import { isIP } from 'node:net'
 
 const HEX_SECRET = /^[0-9a-f]{64}$/
 export const SESSION_MAX_AGE = 8 * 60 * 60
-export const MIN_NEW_PASSWORD = 15
+export const MIN_NEW_PASSWORD = 6
 export const MAX_PASSWORD = 128
 export const MAX_NIS = 20
 export const ACCOUNT_RESULT_ID = 'hasil-akun'
@@ -57,8 +57,8 @@ type SessionRequest = { action: 'session' | 'logout'; session: string }
 type AuthRequest = LoginRequest | ChangePasswordRequest | SessionRequest
 
 type PasswordResult = { status: 'ok' | 'invalid' | 'password' | 'limited' | 'unavailable' }
-type LoginResult = { status: 'ok'; session: string; mustChange: boolean } | { status: 'invalid' | 'limited' | 'unavailable' }
-type SessionResult = { status: 'ok'; mustChange: boolean } | { status: 'invalid' | 'unavailable' }
+type LoginResult = { status: 'ok'; session: string } | { status: 'invalid' | 'limited' | 'unavailable' }
+type SessionResult = { status: 'ok' | 'invalid' | 'unavailable' }
 
 export function requestStudentAuth(config: StudentAuthConfig, request: ChangePasswordRequest): Promise<PasswordResult>
 export function requestStudentAuth(config: StudentAuthConfig, request: LoginRequest): Promise<LoginResult>
@@ -74,7 +74,7 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
       signal: AbortSignal.timeout(5000),
     })
     if (!response.ok) return { status: 'unavailable' }
-    const data: { status?: unknown; session?: unknown; mustChange?: unknown } | null = await response.json()
+    const data: { status?: unknown; session?: unknown } | null = await response.json()
     const status = data?.status
     switch (request.action) {
       case 'change':
@@ -82,16 +82,14 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
         break
       case 'login':
         if (status === 'invalid' || status === 'limited') return { status }
-        if (status === 'ok' && isSession(data?.session) && typeof data?.mustChange === 'boolean') {
-          return { status, session: data.session, mustChange: data.mustChange }
-        }
+        if (status === 'ok' && isSession(data?.session)) return { status, session: data.session }
         break
       case 'session':
         if (status === 'invalid') return { status }
-        if (status === 'ok' && typeof data?.mustChange === 'boolean') return { status, mustChange: data.mustChange }
+        if (status === 'ok') return { status: 'ok' }
         break
       case 'logout':
-        if (status === 'ok' || status === 'invalid') return { status: 'ok', mustChange: false }
+        if (status === 'ok' || status === 'invalid') return { status: 'ok' }
         break
     }
   } catch {
