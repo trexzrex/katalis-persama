@@ -52,6 +52,12 @@
 - Rilis sebelumnya, saat penggantian sandi masih opsional: KATALIS `ec8653d` (`dpl_GqpMWQ2ZSxCKmHy9shvsRWBc2Jfk`) dan Webpersama `b683802` (`dpl_2WZWz34FUeyp9cYGXy2bgTqnTEmJ`). Mengembalikan layanan Webpersama ke versi itu juga mengembalikan kebijakan sandi lama.
 - Rilis NIS sebagai satu-satunya sandi: KATALIS `d195187` (`dpl_6efa3Mtyhe75qP2DSjfdCnzXjKvK`) dan Webpersama `f5ae246` (`dpl_GrTd5ALmbRWdYxqCBeGdoSFoTd43`) di `main` dan Production tanpa Preview. Uji akun sintetis di domain publik lulus. Akun uji dan sesinya dihapus; jumlah siswa tetap **953 aktif**. Tidak ada migrasi atau impor ulang untuk perubahan ini.
 
+## Rilis login wajib dan persiapan CRYSTAL — 3 Desember 2026
+
+- KATALIS `b9c2d20` masuk `main` dan Production (`dpl_8eK4QhZyrcdVifxTRoVJRYncjSgw`) tanpa Preview. Beranda, katalog, detail, kalender dan jalur formulir mengarahkan tamu ke login. Cek HTML/RSC anonim di Production dan browser lokal tanpa JavaScript pada 320/390/1280 CSS px lulus. Uji login rilis baru dengan akun nyata dilakukan pemilik akun sendiri.
+- Pilot resmi `crystal-oktan-itb-2027`: pengguna menunjuk dirinya sebagai peninjau dan menetapkan tenggat internal 3 Desember 2026, 12.00 WITA. Cek apakah tenggat masih berlaku sebelum membuka intake. Tanggal Januari di luar peta Gasal: **Belum bisa dipastikan**. Tahap tambahan dan izin harus dikonfirmasi.
+- Daftar status dan persetujuan sekolah dipisahkan dari intake. Produksi menunggu persetujuan sekolah atas verifikasi offline dan status yang dapat dilihat dengan login NIS. Peninjau tetap memeriksa jadwal terbit terbaru secara offline dan menghubungi siswa secara pribadi. Persetujuan sekolah tidak mendaftarkan tim ke panitia.
+
 ## Keputusan terbuka dan dampaknya
 
 | Yang belum diputuskan | Tindakan saat dibutuhkan |

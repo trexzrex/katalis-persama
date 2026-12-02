@@ -58,14 +58,22 @@ export const scheduleResultLabel = {
   unknown: 'Belum bisa dipastikan',
 }
 
+export const registrationDecisionLabel = {
+  pending: 'Menunggu keputusan sekolah',
+  approved: 'Disetujui sekolah',
+}
+
 type Outcome = keyof typeof scheduleResultLabel
+type Decision = keyof typeof registrationDecisionLabel
 type Attendance = { status: Outcome; dates: { name: string; date: string | null; status: Outcome; reason: string }[] }
 type Receipt = { group: string; receivedAt: string; result: Attendance; scheduleRevision: string | null }
-type RegistrationReply = { status: 'open'; deadline: string } | { status: 'received'; receipt: Receipt } |
+type RegistrationReply = { status: 'open'; deadline: string } | { status: 'received'; receipt: Receipt; decision?: Decision } |
   { status: 'closed' | 'invalid' | 'invalid-fields' | 'changed' | 'unavailable' }
 type RegistrationRequest = { slug: string; session: string } & (
   { action: 'status' } | { action: 'submit'; name: string; group: string; result: Attendance; scheduleRevision: string | null }
 )
+type RegistrationListEntry = { slug: string; title: string; decision: Decision }
+type RegistrationListReply = { status: 'listed'; entries: RegistrationListEntry[] } | { status: 'closed' | 'invalid' | 'unavailable' }
 
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null
@@ -73,6 +81,10 @@ function record(value: unknown): Record<string, unknown> | null {
 
 function isOutcome(value: unknown): value is Outcome {
   return typeof value === 'string' && Object.hasOwn(scheduleResultLabel, value)
+}
+
+function isDecision(value: unknown): value is Decision {
+  return value === 'pending' || value === 'approved'
 }
 
 function parseReceipt(input: unknown): Receipt | null {
@@ -94,24 +106,50 @@ function parseReceipt(input: unknown): Receipt | null {
     result: { status: result.status, dates } }
 }
 
-export async function requestRegistration(config: NonNullable<ReturnType<typeof registrationConfig>>, request: RegistrationRequest): Promise<RegistrationReply> {
+type RegistrationConfig = NonNullable<ReturnType<typeof registrationConfig>>
+
+async function fetchRegistration(config: RegistrationConfig, request: RegistrationRequest | { action: 'list'; session: string }) {
   try {
     const response = await fetch(config.endpoint, {
       method: 'POST', headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(request), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8_000),
     })
-    if (response.ok) {
-      const data = record(await response.json())
-      const status = data?.status
-      if (status === 'received') {
-        const receipt = parseReceipt(data?.receipt)
-        if (receipt) return { status, receipt }
-      }
-      if (status === 'open' && isApplicationDeadline(data?.deadline)) return { status, deadline: data.deadline }
-      if (status === 'closed' || status === 'invalid' || status === 'invalid-fields' || status === 'changed') return { status }
-    }
+    if (request.action === 'list' && response.status === 404) return { status: 'closed' }
+    return response.ok ? record(await response.json()) : null
   } catch {
     // A failed request never produces a receipt. Do not log student data.
+    return null
   }
+}
+
+export async function requestRegistration(config: RegistrationConfig, request: RegistrationRequest): Promise<RegistrationReply> {
+  const data = await fetchRegistration(config, request)
+  const status = data?.status
+  if (status === 'received') {
+    const receipt = parseReceipt(data?.receipt)
+    const decision = data?.decision
+    if (receipt && decision === undefined) return { status, receipt }
+    if (receipt && isDecision(decision)) return { status, receipt, decision }
+  }
+  if (status === 'open' && isApplicationDeadline(data?.deadline)) return { status, deadline: data.deadline }
+  if (status === 'closed' || status === 'invalid' || status === 'invalid-fields' || status === 'changed') return { status }
   return { status: 'unavailable' }
+}
+
+export async function requestRegistrationList(config: RegistrationConfig, session: string): Promise<RegistrationListReply> {
+  const data = await fetchRegistration(config, { action: 'list', session })
+  const status = data?.status
+  if (status === 'invalid-fields') return { status: 'closed' } // Older Webpersama does not support list.
+  if (status === 'closed' || status === 'invalid') return { status }
+  if (status !== 'listed' || !Array.isArray(data?.entries)) return { status: 'unavailable' }
+
+  const entries: RegistrationListEntry[] = []
+  for (const item of data.entries) {
+    const entry = record(item)
+    if (typeof entry?.slug !== 'string' || !registrationPath(entry.slug) ||
+        typeof entry.title !== 'string' || !entry.title.trim() || entry.title.length > 140 ||
+        !isDecision(entry.decision)) return { status: 'unavailable' }
+    entries.push({ slug: entry.slug, title: entry.title, decision: entry.decision })
+  }
+  return { status, entries }
 }

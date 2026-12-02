@@ -1,12 +1,16 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
-import { REGISTRATION_RESULT, registrationConfig, registrationPath } from '../../lib/competition-registration'
+import {
+  REGISTRATION_RESULT, registrationConfig, registrationDecisionLabel, registrationPath, requestRegistrationList,
+} from '../../lib/competition-registration'
 import { APPLICATION_RESULT, applicationConfig } from '../../lib/school-application'
 import { portalDestination } from '../../lib/portal-destination'
-import { studentAuthConfig } from '../../lib/student-auth'
+import { isSession, studentAuthConfig, studentCookie } from '../../lib/student-auth'
 import { portalAccess } from '../../lib/student-portal'
 import site from '../site.module.css'
 import { AccountForm, AccountScreen, NisField, PasswordField } from './account-ui'
+import styles from './account.module.css'
 
 export const metadata: Metadata = { title: 'Akun siswa' }
 
@@ -28,16 +32,37 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const { pesan, lanjut, daftar, tujuan } = await searchParams
   const target = portalDestination(tujuan)
   const application = lanjut === 'pengajuan' && applicationConfig() !== null
-  const registration = registrationConfig() && registrationPath(daftar)
+  const registrationSettings = registrationConfig()
+  const registration = registrationSettings && registrationPath(daftar)
   const notice = typeof pesan === 'string' && Object.hasOwn(messages, pesan) ? messages[pesan as keyof typeof messages] : undefined
   const status = await portalAccess()
 
   if (status === 'ok') {
     if (target && !registration && !application) redirect(target)
+    const session = (await cookies()).get(studentCookie(config).name)?.value
+    const list = registrationSettings && isSession(session) ? await requestRegistrationList(registrationSettings, session) : null
     return (
       <AccountScreen title="Akun siswa" lead="Kamu sudah masuk ke KATALIS.">
         {application && <a className={site.button} href={APPLICATION_RESULT}>Lanjut ke pengajuan uji</a>}
         {registration && <a className={site.button} href={`${registration}#${REGISTRATION_RESULT}`}>Lanjut ke pengajuan lomba</a>}
+        {list?.status === 'listed' && (
+          <section className={styles.registrations} aria-labelledby="judul-pengajuan">
+            <h2 id="judul-pengajuan">Pengajuan lomba</h2>
+            {list.entries.length ? (
+              <ul>
+                {list.entries.map(({ slug, title, decision }) => (
+                  <li key={slug}>
+                    <a className={site.textLink} href={`${registrationPath(slug)}#${REGISTRATION_RESULT}`}>{title}</a>
+                    <p>{registrationDecisionLabel[decision]}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : <p>Belum ada pengajuan lewat sekolah.</p>}
+          </section>
+        )}
+        {(list?.status === 'invalid' || list?.status === 'unavailable') && (
+          <p className={styles.notice}>Status pengajuan belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.</p>
+        )}
         <a className={site.textLink} href="/lomba">Lihat katalog lomba</a>
         <AccountForm action="keluar" label="Keluar dari akun" labelledBy="judul-akun" secondary />
       </AccountScreen>

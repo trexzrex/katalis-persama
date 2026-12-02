@@ -128,3 +128,37 @@ test('receipts fail closed when upstream reply is malformed, and requests stay p
   assert.equal(init.cache, 'no-store')
   assert.deepEqual(JSON.parse(init.body), { action: 'status', slug, session })
 })
+
+test('the account list reads only the session, strips personal fields and rejects unknown decisions', async t => {
+  live(t)
+  const { registrationConfig, requestRegistrationList, requestRegistration } = await import('../lib/competition-registration.ts')
+  const entry = { slug, title: 'Lomba Contoh', decision: 'approved', name: 'Tidak dikirim ke browser', id: 'internal' }
+  let reply = { status: 'listed', entries: [entry] }
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(reply))
+  const config = registrationConfig()
+  assert.deepEqual(await requestRegistrationList(config, session), {
+    status: 'listed', entries: [{ slug, title: 'Lomba Contoh', decision: 'approved' }],
+  })
+  assert.deepEqual(JSON.parse(fetch.mock.calls[0].arguments[1].body), { action: 'list', session })
+  reply = { status: 'listed', entries: [{ ...entry, decision: 'other' }] }
+  assert.deepEqual(await requestRegistrationList(config, session), { status: 'unavailable' })
+  reply = { status: 'listed', entries: [{ ...entry, slug: 'uji-pengajuan-sekolah' }] }
+  assert.deepEqual(await requestRegistrationList(config, session), { status: 'unavailable' })
+  reply = { status: 'closed' }
+  assert.deepEqual(await requestRegistrationList(config, session), { status: 'closed' })
+  reply = { status: 'invalid-fields' }
+  assert.deepEqual(await requestRegistrationList(config, session), { status: 'closed' })
+  fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 404 }))
+  assert.deepEqual(await requestRegistrationList(config, session), { status: 'closed' })
+  fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 503 }))
+  assert.deepEqual(await requestRegistrationList(config, session), { status: 'unavailable' })
+  const receipt = { group: 'X-A1', receivedAt: '2026-12-03T04:00:00Z', result: {
+    status: 'unknown', dates: [{ name: 'Final', date: null, status: 'unknown', reason: 'Belum diumumkan' }],
+  }, scheduleRevision: null }
+  for (const decision of [undefined, 'pending', 'approved']) {
+    reply = { status: 'received', receipt, ...(decision && { decision }) }
+    assert.deepEqual(await requestRegistration(config, { action: 'status', slug, session }), reply)
+  }
+  reply = { status: 'received', receipt, decision: 'other' }
+  assert.deepEqual(await requestRegistration(config, { action: 'status', slug, session }), { status: 'unavailable' })
+})

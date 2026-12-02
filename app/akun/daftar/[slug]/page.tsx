@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { formatCalendarDate } from '../../../../lib/calendar-date'
 import {
   formatApplicationDeadline, formatWita, isUpcomingApplicationDeadline, REGISTRATION_RESULT, registrationConfig, registrationPath,
-  registrationRevision, requestRegistration, scheduleResultLabel,
+  registrationDecisionLabel, registrationRevision, requestRegistration, scheduleResultLabel,
 } from '../../../../lib/competition-registration'
 import { classGroups } from '../../../../lib/school-schedule'
 import { ACCOUNT_RESULT_ID, isSession, studentCookie } from '../../../../lib/student-auth'
@@ -41,6 +41,7 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
   const result = await requestRegistration(config, { action: 'status', slug, session })
   if (result.status === 'invalid') redirect(`/akun?daftar=${slug}&pesan=sessionEnded#${ACCOUNT_RESULT_ID}`)
   const receipt = result.status === 'received' ? result.receipt : null
+  const decision = result.status === 'received' ? result.decision : undefined
   if (entry?.registrationMode === 'mandiri' && !receipt) notFound()
   if (!entry && !receipt && competition.kind !== 'unavailable' && result.status === 'closed') notFound()
   const accepted = receipt !== null
@@ -62,9 +63,11 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
 
       {receipt ? (
         <section className={`${form.section} ${form.receipt}`} aria-labelledby={REGISTRATION_RESULT}>
-          <h2 id={REGISTRATION_RESULT} tabIndex={-1}>Pengajuan diterima</h2>
+          <h2 id={REGISTRATION_RESULT} tabIndex={-1}>{decision ? registrationDecisionLabel[decision] : 'Pengajuan diterima'}</h2>
           <p>{receipt.group.replace('-', ' ')} · <time dateTime={receipt.receivedAt}>{formatWita(receipt.receivedAt)}</time></p>
-          <p>Izin diputuskan oleh sekolah. Bukti ini belum mendaftarkanmu ke penyelenggara.</p>
+          {decision === 'approved'
+            ? <p>Peninjau akan menghubungimu secara pribadi untuk langkah berikutnya. Izin ini belum mendaftarkanmu ke penyelenggara.</p>
+            : <p>Izin diputuskan oleh sekolah. Bukti ini belum mendaftarkanmu ke penyelenggara.</p>}
           <div className={`${form.notice} ${form.scheduleResult}`} data-status={receipt.result.status}>
             <h3>Hasil cek saat dikirim</h3>
             <p><strong>{scheduleResultLabel[receipt.result.status]}</strong></p>
