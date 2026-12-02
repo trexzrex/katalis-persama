@@ -75,10 +75,9 @@ test('registration POST requires a valid contest, same origin and session; rejec
   assert.equal((await post({ entry: 'oktan-itb-2027' })).status, 404)
   assert.equal((await post({ origin: 'https://other.test' })).status, 403)
   assert.equal((await post({ cookie: '' })).headers.get('location'), `/akun?daftar=${slug}&pesan=sessionEnded#hasil-akun`)
-  const badName = await post({ name: '\t' })
-  assert.equal(badName.headers.get('location'), `/akun/daftar/${slug}?pesan=invalid-fields#hasil-pengajuan`)
-  assert.equal(badName.headers.get('cache-control'), 'no-store')
-  assert.equal((await post({ group: 'X-Z1' })).headers.get('location'), badName.headers.get('location'))
+  const badGroup = await post({ group: 'X-Z1' })
+  assert.equal(badGroup.headers.get('location'), `/akun/daftar/${slug}?pesan=invalid-fields#hasil-pengajuan`)
+  assert.equal(badGroup.headers.get('cache-control'), 'no-store')
   assert.equal(fetch.mock.callCount(), 0)
 })
 
@@ -92,28 +91,50 @@ test('only server-calculated attendance reaches Webpersama, with no student data
     ? Response.json(entry) : Response.json({ status: 'changed' }))
   const { POST } = await import('../app/akun/daftar/[slug]/kirim/route.ts')
   const { registrationRevision } = await import('../lib/competition-registration.ts')
-  const revision = registrationRevision(deadline, attendanceStages)
+  const revision = registrationRevision(session, slug, deadline, attendanceStages)
   const post = currentRevision => POST(new NextRequest(`${site}/akun/daftar/${slug}/kirim`, {
     method: 'POST', headers: { Origin: site, Cookie: `__Host-katalis-session=${session}` },
     body: new URLSearchParams({ nama: '  Nama Contoh  ', kelas: 'X-A1', revisi: currentRevision, status: 'clear', date: '2027-01-01' }),
   }), { params: Promise.resolve({ slug }) })
-  const stale = await post(registrationRevision(deadline, attendanceStages.slice(0, 1)))
-  assert.equal(stale.headers.get('location'), `/akun/daftar/${slug}?pesan=changed#hasil-pengajuan`)
-  assert.equal(fetch.mock.callCount(), 1)
-  fetch.mock.resetCalls()
+  for (const staleRevision of [
+    registrationRevision(session, slug, deadline, attendanceStages.slice(0, 1)),
+    registrationRevision('d'.repeat(64), slug, deadline, attendanceStages),
+    registrationRevision(session, 'lomba-lain', deadline, attendanceStages),
+  ]) {
+    const stale = await post(staleRevision)
+    assert.equal(stale.headers.get('location'), `/akun/daftar/${slug}?pesan=changed#hasil-pengajuan`)
+    assert.equal(fetch.mock.callCount(), 1)
+    fetch.mock.resetCalls()
+  }
   const response = await post(revision)
   assert.equal(response.headers.get('location'), `/akun/daftar/${slug}?pesan=changed#hasil-pengajuan`)
   assert.deepEqual(fetch.mock.calls.map(call => call.arguments[0]), [
     `https://persama.my.id/api/katalis/v1/lomba/${slug}`, 'https://persama.my.id/api/katalis/v1/pendaftaran',
   ])
   const body = JSON.parse(fetch.mock.calls[1].arguments[1].body)
-  assert.deepEqual({ action: body.action, name: body.name, group: body.group, slug: body.slug },
-    { action: 'submit', name: 'Nama Contoh', group: 'X-A1', slug })
+  assert.equal(Object.hasOwn(body, 'name'), false)
+  assert.deepEqual({ action: body.action, group: body.group, slug: body.slug },
+    { action: 'submit', group: 'X-A1', slug })
   assert.equal(body.result.status, 'conflict')
   assert.deepEqual(body.result.dates.map(({ date, status }) => ({ date, status })), [
     { date: '2026-10-07', status: 'conflict' }, { date: null, status: 'unknown' },
   ])
   assert.match(body.scheduleRevision, /^[a-f0-9]{64}$/)
+})
+
+test('application only opens with a valid official name from its private status response', async t => {
+  live(t)
+  const { registrationConfig, requestRegistration } = await import('../lib/competition-registration.ts')
+  const request = { action: 'status', slug, session }
+  let reply = { status: 'open', deadline, officialName: 'Siswa Contoh' }
+  t.mock.method(globalThis, 'fetch', async () => Response.json(reply))
+  assert.deepEqual(await requestRegistration(registrationConfig(), request), reply)
+  reply = { status: 'open', deadline, officialName: 'Invalid\nname' }
+  assert.deepEqual(await requestRegistration(registrationConfig(), request), { status: 'unavailable' })
+  reply = { status: 'open', deadline }
+  assert.deepEqual(await requestRegistration(registrationConfig(), request), { status: 'unavailable' })
+  reply = { status: 'name-missing' }
+  assert.deepEqual(await requestRegistration(registrationConfig(), request), reply)
 })
 
 test('receipts fail closed when upstream reply is malformed, and requests stay private', async t => {

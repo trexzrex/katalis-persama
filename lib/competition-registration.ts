@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 import { isCalendarDate } from './calendar-date.ts'
 import { competitions } from './competitions.ts'
 import { studentAuthConfig } from './student-auth.ts'
@@ -39,13 +39,13 @@ export function formatApplicationDeadline(deadline: string) {
   return formatWita(`${deadline}:00+08:00`)
 }
 
-export function registrationRevision(deadline: string, stages: readonly { name: string; date: string | null }[]) {
-  return createHash('sha256').update(JSON.stringify([deadline, stages.map(({ name, date }) => [name, date])])).digest('hex')
+export function registrationRevision(session: string, slug: string, deadline: string, stages: readonly { name: string; date: string | null }[]) {
+  return createHmac('sha256', session).update(JSON.stringify([slug, deadline, stages.map(({ name, date }) => [name, date])])).digest('hex')
 }
 
-export function registrationName(value: string) {
-  const name = value.trim().normalize('NFC')
-  return name.length >= 2 && name.length <= 120 && /\p{L}/u.test(name) && !/[\p{Cc}\p{Cs}\u202A-\u202E\u2066-\u2069]/u.test(name) ? name : ''
+function isOfficialName(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 120 && value === value.trim() && /\p{L}/u.test(value) &&
+    !/[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u.test(value)
 }
 
 function isGroup(group: unknown): group is string {
@@ -67,10 +67,10 @@ type Outcome = keyof typeof scheduleResultLabel
 type Decision = keyof typeof registrationDecisionLabel
 type Attendance = { status: Outcome; dates: { name: string; date: string | null; status: Outcome; reason: string }[] }
 type Receipt = { group: string; receivedAt: string; result: Attendance; scheduleRevision: string | null }
-type RegistrationReply = { status: 'open'; deadline: string } | { status: 'received'; receipt: Receipt; decision?: Decision } |
-  { status: 'closed' | 'invalid' | 'invalid-fields' | 'changed' | 'unavailable' }
+type RegistrationReply = { status: 'open'; deadline: string; officialName: string } | { status: 'received'; receipt: Receipt; decision?: Decision } |
+  { status: 'closed' | 'invalid' | 'invalid-fields' | 'changed' | 'unavailable' | 'name-missing' }
 type RegistrationRequest = { slug: string; session: string } & (
-  { action: 'status' } | { action: 'submit'; name: string; group: string; result: Attendance; scheduleRevision: string | null }
+  { action: 'status' } | { action: 'submit'; group: string; result: Attendance; scheduleRevision: string | null }
 )
 type RegistrationListEntry = { slug: string; title: string; decision: Decision }
 type RegistrationListReply = { status: 'listed'; entries: RegistrationListEntry[] } | { status: 'closed' | 'invalid' | 'unavailable' }
@@ -131,8 +131,10 @@ export async function requestRegistration(config: RegistrationConfig, request: R
     if (receipt && decision === undefined) return { status, receipt }
     if (receipt && isDecision(decision)) return { status, receipt, decision }
   }
-  if (status === 'open' && isApplicationDeadline(data?.deadline)) return { status, deadline: data.deadline }
-  if (status === 'closed' || status === 'invalid' || status === 'invalid-fields' || status === 'changed') return { status }
+  if (status === 'open' && request.action === 'status' && isApplicationDeadline(data?.deadline) && isOfficialName(data?.officialName)) {
+    return { status, deadline: data.deadline, officialName: data.officialName }
+  }
+  if (status === 'closed' || status === 'invalid' || status === 'invalid-fields' || status === 'changed' || status === 'name-missing') return { status }
   return { status: 'unavailable' }
 }
 

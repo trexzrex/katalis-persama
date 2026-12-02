@@ -96,6 +96,27 @@ test('a Vercel Preview process ignores a misconfigured schedule variable', () =>
   `, 'preview')
 })
 
+test('Genap examples copy weekly blocks, never school events or official conflict results', () => {
+  const data = scheduleFixture()
+  data.blocks.grades[0].groups[0].periods.push(
+    { start: '2030-08-12', end: '2030-08-16', label: 'LIBUR SEMESTER', block: null },
+    { start: '2030-08-19', end: '2030-08-23', label: 'T 2', block: 'Blok 2' },
+  )
+  runScheduleCheck('production', new URL('..', import.meta.url), gzipSync(JSON.stringify(data)).toString('base64'), `
+    import assert from 'node:assert/strict'
+    import { agendaFor, blockAt, calendarBlockPeriods, checkAttendance, getClassSchedule } from ${JSON.stringify(schoolScheduleUrl.href)}
+    const group = getClassSchedule('X-U1')
+    assert.deepEqual(calendarBlockPeriods('genap', group).map(({ start, end, label }) => [start, end, label]), [
+      ['2031-01-06', '2031-01-10', 'Praktik contoh'], ['2031-01-20', '2031-01-24', 'T 2'],
+    ])
+    assert.equal(blockAt(group, '2031-01-07'), undefined)
+    assert.equal(checkAttendance(group, [{ date: '2031-01-07' }]).status, 'unknown')
+    assert.deepEqual(agendaFor('genap'), [])
+    assert.equal(calendarBlockPeriods('gasal', group)[1].label, 'LIBUR SEMESTER')
+    assert.deepEqual(calendarBlockPeriods('genap'), [])
+  `, 'production')
+})
+
 test('calendar labels source disagreement only on the overlapping dates and in the applicable semester', () => {
   const data = scheduleFixture()
   data.agenda.events.push({ start: '2030-08-07', end: '2030-08-12', label: 'Libur semester contoh' })

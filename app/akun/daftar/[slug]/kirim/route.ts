@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { createHash } from 'node:crypto'
-import { isUpcomingApplicationDeadline, REGISTRATION_RESULT, registrationConfig, registrationName, registrationPath, registrationRevision, requestRegistration } from '../../../../../lib/competition-registration'
+import { isUpcomingApplicationDeadline, REGISTRATION_RESULT, registrationConfig, registrationPath, registrationRevision, requestRegistration } from '../../../../../lib/competition-registration'
 import { field, readForm } from '../../../../../lib/native-form'
 import { blockSource, checkAttendance, getClassSchedule } from '../../../../../lib/school-schedule'
 import { ACCOUNT_RESULT_ID, isSession, studentCookie } from '../../../../../lib/student-auth'
@@ -23,23 +23,22 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!isSession(session)) return signIn()
 
   const form = await readForm(request)
-  const name = registrationName(field(form, 'nama'))
   const schedule = getClassSchedule(field(form, 'kelas'))
-  if (!name || !schedule) return back('invalid-fields')
+  if (!schedule) return back('invalid-fields')
 
   const competition = await getPublishedCompetition(slug)
   if (competition.kind === 'unavailable') return back('unavailable')
   if (competition.kind !== 'ready' || competition.source !== 'production' || competition.entry.registrationMode !== 'sekolah' ||
       !isUpcomingApplicationDeadline(competition.entry.applicationDeadline)) return back()
-  if (field(form, 'revisi') !== registrationRevision(competition.entry.applicationDeadline, competition.entry.attendanceStages)) {
+  if (field(form, 'revisi') !== registrationRevision(session, slug, competition.entry.applicationDeadline, competition.entry.attendanceStages)) {
     return back('changed')
   }
 
   const packedSchedule = process.env.KATALIS_PUBLISHED_SCHEDULE
   const scheduleRevision = blockSource && packedSchedule ? createHash('sha256').update(packedSchedule).digest('hex') : null
   const result = checkAttendance(schedule, competition.entry.attendanceStages)
-  const outcome = await requestRegistration(config, { action: 'submit', slug, session, name, group: schedule.id, result, scheduleRevision })
+  const outcome = await requestRegistration(config, { action: 'submit', slug, session, group: schedule.id, result, scheduleRevision })
   if (outcome.status === 'invalid') return signIn()
-  if (outcome.status === 'received' || outcome.status === 'closed') return back()
+  if (outcome.status === 'received' || outcome.status === 'closed' || outcome.status === 'name-missing') return back()
   return back(outcome.status === 'open' ? 'unavailable' : outcome.status)
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { formatCalendarDate, formatCalendarRange, monthView } from '../../lib/calendar-date'
-import { academicSource, agendaFor, blockAt, blockKind, blockSource, getClassSchedule, scheduleDisagreements, scheduleUnavailableReason, schoolDay, semesterRange } from '../../lib/school-schedule'
+import { academicSource, agendaFor, blockAt, blockKind, blockSource, calendarBlockPeriods, getClassSchedule, scheduleDisagreements, scheduleUnavailableReason, schoolDay, semesterRange } from '../../lib/school-schedule'
 import { requirePortalAccess } from '../../lib/student-portal'
 import { ClassScheduleForm } from '../class-schedule-form'
 import styles from '../school-schedule.module.css'
@@ -67,14 +67,15 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
   const disagreements = scheduleDisagreements(semester, schedule)
   const todayDisagreements = disagreements.filter(range => includesDay(range, today))
   const term = semesterRange(semester)
+  const periods = calendarBlockPeriods(semester, schedule)
   const previousSemester = query['semester-tampilan']
   const changedSemester = (previousSemester === 'gasal' || previousSemester === 'genap') && previousSemester !== semester
   const requestedView = term ? monthView(term, today,
     changedSemester ? undefined : query.bulan, changedSemester ? undefined : query.tanggal) : undefined
-  const view = semester === 'gasal' || events.length > 0 ? requestedView : undefined
+  const view = requestedView
   const filterError = invalidGroup || invalidSemester
   const day = view?.selected
-  const dayBlock = semester === 'gasal' && day ? blockAt(schedule, day) : undefined
+  const dayBlock = day ? periods.find(period => includesDay(period, day)) : undefined
   const dayEvents = day ? events.filter(event => includesDay(event, day)) : []
   const dayDisagreements = day ? disagreements.filter(range => includesDay(range, day)) : []
 
@@ -120,7 +121,8 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
         )}
         {semester === 'genap' && (
           <div className={styles.notice}>
-            <p>Jadwal blok kelas semester genap belum terbit.</p>
+            <p><strong>Contoh dari jadwal Gasal — jadwal resmi Genap belum terbit.</strong></p>
+            <p>Pola blok lab dan teori Gasal digeser ke awal Genap. Tanggal kosong tidak berarti libur. Contoh ini tidak dipakai untuk cek bentrok lomba.</p>
             <a className={site.textLink} href={calendarHref({ semester: 'gasal' }, 'jadwal')}>Tampilkan Gasal</a>
           </div>
         )}
@@ -132,8 +134,8 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
           </div>
         )}
         {term && view && (
-          <MonthCalendar view={view} term={term} today={today} href={calendarHref} markFor={date => {
-            const block = semester === 'gasal' ? blockAt(schedule, date) : undefined
+          <MonthCalendar view={view} term={term} today={today} href={calendarHref} example={semester === 'genap'} markFor={date => {
+            const block = periods.find(period => includesDay(period, date))
             return [
               ...(block && blockKind(block) === 'lab' ? ['lab' as const] : []),
               ...(events.some(event => includesDay(event, date)) ? ['school' as const] : []),
@@ -144,31 +146,31 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
               <>
                 {dayDisagreements.map((range, index) => <SourceWarning key={index} range={range} />)}
                 <div>
-                  <h4 className={styles.rowTitle}>Peta blok kelas</h4>
+                  <h4 className={styles.rowTitle}>{semester === 'genap' ? 'Contoh blok kelas' : 'Peta blok kelas'}</h4>
                   <p className={styles.note}>
                     {dayBlock ? [dayBlock.block, kindLabel[blockKind(dayBlock)], dayBlock.label].filter(Boolean).join(' · ')
-                      : semester === 'genap' ? 'Peta blok Genap belum terbit.'
-                        : groupName ? 'Peta blok kelompok ini tidak mencakup tanggal tersebut.' : 'Pilih kelompok untuk melihat blok pada tanggal ini.'}
+                      : !groupName ? 'Pilih kelompok untuk melihat blok pada tanggal ini.'
+                        : semester === 'genap' ? 'Tidak ada contoh blok pada tanggal ini.' : 'Peta blok kelompok ini tidak mencakup tanggal tersebut.'}
                   </p>
                 </div>
                 <div>
                   <h4 className={styles.rowTitle}>Agenda sekolah</h4>
                   {dayEvents.length ? <ul className={styles.dayEvents}>{dayEvents.map((event, index) => <li key={index}>{event.label}</li>)}</ul>
-                    : <p className={styles.note}>Tidak ada agenda yang tercatat pada tanggal ini.</p>}
+                    : <p className={styles.note}>{events.length ? 'Tidak ada agenda yang tercatat pada tanggal ini.' : `Agenda ${semesterName} belum tersedia di KATALIS.`}</p>}
                 </div>
               </>
-            ) : <p className={styles.note}>Pilih tanggal untuk melihat blok dan agenda yang tercatat.</p>}
+            ) : <p className={styles.note}>Pilih tanggal untuk melihat {semester === 'genap' ? 'contoh blok' : 'blok dan agenda yang tercatat'}.</p>}
           </MonthCalendar>
         )}
-        {semester === 'gasal' && schedule && (
+        {schedule && periods.length > 0 && (
           <>
             <a className={`${site.textLink} ${styles.jumpLink}`} href="#agenda-sekolah">Ke agenda sekolah</a>
-            <h3>Daftar blok</h3>
+            <h3>{semester === 'genap' ? 'Daftar contoh blok' : 'Daftar blok'}</h3>
             <p className={styles.note}>
               Sumber blok gasal: {blockSource.file} · {blockSource.sheet} · edisi {blockSource.version}.
             </p>
             <ol className={styles.rows} role="list">
-              {schedule.periods.map(period => {
+              {periods.map(period => {
                 const caption = [period.block, kindLabel[blockKind(period)], period === current ? 'Hari ini' : null].filter(Boolean).join(' · ')
                 return (
                   <li className={styles.row} key={period.start}>

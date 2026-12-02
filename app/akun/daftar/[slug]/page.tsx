@@ -16,8 +16,8 @@ import site from '../../../site.module.css'
 export const metadata: Metadata = { title: 'Pengajuan lomba', robots: { index: false, follow: false } }
 
 const notices = {
-  'invalid-fields': 'Masukkan nama lengkap (2–120 karakter) dan pilih kelompok kelas dari daftar.',
-  changed: 'Tanggal atau tahap lomba berubah. Periksa informasi terbaru sebelum mengirim lagi.',
+  'invalid-fields': 'Pilih kelompok kelas dari daftar.',
+  changed: 'Sesi atau informasi lomba berubah. Periksa kembali nama dan tahap lomba sebelum mengirim.',
   unavailable: 'Layanan pengajuan belum bisa dihubungi. Muat ulang untuk memeriksa status.',
 } as const
 
@@ -94,15 +94,11 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
               ))}
             </ul>
           </details>
-          <p className={form.note} id="panduan-pengajuan">Nama dan kelompok kelas hanya dilihat petugas yang ditunjuk. Satu pengajuan per akun untuk lomba ini.</p>
+          <p><strong>Nama sesuai daftar sekolah:</strong> {result.officialName}</p>
+          <p className={form.note} id="panduan-pengajuan">Petugas yang ditunjuk menerima nama dan kelompok kelasmu. Hubungi sekolah jika nama ini keliru. Satu pengajuan per akun untuk lomba ini.</p>
           {notice && <p id={REGISTRATION_RESULT} tabIndex={-1} className={form.error}>{notice}</p>}
           <form action={`${path}/kirim`} method="post" aria-labelledby="judul-formulir" aria-describedby="panduan-pengajuan" className={form.applicationForm}>
-            <input type="hidden" name="revisi" value={registrationRevision(result.deadline, entry.attendanceStages)} />
-            <div className={form.field}>
-              <label htmlFor="nama">Nama lengkap</label>
-              <input id="nama" name="nama" type="text" autoComplete="name" minLength={2} maxLength={120} required
-                aria-describedby={invalidFields ? REGISTRATION_RESULT : undefined} aria-invalid={invalidFields || undefined} />
-            </div>
+            <input type="hidden" name="revisi" value={registrationRevision(session, slug, result.deadline, entry.attendanceStages)} />
             <div className={form.field}>
               <label htmlFor="kelas">Kelompok kelas</label>
               <select id="kelas" name="kelas" defaultValue="" required
@@ -117,6 +113,11 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
             </div>
             <button type="submit" className={`${site.button} ${form.applicationSubmit}`}>Kirim pengajuan</button>
           </form>
+        </section>
+      ) : entry && result.status === 'name-missing' ? (
+        <section className={form.section} aria-labelledby="judul-status">
+          <h2 id="judul-status">Nama belum tercatat di akun ini</h2>
+          <p>Hubungi sekolah untuk mencocokkan namamu dengan daftar NIS sebelum mengajukan lomba.</p>
         </section>
       ) : (
         <section className={form.section} aria-labelledby="judul-status">

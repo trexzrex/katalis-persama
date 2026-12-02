@@ -61,6 +61,7 @@ const academicAgenda = blocks && agenda ? agenda.events : []
 export const scheduleUnavailableReason = 'Data jadwal blok per kelas dan agenda sekolah belum tersedia di situs ini.'
 
 const schedulesByGroup = new Map(classGroups.flatMap(({ groups }) => groups.map(group => [group.id, group])))
+const firstGasalBlock = [...schedulesByGroup.values()].flatMap(group => group.periods.map(period => period.start)).sort()[0]
 const theory = /^T\s*\d+(?:\.\d+)?$/
 const labLabels = new Set(agenda?.labLabels)
 const makassarDay = new Intl.DateTimeFormat('en', {
@@ -79,6 +80,27 @@ export function getClassSchedule(id?: string | string[]) {
 
 export function blockAt(schedule: ClassSchedule | undefined, date: string) {
   return schedule?.periods.find(period => period.start <= date && date <= period.end)
+}
+
+export function calendarBlockPeriods(semester: Semester, schedule?: ClassSchedule): BlockPeriod[] {
+  if (!schedule) return []
+  if (semester === 'gasal') return schedule.periods
+  const term = semesterRange('genap')
+  if (!term || !firstGasalBlock) return []
+
+  const gasalStart = new Date(firstGasalBlock)
+  gasalStart.setUTCDate(gasalStart.getUTCDate() - (gasalStart.getUTCDay() + 6) % 7)
+  const genapStart = new Date(term.start)
+  genapStart.setUTCDate(genapStart.getUTCDate() + (8 - genapStart.getUTCDay()) % 7)
+  const offset = genapStart.getTime() - gasalStart.getTime()
+  const shift = (date: string) => new Date(Date.parse(date) + offset).toISOString().slice(0, 10)
+
+  // Display only: do not carry Gasal holidays, exams or other dated agenda into Genap.
+  return schedule.periods.flatMap(period => {
+    if (blockKind(period) === 'agenda') return []
+    const range = intersect(term, { start: shift(period.start), end: shift(period.end) })
+    return range ? [{ ...period, ...range }] : []
+  })
 }
 
 export function blockKind({ label }: BlockPeriod) {

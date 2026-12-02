@@ -11,14 +11,16 @@ type Props = {
   view: ReturnType<typeof monthView>
   term: { start: string; end: string }
   today: string
+  example?: boolean
   href: (query: { bulan?: string; tanggal?: string }, target: string) => string
   markFor: (date: string) => Mark[]
   children: ReactNode
 }
 
-export function MonthCalendar({ view, term, today, href, markFor, children }: Props) {
+export function MonthCalendar({ view, term, today, example, href, markFor, children }: Props) {
   const { month, weeks, previous, next, selected } = view
   const canJumpToday = term.start <= today && today <= term.end && today !== selected
+  const markLabels = example ? { ...marks, lab: 'Contoh blok lab' } : marks
 
   return (
     <div className={styles.layout}>
@@ -39,7 +41,7 @@ export function MonthCalendar({ view, term, today, href, markFor, children }: Pr
                   if (!day) return <td key={column} />
                   if (day < term.start || day > term.end) return <td key={column}><span className={styles.outside}>{Number(day.slice(-2))}</span></td>
                   const markers = markFor(day)
-                  const label = [formatCalendarDate(day), day === today ? 'Hari ini' : null, ...markers.map(mark => marks[mark])].filter(Boolean).join(' · ')
+                   const label = [formatCalendarDate(day), day === today ? 'Hari ini' : null, ...markers.map(mark => markLabels[mark])].filter(Boolean).join(' · ')
                   return (
                     <td key={day}>
                       <a className={styles.day} href={href({ tanggal: day }, 'rincian-tanggal')} aria-label={label}
@@ -58,8 +60,8 @@ export function MonthCalendar({ view, term, today, href, markFor, children }: Pr
         </table>
         <div className={styles.monthFooter}>
           <ul className={styles.legend} role="list" aria-label="Penanda kalender">
-            {(Object.keys(marks) as Mark[]).map(mark => (
-              <li key={mark}><span aria-hidden="true" className={styles.marker} data-mark={mark} />{marks[mark]}</li>
+             {(Object.keys(markLabels) as Mark[]).filter(mark => !example || mark !== 'uncertain').map(mark => (
+               <li key={mark}><span aria-hidden="true" className={styles.marker} data-mark={mark} />{markLabels[mark]}</li>
             ))}
           </ul>
           {canJumpToday && <a className={styles.todayLink} href={href({ tanggal: today }, 'rincian-tanggal')}>Ke hari ini</a>}
