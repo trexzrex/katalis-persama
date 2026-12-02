@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
-import { ACCOUNT_RESULT_ID, MAX_NIS, MAX_PASSWORD, MIN_NEW_PASSWORD } from '../../lib/student-auth'
+import { ACCOUNT_RESULT_ID, MAX_NIS } from '../../lib/student-auth'
 import site from '../site.module.css'
 import styles from './account.module.css'
 
 type Notice = { text: string; tone?: 'error' | 'success' }
-type Action = 'masuk' | 'keluar' | 'ubah-sandi'
+type Action = 'masuk' | 'keluar'
 
 export function AccountScreen({ title, lead, notice, children }: {
   title: string
@@ -53,28 +53,12 @@ export function NisField() {
   )
 }
 
-export function PasswordField({ name, invalid, changing }: {
-  name: 'password' | 'currentPassword' | 'newPassword'
-  invalid?: boolean
-  changing?: boolean
-}) {
-  const isNew = name === 'newPassword'
-  const label = {
-    password: 'Kata sandi',
-    currentPassword: 'Kata sandi saat ini',
-    newPassword: 'Kata sandi baru',
-  }[name]
-  const hint = isNew
-    ? `${MIN_NEW_PASSWORD}–${MAX_PASSWORD} karakter. Gunakan sandi yang berbeda dari ${changing ? 'kata sandi saat ini dan NIS' : 'NIS'}.`
-    : null
+export function PasswordField() {
   return (
     <p className={styles.field}>
-      <label htmlFor={name}>{label}</label>
-      {hint && <span className={styles.hint} id={`${name}-hint`}>{hint}</span>}
-      <input id={name} name={name} type="password" autoComplete={isNew ? 'new-password' : 'current-password'}
-        enterKeyHint={name === 'currentPassword' ? 'next' : 'done'}
-        minLength={isNew ? MIN_NEW_PASSWORD : undefined} maxLength={MAX_PASSWORD}
-        aria-describedby={hint ? `${name}-hint` : undefined} aria-invalid={invalid || undefined} required />
+      <label htmlFor="password">Kata sandi</label>
+      <input id="password" name="password" type="password" inputMode="numeric" pattern="[0-9]+"
+        maxLength={MAX_NIS} autoComplete="current-password" enterKeyHint="done" required />
     </p>
   )
 }

@@ -27,11 +27,11 @@
   scroll-margin-block-start: 1rem;
 }
 
-.heading p, .helper, .followup p {
+.heading p {
   color: var(--color-muted);
 }
 
-.form, .followup {
+.form {
   display: grid;
   gap: 1rem;
   inline-size: 100%;
@@ -64,7 +64,7 @@
   gap: 0.25rem;
 }
 
-.field label, .reference dt {
+.field label {
   font-weight: 700;
 }
 
@@ -85,45 +85,13 @@
   font-size: max(1rem, 1em);
 }
 
-.hint {
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
-.followup {
-  gap: 0.625rem;
-  margin-block-start: 0.5rem;
-  padding-block-start: 1.125rem;
-  border-block-start: 1px solid var(--color-line);
-}
-
-.followup h2 {
-  font-size: 1.125rem;
-}
-
-.followup .form {
-  margin-block-start: 0.25rem;
-}
-
-.followup > a {
-  justify-self: start;
-}
-
-.reference, .notice {
+.notice {
   inline-size: 100%;
   padding: 0.875rem 1rem;
   border: 1px solid var(--color-line);
   border-radius: 0.75rem;
   color: var(--color-ink);
   background: var(--color-tint);
-}
-
-.reference code {
-  color: var(--color-prestige);
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: 0.025em;
 }
 
 .notice[data-tone='error'] {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
-  ACCOUNT_RESULT_ID, SESSION_MAX_AGE, MAX_NIS, MAX_PASSWORD, MIN_NEW_PASSWORD,
+  ACCOUNT_RESULT_ID, SESSION_MAX_AGE, MAX_NIS,
   isSession, requestStudentAuth, studentAuthConfig, studentCookie, studentIp,
 } from '../../../../lib/student-auth'
 
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const form = await readForm(request)
       const nis = field(form, 'nis')
       const password = field(form, 'password')
-      if (!validNis(nis) || !password || password.length > MAX_PASSWORD) return go(`${account}?pesan=invalid`)
+      if (!validNis(nis) || password !== nis) return go(`${account}?pesan=invalid`)
       const ip = studentIp(config, request.headers)
       if (!ip) return go(`${account}?pesan=unavailable`)
       const result = await requestStudentAuth(config, { action: 'login', nis, password, ip })
@@ -75,28 +75,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const signedIn = go(account)
       signedIn.cookies.set({ ...sessionCookie, value: result.session, maxAge: SESSION_MAX_AGE })
       return signedIn
-    }
-    case 'ubah-sandi': {
-      const session = request.cookies.get(sessionCookie.name)?.value
-      if (!isSession(session)) return go(`${account}?pesan=sessionEnded`)
-
-      const form = await readForm(request)
-      const currentPassword = field(form, 'currentPassword')
-      const newPassword = field(form, 'newPassword')
-      if (!currentPassword || currentPassword.length > MAX_PASSWORD) return go(`${account}?pesan=changeInvalid`)
-      if (newPassword.length < MIN_NEW_PASSWORD || newPassword.length > MAX_PASSWORD || newPassword === currentPassword) {
-        return go(`${account}?pesan=changePassword`)
-      }
-
-      const { status } = await requestStudentAuth(config, { action: 'change', session, currentPassword, newPassword })
-      if (status === 'invalid') return go(`${account}?pesan=changeInvalid`)
-      if (status === 'password') return go(`${account}?pesan=changePassword`)
-      if (status === 'limited') return go(`${account}?pesan=changeLimited`)
-      if (status === 'unavailable') return go(`${account}?pesan=unavailable`)
-
-      const changed = go(`${account}?pesan=passwordChanged`)
-      changed.cookies.set({ ...sessionCookie, value: '', maxAge: 0 })
-      return changed
     }
     case 'keluar': {
       const session = request.cookies.get(sessionCookie.name)?.value

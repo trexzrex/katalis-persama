@@ -2,8 +2,6 @@ import { isIP } from 'node:net'
 
 const HEX_SECRET = /^[0-9a-f]{64}$/
 export const SESSION_MAX_AGE = 8 * 60 * 60
-export const MIN_NEW_PASSWORD = 6
-export const MAX_PASSWORD = 128
 export const MAX_NIS = 20
 export const ACCOUNT_RESULT_ID = 'hasil-akun'
 
@@ -52,18 +50,15 @@ export function studentIp(config: StudentAuthConfig, headers: Headers) {
 }
 
 type LoginRequest = { action: 'login'; nis: string; password: string; ip: string }
-type ChangePasswordRequest = { action: 'change'; session: string; currentPassword?: string; newPassword: string }
 type SessionRequest = { action: 'session' | 'logout'; session: string }
-type AuthRequest = LoginRequest | ChangePasswordRequest | SessionRequest
+type AuthRequest = LoginRequest | SessionRequest
 
-type PasswordResult = { status: 'ok' | 'invalid' | 'password' | 'limited' | 'unavailable' }
 type LoginResult = { status: 'ok'; session: string } | { status: 'invalid' | 'limited' | 'unavailable' }
 type SessionResult = { status: 'ok' | 'invalid' | 'unavailable' }
 
-export function requestStudentAuth(config: StudentAuthConfig, request: ChangePasswordRequest): Promise<PasswordResult>
 export function requestStudentAuth(config: StudentAuthConfig, request: LoginRequest): Promise<LoginResult>
 export function requestStudentAuth(config: StudentAuthConfig, request: SessionRequest): Promise<SessionResult>
-export async function requestStudentAuth(config: StudentAuthConfig, request: AuthRequest): Promise<PasswordResult | LoginResult | SessionResult> {
+export async function requestStudentAuth(config: StudentAuthConfig, request: AuthRequest): Promise<LoginResult | SessionResult> {
   try {
     const response = await fetch(config.endpoint, {
       method: 'POST',
@@ -77,9 +72,6 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
     const data: { status?: unknown; session?: unknown } | null = await response.json()
     const status = data?.status
     switch (request.action) {
-      case 'change':
-        if (status === 'ok' || status === 'invalid' || status === 'password' || status === 'limited') return { status }
-        break
       case 'login':
         if (status === 'invalid' || status === 'limited') return { status }
         if (status === 'ok' && isSession(data?.session)) return { status, session: data.session }
