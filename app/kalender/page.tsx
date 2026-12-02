@@ -1,14 +1,18 @@
 import type { Metadata } from 'next'
 import { formatCalendarDate, formatCalendarRange, monthView } from '../../lib/calendar-date'
 import { academicSource, agendaFor, blockAt, blockKind, blockSource, getClassSchedule, scheduleDisagreements, scheduleUnavailableReason, schoolDay, semesterRange } from '../../lib/school-schedule'
+import { requirePortalAccess } from '../../lib/student-portal'
 import { ClassScheduleForm } from '../class-schedule-form'
 import styles from '../school-schedule.module.css'
 import site from '../site.module.css'
 import { MonthCalendar } from './month-calendar'
 
-export const metadata: Metadata = {
-  title: 'Kalender Kelas',
-  description: 'Peta blok per kelas dan kalender pendidikan SMK SMAK Makassar.',
+export async function generateMetadata(): Promise<Metadata> {
+  await requirePortalAccess('/kalender')
+  return {
+    title: 'Kalender Kelas',
+    description: 'Peta blok per kelas dan kalender pendidikan SMK SMAK Makassar.',
+  }
 }
 
 const kindLabel = { lab: 'Blok lab', teori: 'Blok teori', agenda: null }
@@ -38,6 +42,7 @@ function SourceWarning({ range }: { range: Disagreement }) {
 }
 
 export default async function CalendarPage({ searchParams }: PageProps<'/kalender'>) {
+  await requirePortalAccess('/kalender')
   const query = await searchParams
   if (!blockSource) {
     return (

@@ -116,7 +116,7 @@ test('login sends NIS and password to Webpersama, then stores the session cookie
   assert.equal(cookie.value, session)
   assert.equal(cookie.httpOnly, true)
   assert.equal(cookie.sameSite, 'strict')
-  assert.equal(cookie.path, '/akun')
+  assert.equal(cookie.path, '/')
   assert.doesNotMatch(response.headers.get('Set-Cookie'), /;\s*Secure\b/i)
   assert.equal(service.mock.callCount(), 1)
 })

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { formatCalendarDate } from '../../../lib/calendar-date'
 import { formatApplicationDeadline, isUpcomingApplicationDeadline, registrationConfig, registrationPath, scheduleResultLabel as statusLabel } from '../../../lib/competition-registration'
 import { competitions } from '../../../lib/competitions'
 import { APPLICATION_RESULT, APPLICATION_SLUG, applicationConfig } from '../../../lib/school-application'
 import { blockAt, blockSource, checkAttendance, getClassSchedule, isCalendarDate, scheduleUnavailableReason, semesterForDate, type Semester } from '../../../lib/school-schedule'
+import { requirePortalAccess } from '../../../lib/student-portal'
 import { getPublishedCompetition } from '../../../lib/webpersama-catalog'
 import { ClassScheduleForm } from '../../class-schedule-form'
 import checkStyles from '../../school-schedule.module.css'
@@ -13,13 +13,10 @@ import styles from '../../site.module.css'
 
 type CompetitionPageProps = PageProps<'/lomba/[slug]'>
 
-export function generateStaticParams() {
-  return competitions.map(({ slug }) => ({ slug }))
-}
-
 async function getCompetition(params: CompetitionPageProps['params']) {
   const { slug } = await params
-  const competition = competitions.find((entry) => entry.slug === slug)
+  await requirePortalAccess(`/lomba/${slug}`)
+  const competition = process.env.NODE_ENV === 'development' && competitions.find((entry) => entry.slug === slug)
   if (competition) return { kind: 'example', entry: competition } as const
   const published = await getPublishedCompetition(slug)
   if (published.kind === 'ready' || published.kind === 'unavailable') return published
@@ -39,7 +36,7 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
       <main id="konten" tabIndex={-1} className={`${styles.container} ${styles.main} ${styles.intro}`}>
         <h1>Info lomba belum bisa dimuat</h1>
         <p className={styles.lead}>Muat ulang untuk mencoba lagi, atau kembali ke katalog.</p>
-        <Link className={styles.textLink} href="/lomba">Kembali ke katalog</Link>
+        <a className={styles.textLink} href="/lomba">Kembali ke katalog</a>
       </main>
     )
   }
@@ -66,12 +63,12 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
   return (
     <main id="konten" tabIndex={-1} className={`${styles.container} ${styles.main}`}>
       <article className={styles.detail}>
-        <Link className={styles.textLink} href="/lomba">
+        <a className={styles.textLink} href="/lomba">
           <svg className={styles.arrow} aria-hidden="true" viewBox="0 0 20 20" fill="none">
             <path d="M16 10H5m4-4-4 4 4 4" />
           </svg>
           Kembali ke katalog
-        </Link>
+        </a>
 
         <header className={styles.intro}>
           <div className={styles.tags}>

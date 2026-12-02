@@ -21,6 +21,8 @@ type PublishedCompetition = {
   attendanceStages: { name: string; date: string | null }[]
 }
 
+const productionExcludedSlugs = new Set<unknown>([CATALOG_TEST_SLUG, 'uji-pengajuan-sekolah'])
+
 function isCompetitionSlug(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) &&
     !competitions.some(example => example.slug === value)
@@ -88,7 +90,7 @@ export async function listPublishedCompetitions() {
   const data = result.data as { entries?: unknown } | null
   if (!Array.isArray(data?.entries)) return { kind: 'unavailable' } as const
   const entries: unknown[] = result.source === 'production'
-    ? data.entries.filter((entry: unknown) => !(entry && typeof entry === 'object' && 'slug' in entry && entry.slug === CATALOG_TEST_SLUG))
+    ? data.entries.filter((entry: unknown) => !(entry && typeof entry === 'object' && 'slug' in entry && productionExcludedSlugs.has(entry.slug)))
     : data.entries
   const parsed = entries.map(parseEntry)
   if (parsed.some(entry => entry === null)) return { kind: 'unavailable' } as const
@@ -97,7 +99,7 @@ export async function listPublishedCompetitions() {
 
 export const getPublishedCompetition = cache(async (slug: string) => {
   if (!isCompetitionSlug(slug)) return { kind: 'missing' } as const
-  if (slug === CATALOG_TEST_SLUG && process.env.VERCEL_ENV === 'production') return { kind: 'missing' } as const
+  if (process.env.VERCEL_ENV === 'production' && productionExcludedSlugs.has(slug)) return { kind: 'missing' } as const
   const result = await requestCatalog(slug)
   if (result.kind !== 'ok') return result
   const entry = parseEntry(result.data)

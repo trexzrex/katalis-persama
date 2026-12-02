@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { studentAuthConfig } from '../lib/student-auth'
+import { portalAccess } from '../lib/student-portal'
 import './globals.css'
 import styles from './site.module.css'
 
@@ -10,14 +9,16 @@ export const metadata: Metadata = {
   description: 'Kanal Terpadu Akses Lomba dan Aspirasi Siswa SMK SMAK Makassar.',
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const access = await portalAccess()
+  const canBrowse = access === 'ok' || access === 'local'
   return (
     <html lang="id">
       <body className={styles.site}>
         <a className={styles.skipLink} href="#konten">Lewati ke konten</a>
         <header>
           <div className={`${styles.container} ${styles.headerInner}`}>
-            <Link href="/" className={styles.wordmark} aria-label="KATALIS, beranda">
+            <a href={canBrowse ? '/' : '/akun'} className={styles.wordmark} aria-label={canBrowse ? 'KATALIS, beranda' : 'KATALIS, masuk'}>
               <span className={styles.mark} aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
                   <path d="M7 5v14m0-7h4m0 0 6-7m-6 7 6 7" stroke="currentColor" strokeWidth="2" />
@@ -26,10 +27,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 </svg>
               </span>
               KATALIS
-            </Link>
+            </a>
             <nav className={styles.headerNav} aria-label="Navigasi utama">
-              <Link href="/kalender" className={styles.textLink}>Kalender Kelas</Link>
-              {studentAuthConfig() && <a href="/akun" className={styles.textLink}>Akun siswa</a>}
+              {canBrowse && <a href="/kalender" className={styles.textLink}>Kalender Kelas</a>}
+              {access === 'ok' && <a href="/akun" className={styles.textLink}>Akun siswa</a>}
               <span className={styles.school}>SMK SMAK Makassar</span>
             </nav>
           </div>

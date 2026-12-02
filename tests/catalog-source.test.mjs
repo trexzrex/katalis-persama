@@ -64,11 +64,12 @@ test('no cloud credentials or fixtures are used outside their matching environme
   })
 })
 
-test('the OKTAN catalog test entry stays hidden even if an older Webpersama release serves it', () => {
+test('both catalog fixtures stay hidden on Production even if Webpersama serves them', () => {
   const live = { VERCEL_ENV: 'production', KATALIS_CATALOG_TOKEN: token }
-  const result = listFrom(live, { entries: [{ slug: 'oktan-itb-2027' }] })
+  const slugs = ['oktan-itb-2027', 'uji-pengajuan-sekolah']
+  const result = listFrom(live, { entries: slugs.map(slug => ({ slug })) })
   assert.deepEqual(result.result, { kind: 'ready', entries: [], source: 'production' })
-  assert.deepEqual(listFrom({ ...live, TEST_SLUG: 'oktan-itb-2027' }), { result: { kind: 'missing' }, calls: [] })
+  for (const slug of slugs) assert.deepEqual(listFrom({ ...live, TEST_SLUG: slug }), { result: { kind: 'missing' }, calls: [] })
 })
 
 test('invalid optional registration metadata cannot break the catalog', () => {

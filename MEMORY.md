@@ -11,6 +11,8 @@
 
 ## Keputusan yang perlu dibawa ke sesi berikutnya
 
+- 3 Desember 2026 — Akses KATALIS wajib login, termasuk beranda, katalog, detail lomba, dan kalender. Cek bentrok tetap tersedia sebelum mengajukan. Kalender yang tersedia tetap Gasal; jadwal Genap belum bisa dipastikan.
+- 3 Desember 2026 — Pilot tanpa kode sekali pakai. Rencana alur: siswa login dan cek jadwal, kirim, lihat status **Menunggu keputusan sekolah**; peninjau yang ditunjuk menindaklanjuti offline, mencatat **Disetujui sekolah** hanya setelah izin, lalu menghubungi siswa secara pribadi. Tenggat usulan pilot CRYSTAL: 3 Desember 2026 pukul 12.00 WITA; belum terbit.
 - 2 Desember 2026 — Entri OKTAN ITB 2027 (`oktan-itb-2027`) hanya data uji katalog, bukan lomba resmi. Pengajuan sekolah versi awal meminta nama lengkap dan kelompok kelas, menyimpan satu kiriman per akun per lomba, dan memberi bukti penerimaan. Sekolah memutuskan izin di luar KATALIS. Pengajuan baru dibuka per lomba resmi dengan tenggat WITA dan petugas yang ditunjuk.
 - 30 November 2026 — KATALIS website siswa terpisah dengan Next.js dan TypeScript. Server Webpersama memegang aturan, panel Payload, dan PostgreSQL. Visual mengacu Webpersama, bersih dan minimalis, mengutamakan HP.
 - 30 November 2026 — Admin mengisi lomba satu per satu. Petugas menerbitkan kalender semester di panel yang sama. Periksa tiap tanggal ke versi yang berlaku untuk kelas dan tanggal tersebut. Kalender belum terbit berarti belum pasti; seluruh blok lab bentrok.

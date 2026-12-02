@@ -8,8 +8,8 @@ const lanOrigins = Object.values(os.networkInterfaces()).flatMap(items => items 
 const config: NextConfig = {
   allowedDevOrigins: lanOrigins,
   async headers() {
-    return [{
-      source: '/akun/:path*',
+    return ['/', '/lomba/:path*', '/kalender/:path*', '/akun/:path*'].map(source => ({
+      source,
       headers: [
         { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
         { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
@@ -18,7 +18,7 @@ const config: NextConfig = {
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'" },
       ],
-    }]
+    }))
   },
 }
 

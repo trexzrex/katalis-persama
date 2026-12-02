@@ -8,6 +8,7 @@ import {
 } from '../../../../lib/competition-registration'
 import { classGroups } from '../../../../lib/school-schedule'
 import { ACCOUNT_RESULT_ID, isSession, studentCookie } from '../../../../lib/student-auth'
+import { portalAccess } from '../../../../lib/student-portal'
 import { getPublishedCompetition } from '../../../../lib/webpersama-catalog'
 import form from '../../../school-schedule.module.css'
 import site from '../../../site.module.css'
@@ -26,13 +27,16 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
   const config = registrationConfig()
   if (!config || !path) notFound()
 
+  const access = await portalAccess()
+  const login = `/akun?daftar=${slug}`
+  if (access !== 'ok') {
+    const notice = access === 'invalid' ? '&pesan=sessionEnded' : ''
+    redirect(`${login}${notice}#${ACCOUNT_RESULT_ID}`)
+  }
   const session = (await cookies()).get(studentCookie(config).name)?.value
+  if (!isSession(session)) redirect(`${login}#${ACCOUNT_RESULT_ID}`)
   const competition = await getPublishedCompetition(slug)
   const entry = competition.kind === 'ready' && competition.source === 'production' ? competition.entry : null
-  if (!isSession(session)) {
-    if (entry ? entry.registrationMode !== 'sekolah' : competition.kind !== 'unavailable') notFound()
-    redirect(`/akun?daftar=${slug}#${ACCOUNT_RESULT_ID}`)
-  }
 
   const result = await requestRegistration(config, { action: 'status', slug, session })
   if (result.status === 'invalid') redirect(`/akun?daftar=${slug}&pesan=sessionEnded#${ACCOUNT_RESULT_ID}`)

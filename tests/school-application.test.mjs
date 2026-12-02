@@ -146,7 +146,7 @@ test('open form requires a valid calendar date for the internal deadline', async
   assert.deepEqual(await status(), { status: 'open', deadline: '2099-01-05' })
 })
 
-test('when signing in from local application only, return to the fixed form and keep the account cookie scoped', async t => {
+test('when signing in from local application only, return to the fixed form with the portal cookie', async t => {
   setup(t)
   const { POST: login } = await import('../app/akun/tindakan/[action]/route.ts')
   const path = '/akun/tindakan/masuk'
@@ -155,7 +155,7 @@ test('when signing in from local application only, return to the fixed form and 
   const service = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok', session }))
   const success = await login(request(path, { ...fields, lanjut: 'pengajuan' }), context)
   assert.equal(success.headers.get('Location'), `${formPath}${resultAnchor}`)
-  assert.equal(success.cookies.get('katalis-session').path, '/akun')
+  assert.equal(success.cookies.get('katalis-session').path, '/')
   const other = await login(request(path, { ...fields, lanjut: '//example.test' }), context)
   assert.equal(other.headers.get('Location'), '/akun#hasil-akun')
   service.mock.mockImplementation(async () => Response.json({ status: 'invalid' }))

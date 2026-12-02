@@ -32,7 +32,7 @@ export function studentAuthConfig(env: Record<string, string | undefined> = proc
 export function studentCookie(config: StudentAuthConfig) {
   return {
     name: `${config.secure ? '__Host-' : ''}katalis-session`,
-    path: config.secure ? '/' : '/akun',
+    path: '/',
     secure: config.secure,
     httpOnly: true,
     sameSite: 'strict' as const,
