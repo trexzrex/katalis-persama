@@ -11,6 +11,7 @@
 
 ## Keputusan yang perlu dibawa ke sesi berikutnya
 
+- 2 Desember 2026 — Entri OKTAN ITB 2027 (`oktan-itb-2027`) hanya data uji katalog, bukan lomba resmi. Pengajuan sekolah versi awal meminta nama lengkap dan kelompok kelas, menyimpan satu kiriman per akun per lomba, dan memberi bukti penerimaan. Sekolah memutuskan izin di luar KATALIS. Pengajuan baru dibuka per lomba resmi dengan tenggat WITA dan petugas yang ditunjuk.
 - 30 November 2026 — KATALIS website siswa terpisah dengan Next.js dan TypeScript. Server Webpersama memegang aturan, panel Payload, dan PostgreSQL. Visual mengacu Webpersama, bersih dan minimalis, mengutamakan HP.
 - 30 November 2026 — Admin mengisi lomba satu per satu. Petugas menerbitkan kalender semester di panel yang sama. Periksa tiap tanggal ke versi yang berlaku untuk kelas dan tanggal tersebut. Kalender belum terbit berarti belum pasti; seluruh blok lab bentrok.
 - 30 November 2026 — OpenCode dipakai untuk menulis kode dan menjelaskan cara kerja serta cara uji. Tidak ada AI di produk. Target Rp0 biaya tambahan; waktu fleksibel.

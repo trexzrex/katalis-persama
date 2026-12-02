@@ -1,0 +1,125 @@
+import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
+import { formatCalendarDate } from '../../../../lib/calendar-date'
+import {
+  formatApplicationDeadline, formatWita, isUpcomingApplicationDeadline, REGISTRATION_RESULT, registrationConfig, registrationPath,
+  registrationRevision, requestRegistration, scheduleResultLabel,
+} from '../../../../lib/competition-registration'
+import { classGroups } from '../../../../lib/school-schedule'
+import { ACCOUNT_RESULT_ID, isSession, studentCookie } from '../../../../lib/student-auth'
+import { getPublishedCompetition } from '../../../../lib/webpersama-catalog'
+import form from '../../../school-schedule.module.css'
+import site from '../../../site.module.css'
+
+export const metadata: Metadata = { title: 'Pengajuan lomba', robots: { index: false, follow: false } }
+
+const notices = {
+  'invalid-fields': 'Masukkan nama lengkap (2–120 karakter) dan pilih kelompok kelas dari daftar.',
+  changed: 'Tanggal atau tahap lomba berubah. Periksa informasi terbaru sebelum mengirim lagi.',
+  unavailable: 'Layanan pengajuan belum bisa dihubungi. Muat ulang untuk memeriksa status.',
+} as const
+
+export default async function RegistrationPage({ params, searchParams }: PageProps<'/akun/daftar/[slug]'>) {
+  const [{ slug }, { pesan }] = await Promise.all([params, searchParams])
+  const path = registrationPath(slug)
+  const config = registrationConfig()
+  if (!config || !path) notFound()
+
+  const session = (await cookies()).get(studentCookie(config).name)?.value
+  const competition = await getPublishedCompetition(slug)
+  const entry = competition.kind === 'ready' && competition.source === 'production' ? competition.entry : null
+  if (!isSession(session)) {
+    if (entry ? entry.registrationMode !== 'sekolah' : competition.kind !== 'unavailable') notFound()
+    redirect(`/akun?daftar=${slug}#${ACCOUNT_RESULT_ID}`)
+  }
+
+  const result = await requestRegistration(config, { action: 'status', slug, session })
+  if (result.status === 'invalid') redirect(`/akun?daftar=${slug}&pesan=sessionEnded#${ACCOUNT_RESULT_ID}`)
+  const receipt = result.status === 'received' ? result.receipt : null
+  if (entry?.registrationMode === 'mandiri' && !receipt) notFound()
+  if (!entry && !receipt && competition.kind !== 'unavailable' && result.status === 'closed') notFound()
+  const accepted = receipt !== null
+  const canApply = result.status === 'open' && isUpcomingApplicationDeadline(result.deadline) && entry?.registrationMode === 'sekolah' &&
+    entry.applicationDeadline === result.deadline && classGroups.length > 0
+  const notice = typeof pesan === 'string' && Object.hasOwn(notices, pesan) ? notices[pesan as keyof typeof notices] : null
+  const invalidFields = pesan === 'invalid-fields'
+  const unavailable = !accepted && (result.status === 'unavailable' || competition.kind === 'unavailable' ||
+    (result.status === 'open' && isUpcomingApplicationDeadline(result.deadline) && !canApply))
+
+  return (
+    <main id="konten" tabIndex={-1} className={`${site.container} ${site.main} ${form.page}`}>
+      <header className={site.intro}>
+        <a className={site.textLink} href={entry ? `/lomba/${slug}` : '/lomba'}>{entry ? 'Kembali ke detail lomba' : 'Kembali ke katalog'}</a>
+        <span className={site.badge}>Jalur sekolah</span>
+        <h1 id={!accepted && !notice ? REGISTRATION_RESULT : undefined} tabIndex={-1}>{entry?.title ?? 'Pengajuan lomba'}</h1>
+        <p>Pengajuan diteruskan ke petugas sekolah untuk ditinjau.</p>
+      </header>
+
+      {receipt ? (
+        <section className={`${form.section} ${form.receipt}`} aria-labelledby={REGISTRATION_RESULT}>
+          <h2 id={REGISTRATION_RESULT} tabIndex={-1}>Pengajuan diterima</h2>
+          <p>{receipt.group.replace('-', ' ')} · <time dateTime={receipt.receivedAt}>{formatWita(receipt.receivedAt)}</time></p>
+          <p>Izin diputuskan oleh sekolah. Bukti ini belum mendaftarkanmu ke penyelenggara.</p>
+          <div className={`${form.notice} ${form.scheduleResult}`} data-status={receipt.result.status}>
+            <h3>Hasil cek saat dikirim</h3>
+            <p><strong>{scheduleResultLabel[receipt.result.status]}</strong></p>
+            <ul className={form.dayEvents}>
+              {receipt.result.dates.map((stage, index) => (
+                <li key={index}>
+                  <strong>{stage.name}</strong>{' · '}
+                  {stage.date ? <time dateTime={stage.date}>{formatCalendarDate(stage.date)}</time> : 'Tanggal belum diumumkan'}
+                  <br />{scheduleResultLabel[stage.status]}. {stage.reason}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : canApply && entry && result.status === 'open' ? (
+        <section className={form.section} aria-labelledby="judul-formulir">
+          <h2 id="judul-formulir">Isi pengajuan</h2>
+          <p>Tenggat sekolah: <strong><time dateTime={`${result.deadline}:00+08:00`}>{formatApplicationDeadline(result.deadline)}</time></strong></p>
+          <details>
+            <summary>Tanggal wajib hadir</summary>
+            <ul className={form.dayEvents}>
+              {entry.attendanceStages.map(({ name, date }, index) => (
+                <li key={index}>{name}: {date ? <time dateTime={date}>{formatCalendarDate(date)}</time> : 'Belum diumumkan'}</li>
+              ))}
+            </ul>
+          </details>
+          <p className={form.note} id="panduan-pengajuan">Nama dan kelompok kelas hanya dilihat petugas yang ditunjuk. Satu pengajuan per akun untuk lomba ini.</p>
+          {notice && <p id={REGISTRATION_RESULT} tabIndex={-1} className={form.error}>{notice}</p>}
+          <form action={`${path}/kirim`} method="post" aria-labelledby="judul-formulir" aria-describedby="panduan-pengajuan" className={form.applicationForm}>
+            <input type="hidden" name="revisi" value={registrationRevision(result.deadline, entry.attendanceStages)} />
+            <div className={form.field}>
+              <label htmlFor="nama">Nama lengkap</label>
+              <input id="nama" name="nama" type="text" autoComplete="name" minLength={2} maxLength={120} required
+                aria-describedby={invalidFields ? REGISTRATION_RESULT : undefined} aria-invalid={invalidFields || undefined} />
+            </div>
+            <div className={form.field}>
+              <label htmlFor="kelas">Kelompok kelas</label>
+              <select id="kelas" name="kelas" defaultValue="" required
+                aria-describedby={invalidFields ? REGISTRATION_RESULT : undefined} aria-invalid={invalidFields || undefined}>
+                <option value="" disabled>Pilih kelompok kelas</option>
+                {classGroups.map(({ grade, groups }) => (
+                  <optgroup key={grade} label={`Tingkat ${grade}`}>
+                    {groups.map(({ id, group }) => <option key={id} value={id}>{grade} {group}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+            <button type="submit" className={`${site.button} ${form.applicationSubmit}`}>Kirim pengajuan</button>
+          </form>
+        </section>
+      ) : (
+        <section className={form.section} aria-labelledby="judul-status">
+          <h2 id="judul-status">{unavailable ? 'Pengajuan belum bisa dimuat' : 'Pengajuan ditutup'}</h2>
+          <p id={notice ? REGISTRATION_RESULT : undefined} tabIndex={-1}>
+            {unavailable ? 'Muat ulang untuk memeriksa status pengajuan.' : 'Sekolah tidak sedang menerima pengajuan untuk lomba ini.'}
+          </p>
+        </section>
+      )}
+      <a className={site.textLink} href="/akun">Akun siswa</a>
+    </main>
+  )
+}

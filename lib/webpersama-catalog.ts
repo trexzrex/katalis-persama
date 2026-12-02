@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { competitions } from './competitions'
+import { CATALOG_TEST_SLUG, isApplicationDeadline } from './competition-registration.ts'
 import { isCalendarDate } from './school-schedule'
 import { applicationConfig } from './school-application'
 
@@ -16,6 +17,7 @@ type PublishedCompetition = {
   registrationMode: 'mandiri' | 'sekolah'
   registrationUrl: string | null
   registrationDeadline: string
+  applicationDeadline: string | null
   attendanceStages: { name: string; date: string | null }[]
 }
 
@@ -40,18 +42,21 @@ function isStage(stage: unknown): stage is PublishedCompetition['attendanceStage
   return typeof name === 'string' && (date === null || (typeof date === 'string' && isCalendarDate(date)))
 }
 
-function isEntry(entry: unknown): entry is PublishedCompetition {
-  if (!entry || typeof entry !== 'object') return false
+function parseEntry(entry: unknown): PublishedCompetition | null {
+  if (!entry || typeof entry !== 'object') return null
   const {
     slug, title, category, summary, description, organizer, requirements, fee, sourceUrl,
-    registrationMode, registrationUrl, registrationDeadline, attendanceStages,
+    registrationMode, registrationUrl, registrationDeadline, applicationDeadline, attendanceStages,
   } = entry as Record<string, unknown>
-  return isCompetitionSlug(slug) &&
-    [title, category, summary, description, organizer, requirements].every(value => typeof value === 'string') &&
+  if (!(isCompetitionSlug(slug) && typeof title === 'string' && typeof category === 'string' && typeof summary === 'string' &&
+    typeof description === 'string' && typeof organizer === 'string' && typeof requirements === 'string' &&
     (typeof fee === 'string' || fee === null) && isHttpsLink(sourceUrl) &&
     ((registrationMode === 'mandiri' && isHttpsLink(registrationUrl)) || (registrationMode === 'sekolah' && registrationUrl === null)) &&
     typeof registrationDeadline === 'string' && isCalendarDate(registrationDeadline) &&
-    Array.isArray(attendanceStages) && attendanceStages.length > 0 && attendanceStages.length <= 30 && attendanceStages.every(isStage)
+    Array.isArray(attendanceStages) && attendanceStages.length > 0 && attendanceStages.length <= 30 && attendanceStages.every(isStage))) return null
+  return { slug, title, category, summary, description, organizer, requirements, fee, sourceUrl, registrationMode, registrationUrl,
+    registrationDeadline, attendanceStages,
+    applicationDeadline: registrationMode === 'sekolah' && isApplicationDeadline(applicationDeadline) ? applicationDeadline : null }
 }
 
 async function requestCatalog(slug?: string) {
@@ -81,14 +86,21 @@ export async function listPublishedCompetitions() {
   const result = await requestCatalog()
   if (result.kind !== 'ok') return result
   const data = result.data as { entries?: unknown } | null
-  if (!Array.isArray(data?.entries) || !data.entries.every(isEntry)) return { kind: 'unavailable' } as const
-  return { kind: 'ready', entries: data.entries, source: result.source } as const
+  if (!Array.isArray(data?.entries)) return { kind: 'unavailable' } as const
+  const entries: unknown[] = result.source === 'production'
+    ? data.entries.filter((entry: unknown) => !(entry && typeof entry === 'object' && 'slug' in entry && entry.slug === CATALOG_TEST_SLUG))
+    : data.entries
+  const parsed = entries.map(parseEntry)
+  if (parsed.some(entry => entry === null)) return { kind: 'unavailable' } as const
+  return { kind: 'ready', entries: parsed.filter(entry => entry !== null), source: result.source } as const
 }
 
 export const getPublishedCompetition = cache(async (slug: string) => {
   if (!isCompetitionSlug(slug)) return { kind: 'missing' } as const
+  if (slug === CATALOG_TEST_SLUG && process.env.VERCEL_ENV === 'production') return { kind: 'missing' } as const
   const result = await requestCatalog(slug)
   if (result.kind !== 'ok') return result
-  if (!isEntry(result.data) || result.data.slug !== slug) return { kind: 'unavailable' } as const
-  return { kind: 'ready', entry: result.data, source: result.source } as const
+  const entry = parseEntry(result.data)
+  if (entry?.slug !== slug) return { kind: 'unavailable' } as const
+  return { kind: 'ready', entry, source: result.source } as const
 })

@@ -127,3 +127,7 @@ Panel peninjau lulus pada 320, 390, dan 1440 CSS px. Panel menampilkan hasil ked
 - Pemeriksaan setelah flag Production dicabut: `/akun`, `/lomba`, dan `/kalender` merespons `200`; `/demo`, `/akun/pengajuan`, dan API pengajuan merespons `404`.
 - Pemeriksaan database setelah penonaktifan: empat akun fiktif yang ditandai nonaktif, 953 akun siswa aktif. Pemeriksaan publik tidak memakai kredensial siswa.
 - Cakupan regresi: `tests/school-application.test.mjs` (KATALIS) dan `tests/katalis-application-live.test.mjs` (Webpersama) memastikan flag lama tidak membuka simulasi di Production saat konfigurasi login siswa aktif.
+# Pemeriksaan pengajuan resmi
+
+- `node --test tests/competition-registration.test.mjs` memeriksa login kembali ke lomba, penolakan origin dan input yang salah, perubahan tahap saat formulir terbuka, hasil cek dari server, serta penolakan bukti yang tidak valid.
+- Browser Edge tanpa JavaScript diuji pada 320, 390, dan 1280 CSS px di server lokal dengan layanan tiruan: buka detail, login, coba kirim kosong, isi nama dan kelompok, kirim, lalu muat ulang bukti. Uji lokal tidak mengirim data ke Production.

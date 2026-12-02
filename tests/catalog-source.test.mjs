@@ -63,3 +63,20 @@ test('no cloud credentials or fixtures are used outside their matching environme
     calls: [{ url: 'http://127.0.0.1:3101/api/katalis/v1/lomba', auth: null, redirect: 'error' }],
   })
 })
+
+test('the OKTAN catalog test entry stays hidden even if an older Webpersama release serves it', () => {
+  const live = { VERCEL_ENV: 'production', KATALIS_CATALOG_TOKEN: token }
+  const result = listFrom(live, { entries: [{ slug: 'oktan-itb-2027' }] })
+  assert.deepEqual(result.result, { kind: 'ready', entries: [], source: 'production' })
+  assert.deepEqual(listFrom({ ...live, TEST_SLUG: 'oktan-itb-2027' }), { result: { kind: 'missing' }, calls: [] })
+})
+
+test('invalid optional registration metadata cannot break the catalog', () => {
+  const live = { VERCEL_ENV: 'production', KATALIS_CATALOG_TOKEN: token }
+  const entry = { slug: 'lomba-resmi', title: 'Contoh lokal', category: 'Sains', summary: 'Info', description: 'Info', organizer: 'Panitia',
+    requirements: 'Siswa', fee: null, sourceUrl: 'https://example.test', registrationMode: 'sekolah', registrationUrl: null,
+    registrationDeadline: '2027-03-02', attendanceStages: [{ name: 'Final', date: null }] }
+  const { result } = listFrom(live, { entries: [{ ...entry, applicationDeadline: 'invalid' }] })
+  assert.equal(result.kind, 'ready')
+  assert.equal(result.entries[0].applicationDeadline, null)
+})

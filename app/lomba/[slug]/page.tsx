@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { formatCalendarDate } from '../../../lib/calendar-date'
+import { formatApplicationDeadline, isUpcomingApplicationDeadline, registrationConfig, registrationPath, scheduleResultLabel as statusLabel } from '../../../lib/competition-registration'
 import { competitions } from '../../../lib/competitions'
 import { APPLICATION_RESULT, APPLICATION_SLUG, applicationConfig } from '../../../lib/school-application'
 import { blockAt, blockSource, checkAttendance, getClassSchedule, isCalendarDate, scheduleUnavailableReason, semesterForDate, type Semester } from '../../../lib/school-schedule'
@@ -11,12 +12,6 @@ import checkStyles from '../../school-schedule.module.css'
 import styles from '../../site.module.css'
 
 type CompetitionPageProps = PageProps<'/lomba/[slug]'>
-
-const statusLabel = {
-  conflict: 'Bentrok — blok lab',
-  unknown: 'Belum bisa dipastikan',
-  clear: 'Tidak bentrok menurut jadwal',
-}
 
 export function generateStaticParams() {
   return competitions.map(({ slug }) => ({ slug }))
@@ -52,6 +47,9 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
   const published = entry.kind === 'ready' ? entry.entry : null
   const fixture = entry.kind === 'ready' && entry.source === 'fixture'
   const application = fixture && competition.slug === APPLICATION_SLUG && published?.registrationMode === 'sekolah' && applicationConfig()
+  const deadline = !fixture && isUpcomingApplicationDeadline(published?.applicationDeadline) ? published.applicationDeadline : null
+  const registration = !fixture && published?.registrationMode === 'sekolah' && registrationConfig()
+    ? registrationPath(competition.slug) : null
   const schedule = getClassSchedule(query.kelas)
   const result = schedule ? checkAttendance(schedule, competition.attendanceStages) : undefined
   const groupName = schedule ? `${schedule.grade} ${schedule.group}` : undefined
@@ -84,13 +82,13 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
           {!published && <p className={styles.demoNote}>Lomba contoh. Pendaftaran tidak tersedia.</p>}
           {fixture && <p className={styles.demoNote}>Data fiktif dari panel uji Webpersama.</p>}
           {published?.registrationMode === 'sekolah' && !application && (
-            <p className={styles.demoNote}><strong>Pendaftaran lewat sekolah.</strong> Pengajuan belum tersedia di KATALIS.</p>
+            <p className={styles.demoNote}><strong>Pendaftaran lewat sekolah.</strong>{!deadline && ' Pengajuan belum dibuka.'}</p>
           )}
         </header>
 
         <div className={styles.schedule}>
           <section>
-            <h2>{application ? 'Tenggat pendaftaran penyelenggara' : 'Tenggat pendaftaran'}</h2>
+            <h2>{published?.registrationMode === 'sekolah' ? 'Tenggat pendaftaran penyelenggara' : 'Tenggat pendaftaran'}</h2>
             <p className={styles.deadlineDate}>
               <time dateTime={competition.registrationDeadline}>{formatCalendarDate(competition.registrationDeadline)}</time>
             </p>
@@ -112,6 +110,19 @@ export default async function CompetitionDetailPage({ params, searchParams }: Co
             </dl>
           </section>
         </div>
+
+        {registration && (
+          <section className={checkStyles.section} aria-labelledby="judul-pendaftaran-sekolah">
+            <h2 id="judul-pendaftaran-sekolah">Pengajuan lewat sekolah</h2>
+            {deadline ? (
+              <>
+                <p>Tenggat sekolah: <strong><time dateTime={`${deadline}:00+08:00`}>{formatApplicationDeadline(deadline)}</time></strong></p>
+                <p>Masuk dengan akun siswa. Siapkan nama dan kelompok kelas.</p>
+                <a className={styles.button} href={registration}>Ajukan lewat sekolah</a>
+              </>
+            ) : <a className={styles.textLink} href={registration}>Lihat pengajuan yang sudah dikirim</a>}
+          </section>
+        )}
 
         {application ? (
           <section className={checkStyles.section} aria-labelledby="judul-pengajuan">

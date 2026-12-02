@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { REGISTRATION_RESULT, registrationConfig, registrationPath } from '../../../../lib/competition-registration'
 import { field, readForm } from '../../../../lib/native-form'
 import { APPLICATION_RESULT, applicationConfig, applicationOriginAllowed } from '../../../../lib/school-application'
 import {
@@ -41,14 +42,18 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const nis = field(form, 'nis')
       const password = field(form, 'password')
       const application = applicationActive && field(form, 'lanjut') === 'pengajuan'
-      const again = (message: string) => go(`${account}?pesan=${message}${application ? '&lanjut=pengajuan' : ''}`)
+      const slug = field(form, 'daftar')
+      const registration = registrationConfig() && registrationPath(slug)
+      const onward = registration ? `&daftar=${slug}` : application ? '&lanjut=pengajuan' : ''
+      const again = (message: string) => go(`${account}?pesan=${message}${onward}`)
       if (!validNis(nis) || password !== nis) return again('invalid')
       const ip = studentIp(config, request.headers)
       if (!ip) return again('unavailable')
       const result = await requestStudentAuth(config, { action: 'login', nis, password, ip })
       if (result.status !== 'ok') return again(result.status)
 
-      const signedIn = application ? response(303, APPLICATION_RESULT) : go(account)
+      const signedIn = registration ? response(303, `${registration}#${REGISTRATION_RESULT}`)
+        : application ? response(303, APPLICATION_RESULT) : go(account)
       signedIn.cookies.set({ ...sessionCookie, value: result.session, maxAge: SESSION_MAX_AGE })
       return signedIn
     }
