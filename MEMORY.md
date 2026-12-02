@@ -2,7 +2,7 @@
 
 ## Status saat ini
 
-- Tahap: katalog dan kalender kelas lokal. Pengguna menyetujui tampilan katalog. Detail lomba contoh bisa mengecek tanggal wajib hadir terhadap jadwal sekolah dari lampiran.
+- Katalog dan kalender Gasal sudah terbit. Tahap aktif: akun siswa dengan aktivasi didampingi petugas; alur sudah diuji lokal dan belum terbit.
 - Jalankan `npm run dev` di `webpersama-anak`, lalu buka `http://127.0.0.1:3100`. Data contoh ada di `lib/competitions.ts`. Mode uji lokal juga membaca lomba terbit dari panel Webpersama (`3101`) dengan PostgreSQL uji loopback (`55431`); lihat [cara menjalankan](agent_docs/tech_stack.md#integrasi-katalog-uji-lokal).
 - Pengguna meminta jadwal asli untuk semua tingkat. Di lingkungan lokal, `/kalender` menampilkan peta blok gasal dan agenda tahunan dari lampiran. Pengguna mengonfirmasi sekolah belum menerbitkan peta blok per kelas genap.
 - [KATALIS publik](https://katalis-persama.vercel.app/) memakai Production dan bisa dibuka tanpa login. Pengguna mengizinkan blok per kelas dan agenda gasal dipakai untuk kalender dan cek bentrok publik. [Paket gasal](agent_docs/tech_stack.md#kalender-gasal-publik) disimpan di pengaturan server Production; lampiran dan ekstraksi lokal tetap di luar Git. Belum ada peta blok genap.
@@ -14,7 +14,7 @@
 - 30 November 2026 — OpenCode dipakai untuk menulis kode dan menjelaskan cara kerja serta cara uji. Tidak ada AI di produk. Target Rp0 biaya tambahan; waktu fleksibel.
 - 30 November 2026 — Contoh katalog: tenggat 5 Desember 2026, penyisihan 10 Desember 2026, final 14 Januari 2027. Tanggal wajib hadir yang kosong tampil **Belum diumumkan**. Status ini berbeda dari hasil cek bentrok **Belum bisa dipastikan** yang direncanakan untuk MVP.
 - 1 Desember 2026 — Tambah **Tantangan Poster Sains** untuk menguji hasil cek tiga kelompok pada tanggal lomba yang sama. Alasan **Belum bisa dipastikan** menjelaskan kekurangan data jadwal. Catatan tentang izin tampil hanya pada hasil **Tidak bentrok menurut jadwal**.
-- 1 Desember 2026 — Setelah kode KATALIS selesai dan teruji, push ke `trexzrex/katalis-persama` dan verifikasi Vercel Preview. Dokumen sekolah dan hasil ekstraksinya tetap lokal sampai izin publikasi dikonfirmasi.
+- Rilis KATALIS mengikuti arahan terbaru: uji lokal, push ke `trexzrex/katalis-persama`, rilis langsung ke Production, lalu cek domain publik. Dokumen sekolah dan hasil ekstraksi privat tetap lokal.
 - 30 November 2026 — Pengguna memilih **Portal editorial terang** untuk menggantikan Poster KATALIS dan kartu lama. Beranda memakai judul serif rata kiri dan tombol hijau Webpersama; katalog memakai baris bergaris tipis berlabel **Contoh**; detail memisahkan tenggat dari daftar tanggal wajib hadir. Referensi: [Hero Minimalism](https://21st.dev/@lyanchouss/components/hero-minimalism) dan [Changelog List](https://21st.dev/@shadcnstore/components/changelog-4). CSS lokal, tanpa dependensi baru.
 
 ## Audit situs publik — 1 Desember 2026
@@ -24,14 +24,33 @@
 - Rancangan mempertahankan Portal Editorial Terang dan GET native. Hasil valid menampilkan kelompok dan alasan per tanggal; tautan tidak valid membuka pesan yang dapat difokuskan sebelum pemilih. Tautan kalender menyebut semester tujuan dan hasil cek menyebut edisi sumber untuk tanggal yang memakainya.
 - Kalender bulanan memakai navigasi dan tautan tanggal tanpa bergantung pada JavaScript. Penanda beda sumber diturunkan dari irisan tanggal; tampilan tanpa kelompok hanya menandai irisan yang berlaku bagi semua kelompok. Paket publik tetap Gasal saja.
 
+## Persiapan pilot V2 — 2 Desember 2026
+
+- Pemeriksaan Production sebelum pilot: axe-core pada enam tampilan dan tiga ukuran, emulasi sentuh pada 320/390 CSS px, serta keyboard tanpa JavaScript pada 320 CSS px lulus untuk skenario yang diperiksa. [Panduan pilot V2](agent_docs/pilot-katalis-v2.md) siap untuk uji lima siswa, HP fisik, dan pembaca layar. Target tahap ini mengukur katalog dan cek jadwal contoh; pendaftaran dan aspirasi perlu uji terpisah setelah tersedia.
+- Pengguna melaporkan lima siswa menyelesaikan tugas Poster, lalu menjawab “oke semua bisa” setelah perbedaan antara 0/5 dan 5/5 mandiri dijelaskan. Catatan sementara dikoreksi menjadi **5/5 mandiri** menurut pembacaan konfirmasi itu (target 4/5). Rincian hasil siswa untuk Kalender/Kimia, perangkat fisik, dan pembaca layar belum dicatat. Lihat [hasil pilot](agent_docs/testing.md#hasil-pilot-v2).
+
+## Integrasi katalog setelah pilot
+
+- Uji ulang katalog lokal dari Webpersama dengan data fiktif lulus: entri terbit muncul di katalog KATALIS, detail memiliki tautan simulasi, dan cek bentrok berfungsi. Entri simulasi tidak muncul di katalog publik dan URL detailnya mengembalikan 404 di Production.
+- Server dev KATALIS yang sudah berjalan pada port 3100 mengalami `Panic in async function` di halaman detail. Uji browser berhasil pada salinan lokal dengan `next dev --webpack`, tanpa mengubah kode aplikasi atau server yang sudah berjalan.
+- Pengguna mengizinkan rilis langsung ke Production tanpa Preview. Webpersama dirilis dari commit `57f78a5` pada repo `trexzrex/persama-web`; KATALIS dari `3872d9e`. Kedua commit sudah di `main`. Perubahan lain di checkout Webpersama lokal tetap terpisah.
+- Migrasi tambahan lulus pada pemulihan skema lokal tanpa baris pengguna, lalu diterapkan ke Production. Cadangan skema dan data aplikasi disimpan lokal di luar repo. Deployment rilis integrasi awal: Webpersama `dpl_67hK3eFbLB76GLCS3RyddvgERt77`, KATALIS `dpl_4CdZkJHEdF9uYsnVNuUd4wJx4BV5`. Deployment sebelum integrasi masing-masing `dpl_9RH53ShhEnM4PQM3in5gjpXKRtq5` dan `dpl_8svFSVsoSpeMpHRnUotgWq6cnfA5`.
+- Pada rilis awal, katalog publik belum berisi lomba nyata dan API hanya menampilkan jalur mandiri yang sudah terbit. API Webpersama meminta kredensial katalog khusus. Akun Inti yang ditetapkan dapat mengelola koleksi **Lomba KATALIS**. Tanpa login, katalog, contoh Poster, dan kalender Gasal diuji di 320/390/1280 px dengan JavaScript dimatikan. Kuota efektif pemakaian rutin belum diukur.
+- Perbaikan jalur sekolah: katalog dan detail menampilkan lomba terbit dari kedua jalur. Entri sekolah berlabel **Pendaftaran: Lewat sekolah** dan detail menyatakan pengajuan belum tersedia. Tautan pendaftaran sekolah tidak ikut keluar dari API. Uji lokal mode Production memverifikasi draf, terbit, dan batal terbit; uji browser lokal tanpa JavaScript memverifikasi label, cek jadwal, dan tidak adanya tombol daftar untuk jalur ini.
+- Rilis jalur sekolah aktif di Production tanpa Preview: Webpersama `9e801f1` (`dpl_7CSyyueaUe2XvFuksJEpsVPYCEm8`), KATALIS `5592b1f` (`dpl_47iQfDarkTV3ihFThKtNXKN7KfQ5`). Kedua commit ada di `main`. Domain publik lulus cek tanpa login dan JavaScript pada 320/390/1280 CSS px; API menolak akses tanpa token. Saat cek publik, OKTAN ITB 2027 tetap mandiri dan belum ada kartu jalur sekolah. Uji jalur sekolah memakai data fiktif lokal. Untuk membatalkan rilis ini, pakai deployment integrasi awal di atas tanpa mengubah skema atau data.
+- Pemeriksaan lanjutan: alur Kalender dan Kimia lulus di Edge publik tanpa login dan JavaScript pada 320/390/1280 CSS px. Ukuran PostgreSQL produksi saat diukur ~15,5 MB, tabel dan indeks katalog ~164 KB. Vercel terkonfirmasi Hobby; CLI tidak menampilkan pemakaian, dan akses API Supabase ditolak. Pemakaian rutin Vercel dan egress Supabase masih perlu angka dashboard. Detail di [catatan pengujian](agent_docs/testing.md#pemeriksaan-lanjutan-production--2-desember-2026).
+- Pengguna menyetujui aktivasi didampingi petugas dengan NIS asli. Fitur akun lokal memakai NIS sebagai nama pengguna. Pada perangkat siswa, petugas memeriksa identitas dan menyetujui referensi lewat Webpersama; siswa tidak mengetik referensi itu. NIS diterima sebagai sandi awal hanya saat aktivasi. Siswa wajib membuat sandi baru sebelum login dan bisa menggantinya lagi setelah masuk. Fitur belum aktif di Production. Penerimaan pengajuan sekolah masih menunggu data minimum, tenggat internal, dan petugas peninjau/pemberi izin.
+- Pemeriksaan PDF lokal menemukan **953 NIS unik** di 25 tabel absensi, tanpa NIS ganda atau kosong. Bagian lampiran tanpa NIS berisi 166 baris nama; 67 tidak cocok persis dengan nama di tabel absensi. Sekolah perlu mengonfirmasi cakupan; jangan menebak atau mengisi NIS dari kecocokan nama. Tidak ada impor massal. Satu NIS asli dipakai untuk uji penyimpanan di PostgreSQL loopback dan baris ujinya dihapus setelah selesai. NIS dan file PDF tidak masuk repo.
+- Uji dua aplikasi lokal bersama Edge tanpa JavaScript mencakup dari persetujuan hingga keluar, termasuk ganti sandi. Webpersama punya aturan untuk menjaga akun petugas dari admin lain dan menutup jalur lupa/reset mandiri saat petugas ditetapkan. Konfirmasi pengelola pemulihan, cek koneksi database terverifikasi, dan uji aturan petugas pada panel sebelum mengaktifkan fitur. Lihat [hasil uji akun](agent_docs/testing.md#akun-siswa--uji-lokal) dan [prasyarat pilot](agent_docs/tech_stack.md#akun-siswa-sebelum-pilot).
+
 ## Keputusan terbuka dan dampaknya
 
 | Yang belum diputuskan | Tindakan saat dibutuhkan |
 |---|---|
 | Peta blok genap, petugas penerbit dan cakupan ujian | Minta peta blok genap saat terbit. Konfirmasi versi dan aturan ujian ke sekolah; tanggal yang belum tercakup atau tidak jelas tetap belum pasti. |
-| Login siswa, data minimum, tenggat internal, peninjau dan pemberi izin, pengecualian | Konfirmasi ke sekolah sebelum menerima pengajuan nyata. Jangan menggunakan ID kelas sebagai bukti identitas. |
+| Cakupan daftar NIS, akun petugas aktivasi, pemulihan akun siswa, data minimum pengajuan, tenggat internal, peninjau dan pemberi izin | Konfirmasi cakupan 953 NIS atau gunakan daftar resmi yang lengkap sebelum impor. Tetapkan petugas dan prosedur pemulihan identitas sebelum membuka login. Putuskan aturan pengajuan sebelum menerima pengajuan nyata. |
 | Penerima aspirasi, pengganti, rujukan, penyimpanan, dan penghapusan | Konfirmasi kebijakan sekolah sebelum menerima aspirasi nyata. Gunakan pesan dan akun contoh untuk pengujian. |
-| Pemilik repo, migrasi, rilis dan tagihan; host, alamat, kuota, akses antarsitus dan lingkungan uji | Tinjau dengan pengelola Webpersama. Belum menghalangi perencanaan lokal; jangan sambungkan pilot ke produksi atau berasumsi paket gratis memenuhi kebutuhan. |
+| Kuota efektif dan pemilik penagihan jangka panjang | Rilis katalog memakai layanan yang sudah ada. Ukur penggunaan rutin sebelum perluasan; pengajuan dan aspirasi tetap butuh uji terpisah. |
 | Perangkat dan peserta pilot | Tentukan sebelum menguji ketiga alur MVP. Versi, port, dan perintah lokal ada di [tech stack](agent_docs/tech_stack.md). |
 
 ## Milestone

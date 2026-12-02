@@ -9,7 +9,7 @@
 | Website siswa | Next.js App Router dan TypeScript dalam `webpersama-anak`; manifest memakai Node.js `>=22.23.5` selaras dengan Webpersama. CSS Modules dan token CSS mengacu pada Webpersama tanpa menautkan rilis visual kedua aplikasi. |
 | Layanan data dan panel | Browser menuju server KATALIS; server memanggil layanan terbatas Next.js di Webpersama. Payload CMS 3 pada Webpersama mengelola koleksi KATALIS dan akun petugas melalui panel yang sama. |
 | Penyimpanan | Satu PostgreSQL produksi Webpersama melalui adapter Payload. README induk mencatat Supabase dan R2; KATALIS tidak membutuhkan database sendiri atau penyimpanan berkas baru. Uji dengan PostgreSQL terisolasi dan data fiktif. |
-| Akses | Kalender gasal publik dapat dibuka tanpa akun. Hak petugas dipisah di server. Login siswa untuk pengajuan dan perlindungan antarsitus masih terbuka. ID kelas bukan bukti identitas. |
+| Akses | Kalender Gasal publik dapat dibuka tanpa akun. Akun siswa memakai NIS asli dan aktivasi bersama petugas di Webpersama. Alur akun masih lokal; pengajuan belum dibuka. ID kelas bukan bukti identitas. |
 | Rilis | Kode dipush ke [trexzrex/katalis-persama](https://github.com/trexzrex/katalis-persama). [Situs publik](https://katalis-persama.vercel.app/) memakai Vercel Production. Rilis yang terhubung ke Webpersama, alamat sekolah, dan migrasi masih terpisah. |
 | Alat pengembangan | OpenCode membaca `AGENTS.md` dari folder proyek. Buka `webpersama-anak` sebagai workspace. Tidak perlu adapter tambahan. Model atau akun khusus tidak ditetapkan untuk proyek ini; AI tidak dipanggil oleh produk. |
 
@@ -27,11 +27,9 @@ Jalankan perintah di root repo yang sesuai. `webpersama` dan `webpersama-anak` a
 | Payload | `npm run generate:types`, `npm run generate:importmap` bila perlu; README mencatat `npx payload migrate:create` dan `npx payload migrate` | Tidak menjalankan migrasi. |
 | Browser | Jalankan lokal jika tersedia; periksa `/admin` dan alur publik yang terdampak | Jalankan skenario katalog pada [testing](testing.md). |
 
-### Deploy Preview
+### Deploy Production
 
-1. Setelah perubahan teruji, periksa bahwa commit tidak memuat data lokal. Push `main`, lalu jalankan `git push origin HEAD:preview` agar kedua branch menunjuk commit yang sama.
-2. Buka [Deployments di Vercel](https://vercel.com/trex7/katalis-persama/deployments). Jika push belum membuat deployment, pilih **Create Deployment**, lalu pilih branch `preview` dan cocokkan commit-nya. Deploy otomatis dari `main` dimatikan.
-3. Pastikan deployment berstatus **Ready**, targetnya **Preview**, dan commit-nya sama dengan yang dipush. Buka [URL branch Preview](https://katalis-persama-git-preview-trex7.vercel.app/) dengan akun Vercel yang punya akses.
+Setelah uji lokal lulus dan data yang dipakai sudah disetujui, periksa bahwa commit tidak memuat data privat. Deploy otomatis dari `main` KATALIS dimatikan. Push `main`, buat arsip dari commit teruji, jalankan `vercel deploy --prod --skip-domain`, lalu promosikan deployment yang **Ready**. Cek domain publik tanpa login. Arahan rilis saat ini tidak memakai Preview.
 
 Di PowerShell, gunakan `npm.cmd` jika `npm` diblokir kebijakan eksekusi skrip. Katalog lokal membaca `lib/competitions.ts`; tidak membutuhkan `.env`, Webpersama, atau PostgreSQL. Ikuti `AGENTS.md` Webpersama saat menyentuh repo induk, termasuk membaca panduan Next.js yang terpasang sebelum menulis kode Next.js di sana.
 
@@ -82,6 +80,13 @@ Mode uji hanya bekerja di development. Jika `KATALIS_LOCAL_CATALOG=1` tetapi mod
 - Jika rilis harus dibatalkan, kembalikan deployment KATALIS sebelumnya, lalu Webpersama. Pertahankan tabel baru dan cadangan; jangan hapus data katalog saat mengembalikan kode.
 
 `eslint-config-next` versi ini menarik plugin yang belum mendeklarasikan dukungan ESLint 10. KATALIS memakai ESLint 9 agar kompatibel; npm menandai versi itu sudah di luar masa dukungan.
+
+### Akun siswa sebelum pilot
+
+- `KATALIS_STUDENT_LIVE=1` mengaktifkan fitur pada kedua deployment Production. Server berbagi `KATALIS_STUDENT_TOKEN` khusus akun. Hanya Webpersama memegang `KATALIS_STUDENT_KEY` untuk HMAC, `KATALIS_STUDENT_OFFICER_IDS` untuk akun Payload yang berwenang, `KATALIS_STUDENT_OFFICER_KEY` terpisah, dan `KATALIS_STUDENT_DB_CA` untuk verifikasi koneksi PostgreSQL. Uji CA pada koneksi yang akan dipakai: pool itu juga melayani CMS dan katalog.
+- Pengelola data sekolah mengesahkan cakupan daftar. Validasi sumber secara lokal dengan `scripts/katalis-student-roster.py` di Webpersama. Pertahankan nol di depan; jangan mengisi NIS dari kecocokan nama. Terapkan hanya migrasi tambahan `scripts/katalis-student.sql` dengan koneksi TLS terverifikasi dan cadangan teruji. Periksa hak akses skema privat sebelum impor HMAC. File sumber dan hasil ekspor tetap di luar Git, log, dan unggahan deploy.
+- Tetapkan pengelola pemulihan akun sebelum pilot. Untuk siswa yang lupa sandi, petugas memeriksa identitas dan pengelola basis data tepercaya mencabut semua sesi dan persetujuan serta mengosongkan hash sandi secara atomik; siswa lalu mengulang aktivasi. Akun yang harus dinonaktifkan tetap nonaktif, dan sesi serta persetujuannya dicabut. Alur pemulihan ini belum punya panel dan belum diuji.
+- Untuk pergantian petugas, cabut persetujuan yang masih terbuka dari petugas lama, hapus ID-nya dari daftar dan ganti kunci petugas. Untuk menghentikan login, nonaktifkan fitur di kedua deployment; pertahankan skema dan data sampai keputusan pemulihan diambil.
 
 ## Keputusan implementasi yang perlu dijaga
 

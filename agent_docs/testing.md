@@ -66,4 +66,32 @@ Impor dan transkripsi lampiran sekolah tersedia di lingkungan lokal. Nama pengaj
 - Perubahan API atau data: tes integrasi atas hasil, revisi, penolakan akses, kegagalan dan kirim ulang; pakai peran contoh berbeda dan cek data yang benar-benar dikembalikan.
 - Perubahan UI: uji dalam browser pada alur siswa atau petugas yang terkena. Laporkan pemeriksaan yang dijalankan; jangan mengklaim WCAG 2.1 AA tercapai tanpa pengujian yang sesuai.
 - Perubahan runtime: jalankan pemeriksaan tipe, lint, build, dan tes terkait dari root yang benar jika tersedia. Jangan lemahkan cek untuk membuat hasil lulus.
-- Pilot: catat apakah minimal **4 dari 5 siswa** menyelesaikan alur lomba tanpa bantuan, lalu verifikasi semua aspirasi uji sampai ke petugas dan tidak terbaca pengurus lomba. Target ini belum diuji.
+- Pilot MVP: catat apakah minimal **4 dari 5 siswa** menyelesaikan alur lomba tanpa bantuan. Verifikasi semua aspirasi uji sampai ke petugas dan tidak terbaca pengurus lomba. Uji alur pendaftaran nyata dan aspirasi menunggu fitur tersedia.
+
+## Pemeriksaan publik V2 sebelum pilot
+
+- Axe-core di Edge memeriksa enam tampilan pada lebar 320, 390, dan 1280 CSS px: beranda, katalog, hasil cek Poster, kalender bulanan, rincian beda sumber, dan Genap. Tidak ada pelanggaran otomatis atau gulir horizontal yang terdeteksi pada 18 kombinasi itu.
+- Emulasi sentuh pada 320 dan 390 CSS px berhasil mengganti bulan dan membuka rincian tanggal. Bidang ketuk tanggal berukuran sekitar 38 × 44 dan 47,5 × 44 CSS px.
+- Keyboard pada 320 CSS px tanpa JavaScript berhasil membuka katalog, memilih kelompok, mengecek bentrok, dan membuka bulan serta tanggal di kalender. Fokus hasil cek, rincian, dan pesan kelompok tidak valid sesuai target; label aksesibel penanda beda sumber juga terverifikasi.
+- Gunakan [panduan pilot V2](pilot-katalis-v2.md) untuk uji siswa, HP fisik, dan pembaca layar.
+
+## Hasil pilot V2
+
+- Pengguna melaporkan **5 dari 5 siswa** menyelesaikan tugas Poster. Setelah perbedaan antara 0/5 dan 5/5 mandiri dijelaskan, tanggapan **“oke semua bisa”** dibaca sebagai **5 dari 5 mandiri**. Catatan sementara sebelumnya dikoreksi. Berdasarkan laporan itu, target **4 dari 5 tanpa bantuan** untuk tugas Poster tercapai.
+- Jumlah siswa yang menyelesaikan Kalender dan Kimia, jenis HP yang dipakai, dan hasil TalkBack/VoiceOver belum dirinci.
+- Panduan uji ulang memakai pertanyaan tanpa petunjuk tombol, penilaian tiap poin Poster, dan catatan langkah pertama yang membutuhkan bantuan. Skor Kalender dan Kimia dicatat terpisah.
+
+## Pemeriksaan lanjutan Production — 2 Desember 2026
+
+- Edge tanpa login dan JavaScript pada 320, 390, dan 1280 CSS px: dari hasil cek Poster X F2, buka kalender Gasal, ganti bulan, lalu buka 16 Desember. Rincian menampilkan dua sumber: remedial pada peta blok dan libur pada kalender pendidikan. Pemilihan tanggal lulus lewat keyboard dan emulasi sentuh.
+- Kimia untuk X F2 menampilkan **Belum bisa dipastikan**. Penyisihan belum punya jadwal sesi remedial; final belum punya jadwal blok Genap per kelas. Tautan Kalender Genap mempertahankan X F2 dan menampilkan pesan bahwa jadwal blok belum terbit. Tidak ada gulir horizontal pada tampilan yang diuji. Hasil browser ini tidak dihitung sebagai hasil peserta pilot.
+- Uji ulang Poster di Edge tanpa login dan JavaScript, dengan emulasi sentuh pada 320 × 568 dan 390 × 844 CSS px: detail memisahkan kedua tanggal; pengiriman X F2 memfokuskan hasil **Bentrok — blok lab**. Dari awal halaman, tautan detail Poster di katalog perlu digulir pada kedua ukuran; pemilih kelompok juga perlu digulir pada 320 × 568. Pemilih memuat 50 kelompok dalam daftar per tingkat. Ini titik untuk diamati saat uji ulang, bukan bukti letak peserta mengalami kesulitan.
+- X F1 dan X F2 sama-sama menghasilkan **Bentrok**. Saat pilihan berubah, hasil dan tautan kalender masih memakai kelompok terakhir yang dikirim. Setelah dikirim, fokus, hasil, dan tautan memakai kelompok baru dan tanggal wajib hadir. Pada pilot, nilai kelompok dan tanggal yang tepat, bukan kata **Bentrok** saja.
+- Ukuran saat diukur: PostgreSQL Webpersama **15.464.115 byte** (~15,5 MB), termasuk **163.840 byte** (~164 KB) untuk tabel dan indeks katalog KATALIS. Ukuran ini satu pengukuran, bukan penggunaan bulanan. Vercel terkonfirmasi Hobby; `vercel usage` mengembalikan `Costs not found` (404) dan kueri `vercel metrics` meminta Observability Plus. Supabase Management API mengembalikan 403 untuk akses yang tersedia. Untuk mengukur pemakaian rutin, ambil periode dan angka aktual dari [Vercel Usage](https://vercel.com/trex7/~/usage) dan [Supabase Usage](https://supabase.com/dashboard/org/_/usage) setelah pilot. Di Vercel, catat pemakaian tim, lalu pisahkan KATALIS dan Webpersama jika tersedia. Di Supabase, catat ukuran database dan egress (data keluar). Jangan pakai ukuran database saat ini sebagai angka egress.
+
+## Akun siswa — uji lokal
+
+- Skema akun diterapkan pada `katalis_student_test` di `127.0.0.1:55431`. Uji penyimpanan dengan satu NIS asli memverifikasi persetujuan, pembatasan ke browser yang disetujui, dua klaim serentak (hanya satu sukses), login dengan sandi baru, pencabutan seluruh sesi setelah ganti sandi, dan keluar. Baris siswa uji telah dihapus. Rute Webpersama terpisah menolak permintaan tanpa token, aktivasi tanpa NIS, sesi asing, dan persetujuan anonim pada loopback.
+- Edge tanpa JavaScript pada 390 CSS px, terhubung ke kedua aplikasi loopback: sandi awal ditolak pada login biasa; persetujuan petugas menerima referensi dengan spasi persis seperti yang ditampilkan; siswa membuat sandi baru, masuk, mengganti sandi, masuk lagi dengan sandi pengganti, lalu keluar. Pada 320, 390, dan 1280 CSS px, uji status menunggu mempertahankan referensi, memindahkan fokus ke hasil setelah pengiriman, dan tidak menimbulkan gulir horizontal.
+- Rangkaian lokal: 37 tes KATALIS dan 11 tes Webpersama lulus; masing-masing satu tes integrasi katalog dilewati karena konfigurasi target tidak dipasang. Lint dan TypeScript KATALIS serta TypeScript dan lint file yang diubah di Webpersama lulus. Tes aturan akun petugas mencakup perubahan satu akun, penyaringan perubahan massal, penghapusan, serta penolakan lupa/reset sandi mandiri saat petugas terdaftar. Alur perubahan/pergantian petugas dan pemulihan siswa belum diuji di panel atau Production.
+- Pemeriksa PDF hanya melaporkan angka agregat. Dari 38 halaman, 25 tabel memuat 953 NIS unik. Lampiran tanpa NIS memuat 166 baris nama; 67 tidak punya kecocokan nama persis di tabel absensi. Ekspor diblokir sampai cakupan daftar resmi jelas. Tidak ada pengaturan atau data Production yang diubah untuk fitur ini.

@@ -1,0 +1,132 @@
+.account {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 1.25rem;
+  inline-size: min(100% - var(--gutter) * 2, 28rem);
+  margin-inline: auto;
+}
+
+.heading {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.heading h1 {
+  font-size: 2.375rem;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.stepTitle {
+  display: block;
+  border-radius: 0.125rem;
+}
+
+.stepTitle, .notice {
+  scroll-margin-block-start: 1rem;
+}
+
+.heading p, .helper, .followup p {
+  color: var(--color-muted);
+}
+
+.form, .followup {
+  display: grid;
+  gap: 1rem;
+  inline-size: 100%;
+}
+
+.form button {
+  justify-content: center;
+  min-block-size: 3rem;
+  font-family: inherit;
+  font-size: max(1rem, 1em);
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.form:has(.field) .submit {
+  margin-block-start: 0.25rem;
+}
+
+.form .secondary {
+  color: var(--color-prestige);
+  background: transparent;
+}
+
+.form .secondary:hover, .form .secondary:active {
+  background: var(--color-tint);
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.field label, .reference dt {
+  font-weight: 700;
+}
+
+.field label span {
+  font-weight: 400;
+}
+
+.field input {
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-muted);
+  border-radius: 0.375rem;
+  background: var(--color-white);
+  color: var(--color-ink);
+  caret-color: var(--color-prestige);
+  font: inherit;
+  font-size: max(1rem, 1em);
+}
+
+.hint {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.followup {
+  gap: 0.625rem;
+  margin-block-start: 0.5rem;
+  padding-block-start: 1.125rem;
+  border-block-start: 1px solid var(--color-line);
+}
+
+.followup h2 {
+  font-size: 1.125rem;
+}
+
+.followup .form {
+  margin-block-start: 0.25rem;
+}
+
+.followup > a {
+  justify-self: start;
+}
+
+.reference, .notice {
+  inline-size: 100%;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  color: var(--color-ink);
+  background: var(--color-tint);
+}
+
+.reference code {
+  color: var(--color-prestige);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+}
+
+.notice[data-tone='error'] {
+  background: var(--color-white);
+  border-color: var(--color-muted);
+}
