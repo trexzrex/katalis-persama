@@ -3,6 +3,7 @@ import { isCalendarDate } from './calendar-date.ts'
 
 export const APPLICATION_SLUG = 'uji-pengajuan-sekolah'
 export const APPLICATION_PATH = '/akun/pengajuan'
+export const APPLICATION_ORIGIN = 'http://127.0.0.1:3116'
 export const APPLICATION_RESULT = `${APPLICATION_PATH}#hasil-pengajuan`
 export const APPLICATION_LOGIN = '/akun?lanjut=pengajuan'
 export const APPLICATION_GROUPS = { 'uji-a': 'Kelompok Uji A', 'uji-b': 'Kelompok Uji B', 'uji-c': 'Kelompok Uji C' } as const
@@ -31,6 +32,31 @@ export function applicationConfig(env: Record<string, string | undefined> = proc
   const auth = studentAuthConfig(env)
   if (!auth || auth.secure) return null
   return { auth, endpoint: 'http://127.0.0.1:3117/api/katalis/v1/pengajuan' }
+}
+
+function isPrivateIpv4(hostname: string) {
+  const octets = hostname.split('.').map(Number)
+  if (octets.length !== 4 || octets.some(value => !Number.isInteger(value) || value < 0 || value > 255)) return false
+  return octets[0] === 10 || (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31) ||
+    (octets[0] === 192 && octets[1] === 168)
+}
+
+// LAN access is opt-in and limited to the fixture form port on a private IPv4.
+export function applicationOriginAllowed(origin: string | null, host: string | null, env = process.env) {
+  if (!origin || !host) return false
+  try {
+    const url = new URL(origin)
+    if (url.protocol !== 'http:' || url.port !== '3116') return false
+    const loopback = (name: string) => name === '127.0.0.1' || name === 'localhost'
+    // NextURL normalizes 127.0.0.1 to localhost, so accept either loopback spelling.
+    const sameHost = url.host === host ||
+      (loopback(url.hostname) && loopback(host.split(':')[0]) && host.endsWith(':3116'))
+    if (!sameHost) return false
+    if (loopback(url.hostname)) return true
+    return env.KATALIS_LOCAL_LAN === '1' && isPrivateIpv4(url.hostname)
+  } catch {
+    return false
+  }
 }
 
 export function isApplicationGroup(value: unknown): value is Group {

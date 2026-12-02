@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { field, readForm } from '../../../../lib/native-form'
-import { APPLICATION_RESULT, applicationConfig } from '../../../../lib/school-application'
+import { APPLICATION_RESULT, applicationConfig, applicationOriginAllowed } from '../../../../lib/school-application'
 import {
   ACCOUNT_RESULT_ID, SESSION_MAX_AGE, MAX_NIS,
   isSession, requestStudentAuth, studentAuthConfig, studentCookie, studentIp,
@@ -26,7 +26,11 @@ function validNis(nis: string) {
 export async function POST(request: NextRequest, { params }: { params: Promise<{ action: string }> }) {
   const config = studentAuthConfig()
   if (!config) return response(404)
-  if (request.headers.get('origin') !== config.origin) return response(403)
+  const applicationActive = applicationConfig() !== null
+  const originAllowed = applicationActive
+    ? applicationOriginAllowed(request.headers.get('origin'), request.headers.get('host'))
+    : request.headers.get('origin') === config.origin
+  if (!originAllowed) return response(403)
 
   const { action } = await params
   const sessionCookie = studentCookie(config)
@@ -36,7 +40,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const form = await readForm(request)
       const nis = field(form, 'nis')
       const password = field(form, 'password')
-      const application = field(form, 'lanjut') === 'pengajuan' && applicationConfig() !== null
+      const application = applicationActive && field(form, 'lanjut') === 'pengajuan'
       const again = (message: string) => go(`${account}?pesan=${message}${application ? '&lanjut=pengajuan' : ''}`)
       if (!validNis(nis) || password !== nis) return again('invalid')
       const ip = studentIp(config, request.headers)

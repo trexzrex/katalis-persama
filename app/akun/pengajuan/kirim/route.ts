@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { field, readForm } from '../../../../lib/native-form'
-import { APPLICATION_PATH, APPLICATION_RESULT, applicationConfig, isApplicationGroup, requestApplication } from '../../../../lib/school-application'
+import { APPLICATION_PATH, APPLICATION_RESULT, applicationConfig, applicationOriginAllowed, isApplicationGroup, requestApplication } from '../../../../lib/school-application'
 import { isSession, studentCookie } from '../../../../lib/student-auth'
 
 function reply(status: number, location?: string) {
@@ -16,7 +16,7 @@ function retry(message: string, group?: string) {
 export async function POST(request: NextRequest) {
   const config = applicationConfig()
   if (!config) return reply(404)
-  if (request.headers.get('origin') !== config.auth.origin) return reply(403)
+  if (!applicationOriginAllowed(request.headers.get('origin'), request.headers.get('host'))) return reply(403)
 
   const session = request.cookies.get(studentCookie(config.auth).name)?.value
   if (!isSession(session)) return retry('invalid')

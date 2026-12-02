@@ -39,7 +39,7 @@ function setup(t, overrides = {}) {
 function request(path, fields, { origin = local, cookie = session } = {}) {
   return new NextRequest(`${local}${path}`, {
     method: 'POST', body: new URLSearchParams(fields),
-    headers: { Origin: origin, ...(cookie && { Cookie: `katalis-session=${cookie}` }) },
+    headers: { Host: new URL(origin).host, Origin: origin, ...(cookie && { Cookie: `katalis-session=${cookie}` }) },
   })
 }
 
@@ -55,6 +55,31 @@ test('application requires both local flags, a student token, and non-Vercel dev
     { KATALIS_LOCAL_CATALOG: '1' }, { KATALIS_STUDENT_LIVE: '1' },
   ]) assert.equal(applicationConfig({ ...fixture, ...flags }), null)
   assert.ok(applicationConfig(fixture))
+})
+
+test('LAN access is opt-in and limited to the private IPv4 form origin', async () => {
+  const { applicationOriginAllowed } = await import('../lib/school-application.ts')
+  const lan = 'http://192.168.100.8:3116'
+  assert.equal(applicationOriginAllowed(lan, '192.168.100.8:3116', {}), false)
+  assert.equal(applicationOriginAllowed(lan, '192.168.100.8:3116', { KATALIS_LOCAL_LAN: '1' }), true)
+  assert.equal(applicationOriginAllowed(lan, '192.168.100.9:3116', { KATALIS_LOCAL_LAN: '1' }), false)
+  assert.equal(applicationOriginAllowed('http://203.0.113.5:3116', '203.0.113.5:3116', { KATALIS_LOCAL_LAN: '1' }), false)
+  assert.equal(applicationOriginAllowed('http://192.168.100.8:3117', '192.168.100.8:3117', { KATALIS_LOCAL_LAN: '1' }), false)
+  assert.equal(applicationOriginAllowed('http://127.0.0.1:3116', '127.0.0.1:3116', {}), true)
+  assert.equal(applicationOriginAllowed(null, '192.168.100.8:3116', { KATALIS_LOCAL_LAN: '1' }), false)
+})
+
+test('a LAN request reaches the fixture only when LAN access is enabled', async t => {
+  const lan = 'http://192.168.100.8:3116'
+  const lanRequest = () => new NextRequest(`${lan}${formPath}/kirim`, {
+    method: 'POST', body: new URLSearchParams({ kelas: 'uji-a' }),
+    headers: { Host: '192.168.100.8:3116', Origin: lan, Cookie: `katalis-session=${session}` },
+  })
+  setup(t)
+  assert.equal((await POST(lanRequest())).status, 403)
+  setup(t, { KATALIS_LOCAL_LAN: '1' })
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'closed' }))
+  assert.equal((await POST(lanRequest())).headers.get('Location'), `${formPath}?pesan=closed${resultAnchor}`)
 })
 
 test('wrong origin, missing session, and invalid or duplicate class never leave KATALIS', async t => {
