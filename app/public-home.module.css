@@ -43,9 +43,28 @@
 }
 
 .hero {
+  position: relative;
+  isolation: isolate;
   display: grid;
   gap: 1.75rem;
   padding-block-start: 1.875rem;
+}
+
+.heroPattern {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: min(100%, 18rem);
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--color-prestige);
+  opacity: 0.16;
+  mask-image: radial-gradient(ellipse at 45% 46%, black 20%, transparent 74%);
 }
 
 .heroCopy,
@@ -297,6 +316,12 @@
     align-items: start;
     column-gap: 2.75rem;
     padding-block-start: 2.8125rem;
+  }
+
+  .heroPattern {
+    inline-size: 64%;
+    block-size: 100%;
+    opacity: 0.22;
   }
 
   .heroCopy {

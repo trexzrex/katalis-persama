@@ -1,3 +1,5 @@
+import { DotPattern } from '@/components/ui/dot-pattern'
+import { PublicHeroMotion } from './public-hero-motion'
 import site from './site.module.css'
 import styles from './public-home.module.css'
 
@@ -39,12 +41,17 @@ export function PublicHome() {
 
       <main className={styles.container} id="konten" tabIndex={-1}>
         <div className={styles.hero}>
+          <DotPattern className={styles.heroPattern} width={24} height={24} cr={1} glow={false} focusable="false" />
           <div className={styles.heroCopy}>
             <p className={styles.kicker}>Portal siswa · SMK SMAK Makassar</p>
-            <h1 className={styles.title}>Mau ikut lomba?<br /> Mulai dari KATALIS.</h1>
-            <p className={styles.lead}>
-              Lihat info lomba dan tenggatnya, cek jadwal kelas, lalu ikuti jalur pendaftaran yang tersedia.
-            </p>
+            <PublicHeroMotion>
+              <h1 className={styles.title}>Mau ikut lomba?<br /> Mulai dari KATALIS.</h1>
+            </PublicHeroMotion>
+            <PublicHeroMotion delay={0.08}>
+              <p className={styles.lead}>
+                Lihat info lomba dan tenggatnya, cek jadwal kelas, lalu ikuti jalur pendaftaran yang tersedia.
+              </p>
+            </PublicHeroMotion>
             <div className={styles.actions}>
               <a className={`${site.button} ${styles.primary}`} href="/akun">Masuk</a>
               <a className={`${site.button} ${styles.secondary}`} href="#cara-kerja">
