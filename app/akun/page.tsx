@@ -100,14 +100,19 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </div>
           <section className={`${applications.accountSection} ${applications.accountAccess}`} aria-labelledby="akses-akun">
              <h2 id="akses-akun" tabIndex={-1}>Kelola akun</h2>
-             <details className={applications.support}>
-              <summary>
-                <span className={applications.supportIcon}><PortalIcon name="lock" /></span>
-                <span>Bantuan ganti kata sandi</span>
-                <PortalIcon name="chevronDown" className={applications.supportChevron} />
-              </summary>
-              <p>Hubungi petugas sekolah untuk bantuan. Kata sandi belum bisa diganti dari KATALIS.</p>
-             </details>
+             <a className={applications.manageLink} href="/akun/kelola/telepon" aria-labelledby="kelola-telepon" aria-describedby="status-telepon">
+               <span className={applications.manageIcon}><PortalIcon name="phone" /></span>
+               <span className={applications.manageLabel}>
+                 <span id="kelola-telepon">Tambah nomor telepon</span>
+                 <span id="status-telepon" className={applications.muted}>Penyimpanan belum aktif</span>
+               </span>
+               <PortalIcon name="chevronRight" className={applications.manageChevron} />
+             </a>
+             <a className={applications.manageLink} href="/akun/kelola/sandi">
+               <span className={applications.manageIcon}><PortalIcon name="lock" /></span>
+               <span>Ganti kata sandi</span>
+               <PortalIcon name="chevronRight" className={applications.manageChevron} />
+             </a>
             <AccountForm action="keluar" label="Keluar dari akun" labelledBy="akses-akun" secondary />
           </section>
         </div>

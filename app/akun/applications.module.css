@@ -94,7 +94,7 @@
 .result[data-status='unknown'], .result[data-status='conflict'] { --badge-ink: #744009; --badge-surface: var(--color-warning-surface); --badge-line: #efc499; }
 .badge[data-tone='approved'], .result[data-status='clear'] { --badge-ink: var(--color-success); --badge-surface: var(--color-success-surface); --badge-line: #cae5d6; }
 
-.actionLink, .support summary, .calendarDisclosure > summary, .changeGroup > summary {
+.actionLink, .calendarDisclosure > summary, .changeGroup > summary {
   min-block-size: 44px;
   min-inline-size: 44px;
   display: flex;
@@ -113,7 +113,7 @@
   color: var(--color-plum);
 }
 
-:is(.actionLink, .support > summary, .calendarDisclosure > summary, .changeGroup > summary):is(:active, :focus-visible) {
+:is(.actionLink, .manageLink, .calendarDisclosure > summary, .changeGroup > summary):is(:active, :focus-visible) {
   transition-duration: var(--motion-instant);
 }
 
@@ -121,7 +121,7 @@
   .actionLink:hover:not(:active), .calendarDisclosure > summary:hover:not(:active) {
     color: var(--color-plum);
   }
-  :is(.support, .changeGroup) > summary:hover:not(:active) { background-color: var(--color-tint); }
+  .manageLink:hover:not(:active), .changeGroup > summary:hover:not(:active) { background-color: var(--color-tint); }
 }
 
 .retry {
@@ -133,33 +133,37 @@
   text-align: start;
 }
 
-.support summary::-webkit-details-marker, .calendarDisclosure > summary::-webkit-details-marker,
+.calendarDisclosure > summary::-webkit-details-marker,
 .changeGroup > summary::-webkit-details-marker { display: none; }
-.support {
+.manageLink {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: 2.875rem;
+  padding: .4375rem .625rem;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-control);
+  color: var(--color-prestige);
   background: var(--color-white);
-}
-
-.support > summary {
-  inline-size: 100%;
-  min-block-size: var(--target-size);
-  padding: .4375rem .625rem;
-  list-style: none;
-  border-radius: inherit;
+  font-weight: 700;
   text-decoration: none;
+  transition: background-color var(--motion-feedback) var(--motion-ease-out);
 }
 
-:is(.support, .changeGroup) > summary {
+.manageLink:has(.manageLabel) { min-block-size: 3.75rem; }
+.manageLabel { display: grid; gap: .125rem; }
+.manageLabel .muted { font-weight: 500; }
+
+.changeGroup > summary {
   transition: color var(--motion-feedback) var(--motion-ease-out),
     background-color var(--motion-feedback) var(--motion-ease-out);
 }
 
-:is(.support, .changeGroup) > summary:active {
+.manageLink:active, .changeGroup > summary:active {
   background-color: #cbe8e3;
 }
 
-.supportIcon {
+.manageIcon {
   flex: none;
   display: grid;
   place-items: center;
@@ -169,20 +173,9 @@
   background: var(--color-tint);
 }
 
-.supportIcon svg, .supportChevron { flex: none; inline-size: 1rem; block-size: 1rem; }
-.supportChevron { margin-inline-start: auto; color: var(--color-muted); }
-.support[open] > summary .supportChevron { transform: rotate(180deg); }
-
-.support p {
-  margin: .125rem .875rem .75rem;
-  max-inline-size: 50ch;
-  color: var(--color-muted);
-  font-size: .875rem;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .supportChevron { transition: transform var(--motion-control) var(--motion-ease-out); }
-}
+.manageLink:has(.manageLabel) .manageIcon { inline-size: 2rem; block-size: 2rem; }
+.manageIcon svg, .manageChevron { flex: none; inline-size: 1rem; block-size: 1rem; }
+.manageChevron { margin-inline-start: auto; color: var(--color-muted); }
 
 .applicationPage {
   inline-size: min(100% - (2 * var(--gutter)), var(--content-max));

@@ -117,12 +117,14 @@ async function startPortal(t, schedule = packedSchedule) {
   return { get, post, portal }
 }
 
-test('FigCraft build preserves verified access and renders old account and receipt replies', portalTest, async t => {
+test('FigCraft build preserves verified access and shows account settings without saving', portalTest, async t => {
   const { get, post, portal } = await startPortal(t)
   const detail = '/lomba/lomba-uji-kontrak'
   const independentDetail = '/lomba/mandiri-uji-kontrak'
   const receipt = '/akun/daftar/lomba-uji-kontrak'
-  const protectedPaths = ['/lomba', detail, independentDetail, '/kalender', receipt]
+  const phone = '/akun/kelola/telepon'
+  const password = '/akun/kelola/sandi'
+  const protectedPaths = ['/lomba', detail, independentDetail, '/kalender', receipt, phone, password]
   const publicHome = await get('/')
   assert.equal(publicHome.status, 200)
   assert.match(publicHome.headers.get('cache-control'), /no-store/)
@@ -135,7 +137,7 @@ test('FigCraft build preserves verified access and renders old account and recei
     assert.equal(response.status, 307, path)
     assert.equal(new URL(response.headers.get('location'), portal).pathname, '/akun')
     assert.match(response.headers.get('cache-control'), /no-store/)
-    assert.doesNotMatch(await response.text(), /Lomba Uji Kontrak|Lomba Mandiri Uji|Kalender Kelas|Pengajuan tercatat/)
+    assert.doesNotMatch(await response.text(), /Lomba Uji Kontrak|Lomba Mandiri Uji|Kalender Kelas|Pengajuan tercatat|Tambah nomor telepon|Ganti kata sandi/)
   }
   const loginScreen = await get(`/akun?tujuan=${encodeURIComponent(detail)}`)
   assert.equal(loginScreen.status, 200)
@@ -195,15 +197,29 @@ test('FigCraft build preserves verified access and renders old account and recei
 
   const account = await get('/akun', headers)
   const accountHtml = await account.text()
-  assert.match(accountHtml, /Bantuan ganti kata sandi/)
+  assert.match(accountHtml, /href="\/akun\/kelola\/telepon"[^>]*>[^]*?Tambah nomor telepon/)
+  assert.match(accountHtml, /href="\/akun\/kelola\/sandi"[^>]*>[^]*?Ganti kata sandi/)
   assert.match(accountHtml, /Lomba Uji Kontrak/)
   assert.match(accountHtml, /Menunggu keputusan sekolah/)
-  assert.doesNotMatch(accountHtml, /Siswa Uji|Nama belum|Tanggal pengajuan belum|2099-01-03|akun\/kelola\//)
-  for (const section of ['telepon', 'sandi']) {
-    const path = `/akun/kelola/${section}`
-    assert.equal((await get(path, { Cookie: cookie })).status, 404, path)
+  assert.doesNotMatch(accountHtml, /Siswa Uji|Nama belum|Tanggal pengajuan belum|2099-01-03|Bantuan ganti kata sandi/)
+  for (const [path, fieldType, count, save] of [[phone, 'tel', 1, 'Simpan nomor'], [password, 'password', 3, 'Simpan kata sandi']]) {
+    const response = await get(`${path}?selesai=1`, headers)
+    assert.equal(response.status, 200, path)
+    const html = await response.text()
+    assert.match(html, /Penyimpanan belum tersedia\./)
+    assert.match(html, /href="\/akun#akses-akun"/)
+    assert.match(html, /aria-current="location"[^>]*href="\/akun"|href="\/akun"[^>]*aria-current="location"/)
+    const fields = html.match(new RegExp(`<input\\b[^>]*type="${fieldType}"[^>]*>`, 'g')) ?? []
+    assert.equal(fields.length, count, path)
+    for (const field of fields) {
+      assert.match(field, /\bdisabled=""/)
+      assert.doesNotMatch(field, /\bname=|\bvalue=/)
+    }
+    assert.match(html, new RegExp(`<button[^>]*disabled=""[^>]*>${save}</button>`))
+    assert.doesNotMatch(html, /<form\b|Perubahan tersimpan\.|Kata sandi berhasil diganti/)
     assert.equal((await post(`${path}/simpan`, {}, cookie)).status, 404, path)
   }
+  assert.equal((await get('/akun/kelola/lain', headers)).status, 404)
 
   for (const path of protectedPaths) {
     const response = await get(path, { Cookie: cookie })
@@ -230,6 +246,11 @@ test('FigCraft build preserves verified access and renders old account and recei
   const logout = await post('/akun/tindakan/keluar', {}, cookie)
   assert.equal(logout.status, 303)
   assert.equal((await get('/kalender', { Cookie: cookie })).status, 307)
+  for (const path of [phone, password]) {
+    const expired = await get(path, headers)
+    assert.equal(expired.status, 307)
+    assert.equal(expired.headers.get('location'), '/akun?pesan=sessionEnded#hasil-akun')
+  }
 })
 
 test('School detail with verified open intake does not offer Daftar when the form has no class groups', portalTest, async t => {

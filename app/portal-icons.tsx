@@ -5,8 +5,9 @@ const paths = {
   account: 'M2.5 21v-2a5 5 0 0 1 5-5h9a5 5 0 0 1 5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   arrow: 'M4 12h15m-5-5 5 5-5 5',
   back: 'M20 12H5m5 5-5-5 5-5',
+  phone: 'M7 2.5h10v19H7zM11 18.5h2',
   lock: 'M6 10h12v10H6zM8 10V7a4 4 0 0 1 8 0v3m-4 4v2',
-  chevronDown: 'm6 9 6 6 6-6',
+  chevronRight: 'm9 6 6 6-6 6',
 } as const
 
 export function PortalIcon({ name, className }: { name: keyof typeof paths; className?: string }) {

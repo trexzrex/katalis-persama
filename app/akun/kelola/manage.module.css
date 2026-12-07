@@ -1,0 +1,73 @@
+.manage {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  inline-size: min(100% - var(--gutter) * 2, 32rem);
+  margin-inline: auto;
+  padding-block: 1rem 2rem;
+}
+
+.manage[data-account-manage='telepon'] { inline-size: min(100% - var(--gutter) * 2, 44rem); }
+.header { display: grid; justify-items: start; gap: .375rem; }
+.header h1 {
+  font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.5rem);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.manage[data-account-manage='telepon'] .header h1 { font-size: clamp(1.75rem, 1.55rem + .65vw, 2rem); }
+.back { font-size: .9375rem; }
+.back svg { flex: none; inline-size: 1rem; block-size: 1rem; }
+.manage[data-account-manage='telepon'] .back { text-decoration: none; }
+
+.card {
+  padding: .9375rem;
+  border: 1px solid var(--color-line);
+  border-radius: .875rem;
+  background: var(--color-white);
+  min-inline-size: 0;
+}
+.cardHeading { display: grid; gap: .375rem; }
+.cardHeading h2 { font-size: 1.25rem; line-height: 1.2; }
+.cardHeading p { color: var(--color-muted); font-size: .875rem; }
+.phoneCard { margin-block-start: .5rem; gap: .5rem; }
+.phoneField { margin-block-start: 1.5625rem; }
+.card label { font-size: .875rem; }
+.card input:disabled { background: var(--color-surface); opacity: 1; }
+.card input::placeholder { color: var(--color-muted); }
+.card .phoneField input { border-radius: .625rem; }
+.card .passwordField input { min-block-size: 2.75rem; padding-block: .5rem; }
+.passwordField input::placeholder { font-size: .875rem; }
+.caption { display: grid; gap: .25rem; color: var(--color-muted); font-size: .8125rem; }
+
+.passwordCard { gap: 1rem; padding: 1rem; }
+.passwordCard label { font-size: .9375rem; }
+.card button:disabled { cursor: not-allowed; }
+.card .tealButton:disabled {
+  --button-color: var(--color-prestige);
+  --button-surface: var(--color-tint);
+  border-color: var(--color-line);
+}
+.card .rubyButton:disabled {
+  --button-color: var(--color-ruby-active);
+  --button-surface: var(--color-error-surface);
+  border-color: color-mix(in srgb, var(--color-ruby) 25%, var(--color-white));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .manage[data-account-manage='telepon'] .back:hover { text-decoration: underline; }
+}
+
+@media (max-width: 359px) {
+  .phoneField { margin-block-start: .625rem; }
+}
+
+@media (min-width: 390px) and (max-width: 899px) {
+  .cardHeading h2 { font-size: 1.375rem; }
+}
+
+@media (min-width: 900px) {
+  .manage { padding-block-start: 1.375rem; }
+  .header { gap: .75rem; }
+  .manage[data-account-manage='telepon'] { padding-block-start: 1.5rem; }
+  .phoneCard { margin-block-start: .3125rem; }
+}
