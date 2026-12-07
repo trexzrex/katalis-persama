@@ -8,12 +8,16 @@ const marks = { lab: 'Bentrok — blok lab', uncertain: 'Belum bisa dipastikan',
 const legendLabels = { lab: 'Bentrok dengan blok lab', uncertain: 'Jadwal belum pasti', note: 'Ada catatan jadwal' }
 const shortDate = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 export type CalendarMark = keyof typeof marks
-type CalendarNote = { label: string; mark: CalendarMark; actionable?: boolean; agendaLabels: string[]; labBlockStart?: string }
-type AgendaRow = Omit<CalendarNote, 'agendaLabels'> & {
-  start: string
-  end: string
-  agenda: { date: string; label: string }[]
+type CalendarNote = {
+  label: string
+  mark: CalendarMark
+  actionable: boolean
+  caption: string
+  periodStart: string
+  reason?: string
+  sourcesDisagree: boolean
 }
+type ScheduleRow = CalendarNote & { start: string; end: string }
 
 type Props = {
   view: ReturnType<typeof monthView>
@@ -33,28 +37,26 @@ export function MonthCalendar({ view, term, today, example, href, markFor, noteF
   const canJumpToday = term.start <= today && today <= term.end && today !== selected
   const legend: CalendarMark[] = example ? ['note'] : ['lab', 'uncertain', 'note']
   const markers = new Map<string, CalendarMark>()
-  const notes: AgendaRow[] = []
-  let previousLab: AgendaRow | undefined
+  const notes: ScheduleRow[] = []
+  let previousRow: ScheduleRow | undefined
   for (const date of weeks.flat()) {
     if (!date || date < term.start || date > term.end) continue
     const mark = markFor(date)
     if (mark) markers.set(date, mark)
     const note = mark && noteFor(date, mark)
     if (!note) {
-      previousLab = undefined
+      previousRow = undefined
       continue
     }
-    const { agendaLabels, ...entry } = note
-    const agenda = agendaLabels.map(label => ({ date, label }))
-    // Group only consecutive confirmed lab dates from the same source block.
-    if (previousLab && entry.labBlockStart === previousLab.labBlockStart) {
-      previousLab.end = date
-      previousLab.agenda.push(...agenda)
+    // Keep distinct reasons separate, even when they fall in the same block.
+    if (previousRow && note.periodStart === previousRow.periodStart && note.mark === previousRow.mark &&
+      note.reason === previousRow.reason && note.sourcesDisagree === previousRow.sourcesDisagree) {
+      previousRow.end = date
       continue
     }
-    const row = { ...entry, start: date, end: date, agenda }
+    const row = { ...note, start: date, end: date }
     notes.push(row)
-    previousLab = entry.labBlockStart ? row : undefined
+    previousRow = row
   }
 
   function dateLabel(date: string, mark?: CalendarMark) {
@@ -71,7 +73,7 @@ export function MonthCalendar({ view, term, today, example, href, markFor, noteF
         </nav>
         {(notes.length > 0 || canJumpToday) && (
           <div className={styles.monthLinks}>
-            {notes.length > 0 && <a href="#daftar-tanggal"><Chevron />Ke daftar blok dan agenda</a>}
+            {notes.length > 0 && <a href="#daftar-tanggal"><Chevron />Ke jadwal kelas bulan ini</a>}
             {canJumpToday && <a href={href({ tanggal: today }, 'rincian-tanggal')}>Ke hari ini</a>}
           </div>
         )}
@@ -116,38 +118,43 @@ export function MonthCalendar({ view, term, today, example, href, markFor, noteF
         {notes.length > 0 && (
           <details className={styles.dateList} open>
             <summary id="daftar-tanggal">
-              <span><strong>Daftar blok dan agenda</strong><small>{formatCalendarMonth(month)}</small></span>
+              <span><strong>{example ? 'Contoh jadwal kelas bulan ini' : 'Jadwal kelas bulan ini'}</strong><small>{formatCalendarMonth(month)}</small></span>
               <Chevron />
             </summary>
+            <p className={styles.dateListCaption}>Rentang kegiatan kelompok, termasuk blok lab dan teori.</p>
             <ul role="list">
-              {notes.map(({ start, end, mark, label, actionable, agenda }) => {
+              {notes.map(({ start, end, mark, label, actionable, caption, sourcesDisagree }) => {
                 const isRange = start !== end
+                const dateInRange = selected && start <= selected && selected <= end ? selected : undefined
                 const dateTile = (
                   <span className={styles.dateTile} data-mark={mark}>
-                    {isRange ? shortDate.formatRange(new Date(start), new Date(end)) : <ShortDate date={start} />}
+                    {isRange ? shortDate.formatRange(new Date(start), new Date(end)) : <time dateTime={start}>{shortDate.format(new Date(start))}</time>}
                     <Marker mark={mark} />
+                  </span>
+                )
+                const rowLabel = (
+                  <span className={styles.dateListLabel}>
+                    {label}
+                    {caption && <small>{caption}</small>}
+                    {mark === 'lab' && <small className={styles.conflictLabel}>Bentrok</small>}
+                    {sourcesDisagree && <small className={styles.sourceConflict}>Kedua sumber berbeda</small>}
+                    {actionable && <small className={styles.noteLink}>Lihat catatan</small>}
                   </span>
                 )
                 return (
                   <li key={start}>
                     {actionable ? (
-                      <a className={styles.dateRow} href={href({ tanggal: start }, 'rincian-tanggal')}
-                        aria-label={`Lihat catatan: ${formatCalendarDate(start)} · ${label}`}
-                        aria-current={start === selected ? 'true' : undefined}>
+                      <a className={styles.dateRow} href={href({ tanggal: dateInRange ?? start }, 'rincian-tanggal')}
+                        aria-current={dateInRange ? 'true' : undefined}>
                         {dateTile}
-                        <span className={styles.dateListLabel}>{label}<small className={styles.noteLink}>Lihat catatan</small></span>
+                        {rowLabel}
                       </a>
                     ) : (
                       <div className={styles.dateRow}>
                         {dateTile}
-                        <span className={styles.dateListLabel}>{label}{mark === 'lab' && <small className={styles.conflictLabel}>Bentrok</small>}</span>
+                        {rowLabel}
                       </div>
                     )}
-                    {agenda.map(({ date, label }) => (
-                      <p key={`${date}-${label}`} className={styles.dateAgenda}>
-                        {isRange && <><ShortDate date={date} />{' · '}</>}<span>{label}</span>
-                      </p>
-                    ))}
                   </li>
                 )
               })}
@@ -169,10 +176,6 @@ function Marker({ mark }: { mark: CalendarMark }) {
       ) : mark === 'uncertain' ? '?' : null}
     </span>
   )
-}
-
-function ShortDate({ date }: { date: string }) {
-  return <time dateTime={date}>{shortDate.format(new Date(date))}</time>
 }
 
 function Chevron() {

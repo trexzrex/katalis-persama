@@ -321,6 +321,12 @@
 .dateList small { display: block; margin-block-start: 0.125rem; color: var(--color-muted); font-size: 0.75rem; font-weight: 400; }
 .dateList[open] > summary .chevron { transform: rotate(180deg); }
 
+.dateListCaption {
+  padding: 0 0.75rem 0.625rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .dateList > summary .chevron { transition: transform var(--motion-control) var(--calendar-ease); }
 }
@@ -366,9 +372,12 @@ a.dateRow {
 .dateListLabel {
   font-size: 0.875rem;
 }
-.dateAgenda { padding: 0.125rem 0.5rem 0.25rem; color: var(--color-muted); font-size: 0.8125rem; }
 .dateList .conflictLabel { color: var(--color-plum); }
+.dateList .sourceConflict { color: var(--calendar-uncertain); font-weight: 650; }
 .dateList .noteLink { color: var(--color-prestige); text-decoration: underline; text-underline-offset: .15em; }
+
+/* Keep the hidden landmark heading inside the calendar scrollport. */
+.agendaSection { position: relative; }
 
 .visuallyHidden {
   position: absolute;
@@ -431,14 +440,42 @@ a.dateRow {
 
 :is(.schoolAgenda, .agendaMonth)[open] > summary .agendaChevron { transform: rotate(-90deg); }
 
-.agendaMonth {
-  margin-inline: var(--agenda-inset);
-  border-block-start: 1px solid var(--color-line);
+.agendaMonths {
+  display: grid;
+  gap: 0.625rem;
+  padding: var(--agenda-inset);
 }
 
-.agendaMonth:first-of-type { border-block-start: 0; }
-.agendaMonth > summary { padding-inline: 0.375rem; font-weight: 650; }
-.schoolAgenda .agendaRows { border-block-end: 0; padding-inline: 0.375rem; }
+.agendaMonth {
+  min-inline-size: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+
+.agendaMonth[open] { border-color: var(--color-control); }
+
+.agendaMonth > summary {
+  font-weight: 700;
+  border-radius: calc(var(--radius-control) - 1px);
+}
+
+.agendaMonth[open] > summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--color-tint);
+}
+
+.agendaMonthMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.schoolAgenda .agendaRows {
+  padding-inline: var(--agenda-inset);
+  border-block-end: 0;
+}
 
 @media (hover: hover) and (pointer: fine) {
   .schoolAgenda summary:hover { background: var(--color-tint); }

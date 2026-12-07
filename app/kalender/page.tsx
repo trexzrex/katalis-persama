@@ -56,7 +56,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
   const query = await searchParams
   if (!blockSource) {
     return (
-      <main id="konten" tabIndex={-1} className={`${site.container} ${calendar.page}`}>
+      <main id="konten" tabIndex={-1} className={`${site.container} ${calendar.page}`} data-calendar-screen>
         <header className={`${site.intro} ${calendar.intro}`}>
           <h1>Kalender Kelas</h1>
           <p className={site.lead}>{scheduleUnavailableReason}</p>
@@ -96,7 +96,10 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
   const dayBlock = day ? periods.find(period => includesDay(period, day)) : undefined
   const dayEvents = day ? events.filter(event => includesDay(event, day)) : []
   const dayDisagreements = day ? disagreements.filter(range => includesDay(range, day)) : []
-  const dayCheck = !example && schedule && day ? checkAttendance(schedule, [{ date: day }]).dates[0] : undefined
+  const monthDates = term && view ? view.weeks.flat().filter(date => date !== null && includesDay(term, date)) : []
+  const dayChecks = !example && schedule ? checkAttendance(schedule, monthDates.map(date => ({ date }))).dates : []
+  const checksByDate = new Map(dayChecks.map(check => [check.date, check]))
+  const dayCheck = day ? checksByDate.get(day) : undefined
   const todayInTerm = term && includesDay(term, today)
   const todayCoverage = !todayInTerm ? `di luar periode ${semesterName}.`
     : example ? 'jadwal Genap di sini hanya contoh.'
@@ -104,32 +107,24 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
         : 'di luar cakupan peta blok kelompok ini.'
 
   function markFor(date: string): CalendarMark | undefined {
-    if (!example && schedule) {
-      const { status } = date === day && dayCheck ? dayCheck : checkAttendance(schedule, [{ date }]).dates[0]
-      return status === 'conflict' ? 'lab' : status === 'unknown' ? 'uncertain' : 'note'
-    }
+    const check = checksByDate.get(date)
+    if (check) return check.status === 'conflict' ? 'lab' : check.status === 'unknown' ? 'uncertain' : 'note'
     if (disagreements.some(range => includesDay(range, date))) return 'uncertain'
     if (periods.some(period => includesDay(period, date)) || events.some(event => includesDay(event, date))) return 'note'
   }
 
   function noteFor(date: string, mark: CalendarMark) {
-    const agenda = events.filter(event => includesDay(event, date))
-    const agendaLabels = [...new Set(agenda.map(event => event.label))]
     const period = periods.find(period => includesDay(period, date))
-    const hasDisagreement = disagreements.some(range => includesDay(range, date))
-    if (!period && agenda.length === 0 && !hasDisagreement) return
-    if (mark === 'lab') return { label: 'Blok lab', mark, agendaLabels, labBlockStart: period?.start }
-    if (mark === 'uncertain') {
-      const actionable = Boolean(period || hasDisagreement || agenda.some(event => event.exams))
-      return { label: 'Jadwal belum pasti', mark, actionable, agendaLabels }
-    }
-    const kind = period && blockKind(period)
-    const label = (kind && kindLabel[kind]) ?? agendaLabels[0] ?? period?.label ?? 'Catatan jadwal'
+    if (!period) return
+    const kind = kindLabel[blockKind(period)]
+    const label = mark === 'uncertain' ? 'Jadwal belum pasti' : kind ?? period.label
     return {
-      label,
-      mark: 'note' as const,
-      actionable: kind === 'teori',
-      agendaLabels: agendaLabels.filter(eventLabel => eventLabel !== label),
+      label, mark,
+      caption: [period.block, label !== period.label && period.label].filter(Boolean).join(' · '),
+      actionable: mark !== 'lab',
+      periodStart: period.start,
+      reason: mark === 'uncertain' ? checksByDate.get(date)?.reason : undefined,
+      sourcesDisagree: disagreements.some(range => includesDay(range, date)),
     }
   }
 
@@ -139,7 +134,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
   }
 
   return (
-    <main id="konten" tabIndex={-1} className={`${site.container} ${calendar.page}`}>
+    <main id="konten" tabIndex={-1} className={`${site.container} ${calendar.page}`} data-calendar-screen>
       <header className={`${site.intro} ${calendar.intro}`}>
         <h1>Kalender Kelas</h1>
         <p className={site.lead}>Jadwal <span className={calendar.fullIntro}>blok dan agenda sekolah</span><span className={calendar.shortIntro}>kelas</span> · {blockSource.year}.</p>
@@ -204,6 +199,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
           <div className={styles.notice}>
             <p><strong>{exampleNotice}</strong></p>
             <p>Pola blok lab dan teori Gasal digeser ke awal Genap. Tanggal kosong tidak berarti libur. Contoh ini tidak dipakai untuk cek bentrok lomba.</p>
+            {periods.length > 0 && <p className={styles.source}>Sumber contoh: {blockSource.file} · {blockSource.sheet} · edisi {blockSource.version}.</p>}
             <a className={site.textLink} href={calendarHref({ semester: 'gasal' }, 'jadwal')}>Kembali ke Gasal</a>
           </div>
         )}
@@ -252,35 +248,10 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
             ) : <p className={styles.note}>Pilih tanggal untuk melihat {example ? 'contoh blok' : 'blok dan agenda yang tercatat'}.</p>}
           </MonthCalendar>
         )}
-        {schedule && periods.length > 0 && (
-          <>
-            <a className={`${site.textLink} ${styles.jumpLink}`} href="#agenda-sekolah">Ke agenda sekolah</a>
-            <h3>{example ? 'Daftar contoh blok' : 'Daftar blok'}</h3>
-            {example && (
-              <p className={styles.note}>Sumber contoh: {blockSource.file} · {blockSource.sheet} · edisi {blockSource.version}.</p>
-            )}
-            <ol className={styles.rows} role="list">
-              {periods.map(period => {
-                const caption = [period.block, kindLabel[blockKind(period)], period === current ? 'Hari ini' : null].filter(Boolean).join(' · ')
-                return (
-                  <li className={styles.row} key={period.start}>
-                    <p className={styles.date}><DateRange start={period.start} end={period.end} /></p>
-                    <div>
-                      <p className={styles.rowTitle}>{period.label}</p>
-                      {caption && <p className={styles.note}>{caption}</p>}
-                      {disagreements.filter(range => range.start <= period.end && period.start <= range.end).map((range, index) => (
-                        <SourceWarning key={index} range={range} />
-                      ))}
-                    </div>
-                  </li>
-                )
-              })}
-            </ol>
-          </>
-        )}
+        <a className={`${site.textLink} ${styles.jumpLink}`} href="#agenda-sekolah">Ke agenda sekolah</a>
       </section>
 
-      <section className={styles.section} aria-labelledby={eventsByMonth.size ? 'judul-agenda-sekolah' : 'agenda-sekolah'}>
+      <section className={`${styles.section} ${calendar.agendaSection}`} aria-labelledby={eventsByMonth.size ? 'judul-agenda-sekolah' : 'agenda-sekolah'}>
         {eventsByMonth.size ? (
           <>
             <h2 id="judul-agenda-sekolah" className={calendar.visuallyHidden}>Agenda sekolah · {semesterName}</h2>
@@ -294,25 +265,30 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
                 </span>
                 <PortalIcon name="chevronRight" className={calendar.agendaChevron} />
               </summary>
-              {[...eventsByMonth].map(([month, monthEvents]) => (
-                <details className={calendar.agendaMonth} key={month}>
-                  <summary>
-                    {formatCalendarMonth(month)}
-                    <PortalIcon name="chevronRight" className={calendar.agendaChevron} />
-                  </summary>
-                  <ol className={`${styles.rows} ${calendar.agendaRows}`} role="list">
-                    {monthEvents.map(event => (
-                      <li className={styles.row} key={`${event.start}-${event.end}-${event.label}`}>
-                        <p className={styles.date}><DateRange start={event.start} end={event.end} /></p>
-                        <div>
-                          <p className={styles.rowTitle}>{event.label}</p>
-                          {disagreements.filter(range => range.event === event).map((range, index) => <SourceWarning key={index} range={range} />)}
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
-                </details>
-              ))}
+              <div className={calendar.agendaMonths}>
+                {[...eventsByMonth].map(([month, monthEvents]) => (
+                  <details className={calendar.agendaMonth} key={month}>
+                    <summary>
+                      <span>{formatCalendarMonth(month)}</span>
+                      <span className={calendar.agendaMonthMeta}>
+                        <span className={styles.note}>{monthEvents.length} agenda</span>
+                        <PortalIcon name="chevronRight" className={calendar.agendaChevron} />
+                      </span>
+                    </summary>
+                    <ol className={`${styles.rows} ${calendar.agendaRows}`} role="list">
+                      {monthEvents.map(event => (
+                        <li className={styles.row} key={`${event.start}-${event.end}-${event.label}`}>
+                          <p className={styles.date}><DateRange start={event.start} end={event.end} /></p>
+                          <div>
+                            <p className={styles.rowTitle}>{event.label}</p>
+                            {disagreements.filter(range => range.event === event).map((range, index) => <SourceWarning key={index} range={range} />)}
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                ))}
+              </div>
             </details>
           </>
         ) : (

@@ -310,3 +310,45 @@ test('Kalender groups filtered school agenda by start month without exposing the
   assert.match(empty.section, /Agenda Genap belum tersedia di KATALIS\./)
   assert.doesNotMatch(empty.section, /<details\b|Agenda lintas bulan uji/)
 })
+
+test('Kalender renders one class schedule for the displayed month and keeps the date and agenda links', portalTest, async t => {
+  const { get, post } = await startPortal(t)
+  const login = await post('/akun/tindakan/masuk', { nis: '012345', password: '012345' })
+  assert.equal(login.status, 303)
+  const headers = { Cookie: login.headers.get('set-cookie').split(';', 1)[0] }
+  const readCalendar = async query => {
+    const response = await get(`/kalender?${query}`, headers)
+    assert.equal(response.status, 200)
+    return (await response.text()).split('</main>')[0].replaceAll('<!-- -->', '')
+  }
+
+  const january = await readCalendar('kelas=X-A1&bulan=2099-01')
+  assert.match(january, /href="#daftar-tanggal"[^>]*>[^]*?Ke jadwal kelas bulan ini<\/a>/)
+  const monthlySchedule = /<summary id="daftar-tanggal"[^>]*>([^]*?)<\/details>/.exec(january)?.[1]
+  assert.ok(monthlySchedule, 'monthly class schedule')
+  assert.match(monthlySchedule, /Jadwal kelas bulan ini[^]*?Januari 2099<\/small>/)
+  assert.doesNotMatch(january, /<h3[^>]*>Daftar (?:contoh )?blok<\/h3>|Daftar blok dan agenda/)
+  assert.match(monthlySchedule, /href="\/kalender\?kelas=X-A1&amp;semester=gasal&amp;tanggal=2099-01-11#rincian-tanggal"[^]*?Kedua sumber berbeda/)
+  assert.equal((monthlySchedule.match(/Kedua sumber berbeda/g) ?? []).length, 1, 'adjacent dates with the same warning share one row')
+  assert.doesNotMatch(monthlySchedule, /Agenda lintas bulan uji|Libur semester uji/)
+  assert.match(january, /Sumber peta blok: Peta contoh/)
+  assert.match(january, /Ke agenda sekolah/)
+
+  const selected = await readCalendar('kelas=X-A1&tanggal=2099-01-12')
+  const selectedSchedule = /<summary id="daftar-tanggal"[^>]*>([^]*?)<\/details>/.exec(selected)?.[1]
+  assert.ok(selectedSchedule, 'monthly class schedule with a selected date')
+  assert.match(selectedSchedule, /tanggal=2099-01-12#rincian-tanggal" aria-current="true"/)
+
+  const december = await readCalendar('kelas=X-A1&bulan=2098-12')
+  assert.doesNotMatch(december, /id="daftar-tanggal"|Daftar (?:contoh )?blok|Lab contoh/)
+  assert.match(december, /Ke agenda sekolah/)
+
+  const allGroups = await readCalendar('bulan=2099-01')
+  assert.doesNotMatch(allGroups, /id="daftar-tanggal"|Jadwal kelas bulan ini/)
+  assert.match(allGroups, /Ke agenda sekolah/)
+
+  const example = await readCalendar('kelas=X-A1&semester=genap')
+  assert.match(example, /Contoh jadwal kelas bulan ini/)
+  assert.match(example, /Sumber contoh: Peta contoh/)
+  assert.doesNotMatch(example, /Daftar contoh blok/)
+})

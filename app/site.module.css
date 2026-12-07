@@ -512,6 +512,8 @@
   [data-account-manage='telepon'] + .siteFooter .footerInner { padding-block-end: 4.125rem; }
 }
 
+.viewport:has([data-calendar-screen]) { overscroll-behavior-y: none; }
+
 @media (min-width: 768px) {
   .site:has(> .dockRow):not(:has(:is([data-login-screen], [data-public-home]))) {
     block-size: 100vh;
@@ -522,6 +524,8 @@
     overflow: auto;
     scroll-padding-block: .5rem;
   }
+
+  .pageContent:has(> [data-calendar-screen]) { overscroll-behavior-y: none; }
 
   .headerInner {
     min-block-size: 4.6875rem;
@@ -584,6 +588,8 @@
     overflow: auto;
     scroll-padding-block: 0.5rem;
   }
+
+  .siteContent:has([data-calendar-screen]) { overscroll-behavior-y: none; }
 
   /* Keep header navigation available if the browser cannot render the dock layout. */
   .site:has(> .dockRow) .siteHeader .headerNav { display: none; }

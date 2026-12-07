@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const access = await portalAccess()
   const canBrowse = access === 'ok' || access === 'local'
   return (
-    <html lang="id">
+    <html lang="id" className={styles.viewport}>
       <body className={styles.site}>
         <a className={styles.skipLink} href="#konten">Lewati ke konten</a>
         <div className={styles.siteContent}>
