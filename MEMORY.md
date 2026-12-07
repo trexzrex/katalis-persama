@@ -4,6 +4,7 @@
 
 - Katalog dan kalender Gasal sudah terbit. Login siswa memakai NIS terdaftar yang aktif di kedua kolom; akun langsung terbuka dan tidak menyediakan fitur ganti sandi.
 - Revisi desain **Kelola akun** menampilkan **Tambah nomor telepon** dan **Ganti kata sandi** bagi sesi valid. Ini tampilan saja: kolom dan tombol simpan nonaktif, tanpa penyimpanan atau perubahan kontrak login NIS. Bantuan kata sandi tetap melalui petugas sekolah.
+- **Agenda sekolah** di Kalender memakai dropdown utama dan dropdown per bulan yang tertutup saat halaman dibuka. Agenda lintas bulan masuk ke bulan tanggal mulai dan tetap menampilkan rentang tanggal lengkap. Baris sumber di bagian Agenda dihapus; keterangan cakupan, filter, dan peringatan perbedaan jadwal tetap ada.
 - Jalankan `npm run dev` di `webpersama-anak`, lalu buka `http://127.0.0.1:3100`. Data contoh ada di `lib/competitions.ts`. Mode uji lokal juga membaca lomba terbit dari panel Webpersama (`3101`) dengan PostgreSQL uji loopback (`55431`); lihat [cara menjalankan](agent_docs/tech_stack.md#integrasi-katalog-uji-lokal).
 - Pengguna meminta jadwal asli untuk semua tingkat. Di lingkungan lokal, `/kalender` menampilkan peta blok gasal dan agenda tahunan dari lampiran. Pengguna mengonfirmasi sekolah belum menerbitkan peta blok per kelas genap.
 - [KATALIS Production](https://katalis-persama.vercel.app/) mewajibkan login. [Paket Gasal](agent_docs/tech_stack.md#kalender-gasal-publik) disimpan di pengaturan server Production; lampiran dan ekstraksi lokal tetap di luar Git. Belum ada peta blok Genap resmi.

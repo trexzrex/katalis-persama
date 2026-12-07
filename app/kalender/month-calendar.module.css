@@ -370,6 +370,80 @@ a.dateRow {
 .dateList .conflictLabel { color: var(--color-plum); }
 .dateList .noteLink { color: var(--color-prestige); text-decoration: underline; text-underline-offset: .15em; }
 
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.schoolAgenda {
+  --agenda-inset: clamp(0.75rem, 2vw, 1.125rem);
+  min-inline-size: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-white);
+}
+
+:is(.schoolAgenda, .agendaMonth) > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: var(--target-size);
+  padding: 0.625rem var(--agenda-inset);
+  color: var(--color-prestige);
+  list-style: none;
+  cursor: pointer;
+}
+
+:is(.schoolAgenda, .agendaMonth) > summary::-webkit-details-marker { display: none; }
+
+.schoolAgenda > summary {
+  padding-block: 0.875rem;
+  border-radius: calc(var(--radius-panel) - 1px);
+}
+
+.schoolAgenda[open] > summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--color-tint);
+}
+
+.agendaTitle {
+  display: block;
+  font: 700 clamp(1.125rem, 1rem + 0.6vw, 1.5rem)/1.25 var(--font-heading);
+}
+
+.agendaCaption {
+  display: block;
+  margin-block-start: 0.375rem;
+}
+
+.agendaChevron {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  transform: rotate(90deg);
+}
+
+:is(.schoolAgenda, .agendaMonth)[open] > summary .agendaChevron { transform: rotate(-90deg); }
+
+.agendaMonth {
+  margin-inline: var(--agenda-inset);
+  border-block-start: 1px solid var(--color-line);
+}
+
+.agendaMonth:first-of-type { border-block-start: 0; }
+.agendaMonth > summary { padding-inline: 0.375rem; font-weight: 650; }
+.schoolAgenda .agendaRows { border-block-end: 0; padding-inline: 0.375rem; }
+
+@media (hover: hover) and (pointer: fine) {
+  .schoolAgenda summary:hover { background: var(--color-tint); }
+}
+
 .layout :is(a, summary) {
   transition: background-color var(--calendar-feedback) var(--calendar-ease);
 }

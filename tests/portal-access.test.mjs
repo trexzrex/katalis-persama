@@ -70,7 +70,12 @@ const packedSchedule = gzipSync(JSON.stringify({
   blocks: { source: 'Peta contoh', sheet: 'Gasal', year: '2098/2099', grades: [{ grade: 'X', groups: [{
     id: 'X-A1', grade: 'X', group: 'A1', periods: [{ start: '2099-01-05', end: '2099-01-16', label: 'Lab contoh', block: null }],
   }] }] },
-  agenda: { source: 'Agenda contoh', blockVersion: 'Contoh', events: [], labLabels: ['Lab contoh'],
+  agenda: { source: 'Dokumen agenda uji', blockVersion: 'Contoh', events: [
+    { start: '2099-01-11', end: '2099-01-12', label: 'Libur semester uji' },
+    { start: '2098-12-30', end: '2099-01-02', label: 'Agenda lintas bulan uji' },
+    { start: '2098-12-05', end: '2098-12-05', label: 'Agenda umum uji' },
+    { start: '2099-01-08', end: '2099-01-08', label: 'Agenda tingkat XI uji', grades: ['XI'] },
+  ], labLabels: ['Lab contoh'],
     semesters: { gasal: { start: '2098-08-01', end: '2099-01-16' }, genap: { start: '2099-01-17', end: '2099-06-30' } },
     missingBlockSchedule: { start: '2099-01-17', end: '2099-06-30' } },
 })).toString('base64')
@@ -266,4 +271,42 @@ test('School detail with verified open intake does not offer Daftar when the for
   const html = await detail.text()
   assert.doesNotMatch(html, /href="\/akun\/daftar\/lomba-uji-kontrak(?:[?"#])/)
   assert.match(html, /Kelompok kelas belum tersedia/)
+})
+
+test('Kalender groups filtered school agenda by start month without exposing the source label', portalTest, async t => {
+  const { get, post } = await startPortal(t)
+  const login = await post('/akun/tindakan/masuk', { nis: '012345', password: '012345' })
+  assert.equal(login.status, 303)
+  const headers = { Cookie: login.headers.get('set-cookie').split(';', 1)[0] }
+  const readAgenda = async query => {
+    const response = await get(`/kalender?${query}`, headers)
+    assert.equal(response.status, 200)
+    const html = (await response.text()).replaceAll('<!-- -->', '')
+    const section = html.slice(0, html.indexOf('</main>')).split('<section').at(-1)
+    return { html, section }
+  }
+
+  const { html, section } = await readAgenda('kelas=X-A1')
+  assert.match(html, /href="#agenda-sekolah">Ke agenda sekolah/)
+  assert.match(section, /<details[^>]*><summary[^>]*id="agenda-sekolah"/)
+  assert.equal((section.match(/<details\b/g) ?? []).length, 3)
+  assert.doesNotMatch(section, /<details[^>]*\bopen\b|Sumber:|Dokumen agenda uji|Agenda tingkat XI uji/)
+  assert.match(section, /Menampilkan agenda umum dan agenda untuk X A1\./)
+  const monthList = section.slice(section.indexOf('</summary>') + '</summary>'.length)
+  const months = Array.from(monthList.matchAll(/<details[^>]*><summary[^>]*>([^]*?)<\/summary>([^]*?)<\/details>/g))
+  assert.equal(months.length, 2)
+  assert.match(months[0][1], /Desember 2098/)
+  assert.match(months[0][2], /Agenda umum uji[^]*datetime="2098-12-30"[^]*datetime="2099-01-02"[^]*Agenda lintas bulan uji/i)
+  assert.match(months[1][1], /Januari 2099/)
+  assert.match(months[1][2], /Libur semester uji[^]*Kedua sumber berbeda/)
+  assert.doesNotMatch(months[1][2], /Agenda lintas bulan uji/)
+
+  const allGroups = await readAgenda('semester=gasal')
+  assert.match(allGroups.section, /Menampilkan agenda umum dan agenda semua tingkat\./)
+  assert.match(allGroups.section, /Agenda tingkat XI uji/)
+
+  const empty = await readAgenda('semester=genap&kelas=X-A1')
+  assert.match(empty.html, /Genap \(contoh\)/)
+  assert.match(empty.section, /Agenda Genap belum tersedia di KATALIS\./)
+  assert.doesNotMatch(empty.section, /<details\b|Agenda lintas bulan uji/)
 })

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
-import { formatCalendarDate, formatCalendarRange, monthView } from '../../lib/calendar-date'
+import { formatCalendarDate, formatCalendarMonth, formatCalendarRange, monthView } from '../../lib/calendar-date'
 import {
-  academicSource, agendaFor, blockAt, blockKind, blockSource, calendarBlockPeriods, checkAttendance, classGroups,
+  agendaFor, blockAt, blockKind, blockSource, calendarBlockPeriods, checkAttendance, classGroups,
   getClassSchedule, scheduleDisagreements, scheduleUnavailableReason, schoolDay, semesterRange,
 } from '../../lib/school-schedule'
 import { requirePortalAccess } from '../../lib/student-portal'
 import styles from '../school-schedule.module.css'
+import { PortalIcon } from '../portal-icons'
 import site from '../site.module.css'
 import { MonthCalendar, type CalendarMark } from './month-calendar'
 import calendar from './month-calendar.module.css'
@@ -75,6 +76,13 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
   const today = schoolDay()
   const current = example ? undefined : blockAt(schedule, today)
   const events = agendaFor(semester, schedule)
+  const eventsByMonth = new Map<string, typeof events>()
+  for (const event of events.toSorted((a, b) => a.start.localeCompare(b.start))) {
+    const month = event.start.slice(0, 7)
+    const monthEvents = eventsByMonth.get(month)
+    if (monthEvents) monthEvents.push(event)
+    else eventsByMonth.set(month, [event])
+  }
   const disagreements = scheduleDisagreements(semester, schedule)
   const todayDisagreements = disagreements.filter(range => includesDay(range, today))
   const term = semesterRange(semester)
@@ -272,26 +280,47 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
         )}
       </section>
 
-      <section className={styles.section} aria-labelledby="agenda-sekolah">
-        <h2 id="agenda-sekolah" tabIndex={-1}>Agenda sekolah · {semesterName}</h2>
-        {events.length ? (
+      <section className={styles.section} aria-labelledby={eventsByMonth.size ? 'judul-agenda-sekolah' : 'agenda-sekolah'}>
+        {eventsByMonth.size ? (
           <>
-            <p className={styles.note}>
-              Sumber: {academicSource} (halaman 1). {groupName ? `Menampilkan agenda umum dan agenda untuk ${groupName}.` : 'Menampilkan agenda umum dan agenda semua tingkat.'}
-            </p>
-            <ol className={styles.rows} role="list">
-              {events.map(event => (
-                <li className={styles.row} key={`${event.start}-${event.label}`}>
-                  <p className={styles.date}><DateRange start={event.start} end={event.end} /></p>
-                  <div>
-                    <p className={styles.rowTitle}>{event.label}</p>
-                    {disagreements.filter(range => range.event === event).map((range, index) => <SourceWarning key={index} range={range} />)}
-                  </div>
-                </li>
+            <h2 id="judul-agenda-sekolah" className={calendar.visuallyHidden}>Agenda sekolah · {semesterName}</h2>
+            <details className={calendar.schoolAgenda}>
+              <summary id="agenda-sekolah">
+                <span>
+                  <span className={calendar.agendaTitle}>Agenda sekolah · {semesterName}</span>
+                  <span className={`${styles.note} ${calendar.agendaCaption}`}>
+                    {groupName ? `Menampilkan agenda umum dan agenda untuk ${groupName}.` : 'Menampilkan agenda umum dan agenda semua tingkat.'}
+                  </span>
+                </span>
+                <PortalIcon name="chevronRight" className={calendar.agendaChevron} />
+              </summary>
+              {[...eventsByMonth].map(([month, monthEvents]) => (
+                <details className={calendar.agendaMonth} key={month}>
+                  <summary>
+                    {formatCalendarMonth(month)}
+                    <PortalIcon name="chevronRight" className={calendar.agendaChevron} />
+                  </summary>
+                  <ol className={`${styles.rows} ${calendar.agendaRows}`} role="list">
+                    {monthEvents.map(event => (
+                      <li className={styles.row} key={`${event.start}-${event.end}-${event.label}`}>
+                        <p className={styles.date}><DateRange start={event.start} end={event.end} /></p>
+                        <div>
+                          <p className={styles.rowTitle}>{event.label}</p>
+                          {disagreements.filter(range => range.event === event).map((range, index) => <SourceWarning key={index} range={range} />)}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
               ))}
-            </ol>
+            </details>
           </>
-        ) : <p className={styles.note}>Agenda {semesterName} belum tersedia di KATALIS.</p>}
+        ) : (
+          <>
+            <h2 id="agenda-sekolah" tabIndex={-1}>Agenda sekolah · {semesterName}</h2>
+            <p className={styles.note}>Agenda {semesterName} belum tersedia di KATALIS.</p>
+          </>
+        )}
       </section>
     </main>
   )

@@ -56,7 +56,6 @@ export const classGroups = blocks && agenda ? blocks.grades : []
 export const blockSource = blocks && agenda
   ? { file: blocks.source, sheet: blocks.sheet, version: agenda.blockVersion, year: blocks.year }
   : null
-export const academicSource = agenda?.source
 const academicAgenda = blocks && agenda ? agenda.events : []
 export const scheduleUnavailableReason = 'Data jadwal blok per kelas dan agenda sekolah belum tersedia di situs ini.'
 
