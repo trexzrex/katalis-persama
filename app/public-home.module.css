@@ -95,7 +95,7 @@
 .lead {
   max-inline-size: 28.75rem;
   margin-block-start: 1rem;
-  color: var(--color-muted);
+  color: var(--color-ink);
 }
 
 .actions {

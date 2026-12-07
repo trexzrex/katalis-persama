@@ -44,7 +44,7 @@ export function PublicHome() {
           <DotPattern className={styles.heroPattern} width={24} height={24} cr={1} glow={false} focusable="false" />
           <div className={styles.heroCopy}>
             <p className={styles.kicker}>Portal siswa · SMK SMAK Makassar</p>
-            <PublicHeroMotion>
+            <PublicHeroMotion heading>
               <h1 className={styles.title}>Mau ikut lomba?<br /> Mulai dari KATALIS.</h1>
             </PublicHeroMotion>
             <PublicHeroMotion delay={0.08}>
