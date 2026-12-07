@@ -94,7 +94,7 @@ test('only published versions reach KATALIS; dates and registration links are va
     assert.ok(catalog.includes(title))
     assert.ok(catalog.includes('Tantangan Poster Sains'))
     const page = await (await request(detailPage)).text()
-    assert.match(page, /Belum diumumkan/)
+    assert.match(page, /Tanggal belum diumumkan/)
     assert.match(page, /Buka tautan simulasi/)
 
     const updateDraft = await request(`${record}?draft=true`, {
@@ -134,8 +134,9 @@ test('only published versions reach KATALIS; dates and registration links are va
     assert.equal(schoolCatalog.status, 200)
     const cards = (await schoolCatalog.text()).match(/<article\b[^>]*>[\s\S]*?<\/article>/g) ?? []
     const schoolCard = cards.find(card => card.includes(`<h2>${title}</h2>`))
-    assert.match(schoolCard ?? '', /Pendaftaran: Lewat sekolah/)
-    assert.doesNotMatch(cards.find(card => card.includes('<h2>Tantangan Poster Sains</h2>')) ?? '', /Pendaftaran: Lewat sekolah/)
+    assert.match(schoolCard ?? '', />Lewat sekolah<\/p>/)
+    const exampleCard = cards.find(card => card.includes('<h2>Tantangan Poster Sains</h2>'))
+    assert.match(exampleCard ?? '', />Jalur belum diumumkan<\/p>/)
   } finally {
     const cleanup = await request(record, { method: 'DELETE', token })
     assert.ok(cleanup.ok, `fixture cleanup returned ${cleanup.status}`)

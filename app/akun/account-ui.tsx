@@ -1,27 +1,57 @@
 import type { ReactNode } from 'react'
 import { ACCOUNT_RESULT_ID, MAX_NIS } from '../../lib/student-auth'
+import { ReactionMark } from '../brand'
 import site from '../site.module.css'
 import styles from './account.module.css'
 
 type Notice = { text: string; tone?: 'error' | 'success' }
 type Action = 'masuk' | 'keluar'
 
-export function AccountScreen({ title, lead, notice, children }: {
+export function AccountScreen({ title, lead, notice, login, animateLoginMark, account, resultInContent, children }: {
   title: string
-  lead: string
+  lead?: string
   notice?: Notice
+  login?: boolean
+  animateLoginMark?: boolean
+  account?: boolean
+  resultInContent?: boolean
   children: ReactNode
 }) {
-  return (
-    <main id="konten" tabIndex={-1} className={`${site.main} ${styles.account}`}>
+  const content = (
+    <>
       <header className={styles.heading}>
         <h1 id="judul-akun">
-          {notice ? title : <span id={ACCOUNT_RESULT_ID} tabIndex={-1} className={styles.stepTitle}>{title}</span>}
+          {notice || resultInContent ? title : <span id={ACCOUNT_RESULT_ID} tabIndex={-1} className={styles.stepTitle}>{title}</span>}
         </h1>
-        <p>{lead}</p>
+        {lead && <p>{lead}</p>}
       </header>
       {notice && <p id={ACCOUNT_RESULT_ID} tabIndex={-1} className={styles.notice} data-tone={notice.tone}>{notice.text}</p>}
       {children}
+    </>
+  )
+
+  if (login) {
+    return (
+      <main id="konten" tabIndex={-1} className={styles.login} data-login-screen data-login-accent={animateLoginMark && !notice ? '' : undefined}>
+        <header className={styles.loginBrand}>
+          <p className={styles.brandTag}>Portal siswa</p>
+          <div className={styles.brandIdentity}>
+            <ReactionMark className={styles.brandMark} loginAccent />
+            <p className={styles.brandName}>KATALIS</p>
+            <p className={styles.brandSchool}>SMK SMAK Makassar</p>
+          </div>
+          <ReactionMark className={styles.brandAccent} />
+        </header>
+        <div className={styles.loginSurface}>
+          <div className={styles.loginCard}>{content}</div>
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <main id="konten" tabIndex={-1} className={`${site.main} ${styles.account}`} data-account-home={account ? '' : undefined}>
+      {content}
     </main>
   )
 }
@@ -46,7 +76,7 @@ export function AccountForm({ action, label, labelledBy, secondary, children }: 
 export function NisField() {
   return (
     <p className={styles.field}>
-      <label htmlFor="nis">NIS <span>(Nomor Induk Siswa)</span></label>
+      <label htmlFor="nis">NIS</label>
       <input id="nis" name="nis" type="text" inputMode="numeric" pattern="[0-9]+" maxLength={MAX_NIS}
         autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" required />
     </p>
@@ -57,8 +87,8 @@ export function PasswordField() {
   return (
     <p className={styles.field}>
       <label htmlFor="password">Kata sandi</label>
-      <input id="password" name="password" type="password" inputMode="numeric" pattern="[0-9]+"
-        maxLength={MAX_NIS} autoComplete="current-password" enterKeyHint="done" required />
+      <input id="password" name="password" type="password" inputMode="numeric" pattern="[0-9]+" maxLength={MAX_NIS}
+        autoComplete="current-password" enterKeyHint="done" required />
     </p>
   )
 }

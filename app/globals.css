@@ -1,14 +1,64 @@
+@font-face {
+  font-family: Poppins;
+  src: url('./fonts/poppins-bold-latin.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('./fonts/plus-jakarta-sans-latin.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
 :root {
   --color-prestige: #144647;
   --color-hammam: #65dad2;
-  --color-ink: #202923;
-  --color-tint: #e8efea;
-  --color-surface: #faf9f5;
+  --color-tropical: #15ae9e;
+  --color-ruby: #d73445;
+  --color-ruby-hover: #be2639;
+  --color-ruby-active: #a82034;
+  --color-plum: #741c18;
+  --color-ink: var(--color-prestige);
+  --color-tint: #eaf4f2;
+  --color-surface: #f7faf9;
   --color-white: #fff;
-  --color-muted: #505d54;
-  --color-line: #d7ded6;
-  --color-focus: #0a6862;
-  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --color-muted: #48615e;
+  --color-line: #dce5e3;
+  --color-control: #647e78;
+  --color-focus: var(--color-prestige);
+  --color-error-surface: #fcedee;
+  --color-warning: #8a3e09;
+  --color-warning-surface: #fff0df;
+  --color-success: #174f3a;
+  --color-success-surface: #e7f5ed;
+  --font-heading: Poppins, system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --content-max: 70rem;
+  --radius-control: 0.75rem;
+  --radius-panel: 1rem;
+  --radius-pill: 999rem;
+  --target-size: 2.75rem;
+  --motion-instant: 0ms;
+  --motion-feedback: 120ms;
+  --motion-control: 180ms;
+  --motion-accent: 240ms;
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --page-gutter: 1rem;
+  --gutter: max(var(--page-gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 390px) {
+  :root { --page-gutter: 1.25rem; }
+}
+
+@media (min-width: 768px) {
+  :root { --page-gutter: 2.5rem; }
+}
+
+@media (min-width: 1280px) {
+  :root { --page-gutter: 4rem; }
 }
 
 *, *::before, *::after {
@@ -19,7 +69,7 @@ body {
   margin: 0;
   color: var(--color-ink);
   background: var(--color-surface);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -28,14 +78,14 @@ h1, h2, h3, p, ul, ol, dl, dd {
   margin: 0;
 }
 
-h1, h2 {
+h1, h2, h3 {
+  font-family: var(--font-heading);
+  font-weight: 700;
   line-height: 1.13;
 }
 
 h1 {
   color: var(--color-prestige);
-  font-family: Georgia, serif;
-  font-weight: 400;
 }
 
 a {
@@ -45,7 +95,18 @@ a {
 
 :focus-visible {
   outline: 3px solid var(--color-focus);
-  outline-offset: 4px;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-login-accent] [data-reaction-accent] {
+    animation: reaction-curve-in var(--motion-accent) var(--motion-ease-out);
+  }
+}
+
+@keyframes reaction-curve-in {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
 }
 
 ::selection {

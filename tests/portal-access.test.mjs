@@ -1,86 +1,248 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { createServer } from 'node:http'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
+import { gzipSync } from 'node:zlib'
 
-const portal = 'http://127.0.0.1:3116'
-const token = 'a'.repeat(64)
-const session = 'b'.repeat(64)
-
-test('student portal verifies the session before rendering every protected page', {
-  skip: process.env.KATALIS_RUN_PORTAL_TEST !== '1', timeout: 90_000,
-}, async t => {
-  let sessionActive = true
-  const backend = createServer(async (req, res) => {
-    res.setHeader('Content-Type', 'application/json')
-    if (req.url !== '/api/katalis/v1/akun' || req.headers.authorization !== `Bearer ${token}`) {
-      res.writeHead(404).end('{}')
-      return
+// Exercise the candidate build with only in-process replies to the baseline
+// Webpersama contract. Never let this process connect to Webpersama.
+function mockWebpersama() {
+  const token = 'a'.repeat(64)
+  const session = 'b'.repeat(64)
+  let sessionActive = false
+  let receipt
+  const api = 'https://persama.my.id/api/katalis/v1/'
+  const slug = 'lomba-uji-kontrak'
+  const deadline = '2099-01-05T12:00'
+  const date = '2099-01-09'
+  const competition = {
+    slug, title: 'Lomba Uji Kontrak', category: 'Sains', summary: 'Ringkasan uji', description: 'Deskripsi uji',
+    organizer: 'Panitia uji', requirements: 'Syarat uji', fee: null, sourceUrl: 'https://example.test',
+    registrationMode: 'sekolah', registrationUrl: null, registrationDeadline: date, applicationDeadline: deadline,
+    attendanceStages: [{ name: 'Presentasi', date }, { name: 'Final', date: null }],
+  }
+  const independent = { ...competition, slug: 'mandiri-uji-kontrak', title: 'Lomba Mandiri Uji', registrationMode: 'mandiri',
+    registrationUrl: 'https://example.test/daftar', applicationDeadline: null }
+  const closedIntake = { ...competition, slug: 'intake-tutup-uji', title: 'Lomba Intake Tutup' }
+  globalThis.fetch = async (url, options) => {
+    const path = String(url)
+    const authorization = new Headers(options?.headers).get('authorization')
+    if (authorization === `Bearer ${'c'.repeat(64)}`) {
+      if (path === `${api}lomba/${slug}`) return Response.json(competition)
+      if (path === `${api}lomba/${independent.slug}`) return Response.json(independent)
+      if (path === `${api}lomba/${closedIntake.slug}`) return Response.json(closedIntake)
+      if (path === `${api}lomba`) return Response.json({ entries: [competition, independent, closedIntake] })
     }
-    let body = ''
-    for await (const chunk of req) body += chunk
-    const input = JSON.parse(body)
-    const result = input.action === 'login' && input.nis === '012345' && input.password === input.nis
-      ? { status: 'ok', session }
-      : { status: input.session === session && sessionActive ? 'ok' : 'invalid' }
-    if (input.action === 'logout' && input.session === session) sessionActive = false
-    res.end(JSON.stringify(result))
-  })
-  await new Promise((resolve, reject) => backend.once('error', reject).listen(3117, '127.0.0.1', resolve))
-  t.after(() => { backend.closeAllConnections(); backend.close() })
+    if (authorization !== `Bearer ${token}`) return new Response(null, { status: 404 })
+    const input = JSON.parse(options?.body ?? '{}')
+    if (path === `${api}akun`) {
+      if (input.action === 'login' && input.nis === '012345' && input.password === input.nis) {
+        sessionActive = true
+        return Response.json({ status: 'ok', session })
+      }
+      if (input.session === session && sessionActive && ['session', 'logout'].includes(input.action)) {
+        if (input.action === 'logout') sessionActive = false
+        return Response.json({ status: 'ok' }) // Old session response has no name.
+      }
+      return Response.json({ status: 'invalid' })
+    }
+    if (path === `${api}pendaftaran` && input.session === session && sessionActive) {
+      if (input.action === 'list') return Response.json({ status: 'listed', entries: receipt ? [{ slug, title: competition.title, decision: 'pending' }] : [] })
+      if (input.slug === slug) {
+        if (input.action === 'submit' && input.group === 'X-A1' && input.result?.status === 'conflict' && !receipt) {
+          receipt = { group: input.group, result: input.result, scheduleRevision: input.scheduleRevision, receivedAt: '2099-01-03T04:00:00Z' }
+        } else if (input.action !== 'status') return Response.json({ status: 'invalid-fields' })
+        return Response.json(receipt ? { status: 'received', receipt } : { status: 'open', deadline, officialName: 'Siswa Uji' })
+      }
+      if (receipt && input.action === 'status') {
+        // Unsupported replies must not become a receipt or a school decision in the UI.
+        if (input.slug === 'keputusan-di-luar-kontrak') return Response.json({ status: 'received', receipt, decision: 'rejected' })
+        if (input.slug === 'bukti-tanpa-tanggal') return Response.json({ status: 'received', receipt: { ...receipt, receivedAt: undefined } })
+      }
+      return Response.json({ status: 'closed' })
+    }
+    return new Response(null, { status: 404 })
+  }
+}
 
+const packedSchedule = gzipSync(JSON.stringify({
+  blocks: { source: 'Peta contoh', sheet: 'Gasal', year: '2098/2099', grades: [{ grade: 'X', groups: [{
+    id: 'X-A1', grade: 'X', group: 'A1', periods: [{ start: '2099-01-05', end: '2099-01-16', label: 'Lab contoh', block: null }],
+  }] }] },
+  agenda: { source: 'Agenda contoh', blockVersion: 'Contoh', events: [], labLabels: ['Lab contoh'],
+    semesters: { gasal: { start: '2098-08-01', end: '2099-01-16' }, genap: { start: '2099-01-17', end: '2099-06-30' } },
+    missingBlockSchedule: { start: '2099-01-17', end: '2099-06-30' } },
+})).toString('base64')
+
+const portalTest = { skip: process.env.KATALIS_RUN_PORTAL_TEST !== '1', timeout: 90_000 }
+
+async function startPortal(t, schedule = packedSchedule) {
   const env = Object.fromEntries(['SystemRoot', 'PATH', 'TEMP', 'TMP'].flatMap(key =>
     process.env[key] ? [[key, process.env[key]]] : []))
-  const next = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '--webpack', '--hostname', '127.0.0.1', '--port', '3116'], {
-    env: { ...env, NODE_ENV: 'development', NEXT_TELEMETRY_DISABLED: '1', KATALIS_LOCAL_STUDENT: '1', KATALIS_STUDENT_TOKEN: token },
+  const preload = `data:text/javascript,${encodeURIComponent(`(${mockWebpersama.toString()})()`)}`
+  const next = spawn(process.execPath, ['--import', preload, 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '0'], {
+    env: { ...env, NODE_ENV: 'production', VERCEL_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1',
+      KATALIS_STUDENT_LIVE: '1', KATALIS_STUDENT_TOKEN: 'a'.repeat(64), KATALIS_CATALOG_TOKEN: 'c'.repeat(64),
+      KATALIS_PUBLISHED_SCHEDULE: schedule },
   })
   t.after(() => { next.kill() })
-  next.stderr.resume()
+  let stderr = ''
+  next.stderr.on('data', chunk => { stderr += chunk })
   next.stdout.setEncoding('utf8')
   const ready = new Promise((resolve, reject) => {
-    next.stdout.on('data', chunk => { if (chunk.includes('Ready')) resolve() })
-    once(next, 'exit').then(([code]) => reject(new Error(`Local Next.js exited: ${code}`)), reject)
+    let stdout = ''
+    next.stdout.on('data', chunk => {
+      stdout += chunk
+      const address = /http:\/\/127\.0\.0\.1:\d+/.exec(stdout)?.[0]
+      if (address && stdout.includes('Ready')) resolve(address)
+    })
+    once(next, 'exit').then(([code]) => reject(new Error(`Candidate Next.js exited: ${code}\n${stderr}`)), reject)
   })
-  await Promise.race([ready, delay(25_000, null, { ref: false }).then(() => { throw new Error('Local Next.js did not start') })])
-
-  const protectedPaths = ['/', '/lomba', '/lomba/tantangan-poster-sains', '/kalender']
-  async function get(path, headers) {
-    return fetch(`${portal}${path}`, { headers, redirect: 'manual', signal: AbortSignal.timeout(20_000) })
+  const portal = await Promise.race([ready, delay(25_000, null, { ref: false }).then(() => { throw new Error('Candidate build did not start') })])
+  const origin = 'https://katalis-persama.vercel.app'
+  const request = async (path, options) => {
+    try {
+      return await fetch(`${portal}${path}`, { ...options, headers: { Connection: 'close', ...options.headers },
+        redirect: 'manual', signal: AbortSignal.timeout(20_000) })
+    } catch (cause) {
+      throw new Error(`${options.method ?? 'GET'} ${path} failed\n${stderr}`, { cause })
+    }
   }
-  const request = (action, fields, cookie) => fetch(`${portal}/akun/tindakan/${action}`, {
-    method: 'POST', headers: { Origin: portal, ...(cookie && { Cookie: cookie }) },
-    body: new URLSearchParams(fields), redirect: 'manual', signal: AbortSignal.timeout(20_000),
+  const get = (path, headers) => request(path, { headers })
+  const post = (path, fields, cookie) => request(path, {
+    method: 'POST', headers: { Origin: origin, 'x-vercel-forwarded-for': '127.0.0.1', ...(cookie && { Cookie: cookie }) },
+    body: new URLSearchParams(fields),
   })
+  return { get, post, portal }
+}
+
+test('FigCraft build preserves verified access and renders old account and receipt replies', portalTest, async t => {
+  const { get, post, portal } = await startPortal(t)
+  const detail = '/lomba/lomba-uji-kontrak'
+  const independentDetail = '/lomba/mandiri-uji-kontrak'
+  const receipt = '/akun/daftar/lomba-uji-kontrak'
+  const protectedPaths = ['/lomba', detail, independentDetail, '/kalender', receipt]
+  const publicHome = await get('/')
+  assert.equal(publicHome.status, 200)
+  assert.match(publicHome.headers.get('cache-control'), /no-store/)
+  const publicHtml = await publicHome.text()
+  assert.match(publicHtml, /Langkah awal menuju prestasi\./)
+  assert.doesNotMatch(publicHtml, /Navigasi utama|Cari lomba\.|Buka Akun/)
 
   for (const path of protectedPaths) {
     const response = await get(path)
     assert.equal(response.status, 307, path)
     assert.equal(new URL(response.headers.get('location'), portal).pathname, '/akun')
     assert.match(response.headers.get('cache-control'), /no-store/)
-    assert.doesNotMatch(await response.text(), /Tantangan Poster Sains|Temukan lomba\.|Peta blok per kelas/)
+    assert.doesNotMatch(await response.text(), /Lomba Uji Kontrak|Lomba Mandiri Uji|Kalender Kelas|Pengajuan tercatat/)
   }
-  const loginScreen = await get('/akun?tujuan=%2Flomba%2Ftantangan-poster-sains')
+  const loginScreen = await get(`/akun?tujuan=${encodeURIComponent(detail)}`)
   assert.equal(loginScreen.status, 200)
-  assert.match(await loginScreen.text(), /name="tujuan" value="\/lomba\/tantangan-poster-sains"/)
+  const loginHtml = await loginScreen.text()
+  assert.match(loginHtml, /name="tujuan" value="\/lomba\/lomba-uji-kontrak"/)
+  assert.doesNotMatch(loginHtml, /Isi kedua kolom dengan NIS yang sama|aria-describedby="panduan-masuk"/)
 
-  const login = await request('masuk', { nis: '012345', password: '012345', tujuan: '/lomba/tantangan-poster-sains' })
+  const invalidLogin = await post('/akun/tindakan/masuk', { nis: '12345', password: '12345', tujuan: detail })
+  assert.equal(invalidLogin.status, 303)
+  assert.equal(invalidLogin.headers.get('set-cookie'), null)
+  const loginError = await get(invalidLogin.headers.get('location'))
+  assert.match(await loginError.text(), /Periksa NIS yang terdaftar/)
+
+  const login = await post('/akun/tindakan/masuk', { nis: '012345', password: '012345', tujuan: detail })
   assert.equal(login.status, 303)
-  assert.equal(login.headers.get('location'), '/lomba/tantangan-poster-sains')
+  assert.equal(login.headers.get('location'), detail)
   assert.match(login.headers.get('set-cookie'), /;\s*Path=\/;/i)
   const cookie = login.headers.get('set-cookie').split(';', 1)[0]
+
+  const studentHome = await get('/', { Cookie: cookie })
+  assert.equal(studentHome.status, 200)
+  assert.match(studentHome.headers.get('cache-control'), /no-store/)
+  const studentHtml = await studentHome.text()
+  assert.match(studentHtml, /Cek jadwal kelas\./)
+  assert.doesNotMatch(studentHtml, /Langkah awal menuju prestasi\./)
+  for (const [href, label] of [['/', 'Beranda'], ['/lomba', 'Lomba'], ['/kalender', 'Kalender'], ['/akun', 'Akun']]) {
+    assert.match(studentHtml, new RegExp(`href="${href}"[^>]*>[^<]*<svg[^]*?</svg>${label}</a>`))
+  }
+
+  const headers = { Cookie: cookie }
+  const schoolHtml = await (await get(`${detail}?kelas=X-A1`, headers)).text()
+  assert.match(schoolHtml, /href="\/akun\/daftar\/lomba-uji-kontrak\?kelas=X-A1">Daftar<\/a>/)
+  assert.match(schoolHtml, /Persetujuan sekolah belum berarti terdaftar di panitia/)
+  const closedIntakeHtml = await (await get('/lomba/intake-tutup-uji?kelas=X-A1', headers)).text()
+  assert.match(closedIntakeHtml, /Sekolah tidak sedang menerima pengajuan/)
+  assert.doesNotMatch(closedIntakeHtml, /Pengajuan belum dibuka/)
+  assert.doesNotMatch(closedIntakeHtml, /href="\/akun\/daftar\/intake-tutup-uji|Sekolah mendaftarkanmu/)
+  const catalogHtml = await (await get('/lomba', headers)).text()
+  assert.match(catalogHtml, /Cek status pengajuan/)
+  assert.doesNotMatch(catalogHtml, /Pendaftaran dibuka/)
+  const independentHtml = await (await get(`${independentDetail}?kelas=X-A1`, headers)).text()
+  assert.match(independentHtml, /href="https:\/\/example\.test\/daftar">Buka pendaftaran resmi/)
+  assert.doesNotMatch(independentHtml, /\/akun\/daftar\/mandiri-uji-kontrak/)
+  assert.equal((await get('/akun/daftar/mandiri-uji-kontrak', headers)).status, 404)
+
+  const unchecked = await (await get(receipt, headers)).text()
+  assert.match(unchecked, /Siswa Uji/)
+  assert.doesNotMatch(unchecked, /name="revisi"/)
+  const checked = await (await get(`${receipt}?kelas=X-A1`, headers)).text()
+  assert.match(checked, /Bentrok — blok lab/)
+  assert.match(checked.replaceAll('<!-- -->', ''), /Final belum bisa dicek/)
+  const revision = /name="revisi" value="([a-f0-9]{64})"/.exec(checked)?.[1]
+  assert.ok(revision, 'checked form should supply a baseline revision')
+  const submit = await post(`${receipt}/kirim`, { kelas: 'X-A1', revisi: revision }, cookie)
+  assert.equal(submit.status, 303)
+  assert.equal(submit.headers.get('location'), `${receipt}#hasil-pengajuan`)
+
+  const account = await get('/akun', headers)
+  const accountHtml = await account.text()
+  assert.match(accountHtml, /Bantuan ganti kata sandi/)
+  assert.match(accountHtml, /Lomba Uji Kontrak/)
+  assert.match(accountHtml, /Menunggu keputusan sekolah/)
+  assert.doesNotMatch(accountHtml, /Siswa Uji|Nama belum|Tanggal pengajuan belum|2099-01-03|akun\/kelola\//)
+  for (const section of ['telepon', 'sandi']) {
+    const path = `/akun/kelola/${section}`
+    assert.equal((await get(path, { Cookie: cookie })).status, 404, path)
+    assert.equal((await post(`${path}/simpan`, {}, cookie)).status, 404, path)
+  }
 
   for (const path of protectedPaths) {
     const response = await get(path, { Cookie: cookie })
     assert.equal(response.status, 200, path)
     assert.match(response.headers.get('cache-control'), /no-store/)
   }
-  const rsc = await get('/lomba/tantangan-poster-sains?_rsc=portal-test', { RSC: '1' })
-  assert.doesNotMatch(await rsc.text(), /Tantangan Poster Sains/)
+  const receiptHtml = await (await get(receipt, { Cookie: cookie })).text()
+  assert.match(receiptHtml, /Pengajuan tercatat di KATALIS/)
+  assert.match(receiptHtml, /2099-01-03T04:00:00Z/)
+  assert.match(receiptHtml, /Keputusan sekolah belum tersedia/)
+  assert.doesNotMatch(receiptHtml, /Menunggu keputusan sekolah|Disetujui sekolah|Ditolak sekolah/)
+  for (const slug of ['keputusan-di-luar-kontrak', 'bukti-tanpa-tanggal']) {
+    const malformed = await get(`/akun/daftar/${slug}`, headers)
+    assert.equal(malformed.status, 200, slug)
+    const html = await malformed.text()
+    assert.match(html, /Pengajuan belum bisa dimuat/)
+    assert.doesNotMatch(html, /Pengajuan tercatat di KATALIS|Ditolak sekolah|name="revisi"/)
+  }
+
+  const rsc = await get(`${detail}?_rsc=portal-test`, { RSC: '1' })
+  assert.doesNotMatch(await rsc.text(), /Lomba Uji Kontrak/)
   assert.match(rsc.headers.get('cache-control'), /no-store/)
 
-  const logout = await request('keluar', {}, cookie)
+  const logout = await post('/akun/tindakan/keluar', {}, cookie)
   assert.equal(logout.status, 303)
   assert.equal((await get('/kalender', { Cookie: cookie })).status, 307)
+})
+
+test('School detail with verified open intake does not offer Daftar when the form has no class groups', portalTest, async t => {
+  const { get, post } = await startPortal(t, '')
+  const login = await post('/akun/tindakan/masuk', { nis: '012345', password: '012345' })
+  assert.equal(login.status, 303)
+  const headers = { Cookie: login.headers.get('set-cookie').split(';', 1)[0] }
+  const form = await get('/akun/daftar/lomba-uji-kontrak', headers)
+  assert.equal(form.status, 200)
+  assert.match(await form.text(), /Pengajuan belum bisa dimuat/)
+  const detail = await get('/lomba/lomba-uji-kontrak', headers)
+  assert.equal(detail.status, 200)
+  const html = await detail.text()
+  assert.doesNotMatch(html, /href="\/akun\/daftar\/lomba-uji-kontrak(?:[?"#])/)
+  assert.match(html, /Kelompok kelas belum tersedia/)
 })

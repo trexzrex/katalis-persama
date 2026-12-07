@@ -1,0 +1,407 @@
+.accountColumns, .accountHistory {
+  display: grid;
+  align-items: start;
+  gap: 1.5rem;
+  min-inline-size: 0;
+}
+
+.accountSection {
+  display: grid;
+  gap: .625rem;
+  min-inline-size: 0;
+}
+
+.accountSection h2 { font-size: 1.25rem; }
+
+.accountAccess {
+  border-block-start: 1px solid var(--color-line);
+  padding-block-start: 1rem;
+}
+
+.card {
+  display: grid;
+  justify-items: start;
+  gap: .375rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-white);
+  padding: .875rem;
+  min-inline-size: 0;
+}
+
+.card h3 { font-size: 1.0625rem; line-height: 1.3; }
+.identity dt, .identity p, .muted { color: var(--color-muted); font-size: .875rem; }
+.identity dd { font-weight: 700; }
+.identity { gap: 0; justify-self: stretch; }
+.identity dd { margin-block: .125rem; }
+.empty { background: #f3f8f6; }
+.empty h3 { font-family: var(--font-body); font-size: 1rem; }
+.entryList { display: grid; gap: .75rem; list-style: none; padding: 0; }
+.entry { gap: .25rem; border-radius: var(--radius-control); }
+.entryTitle { display: grid; gap: .375rem; }
+.entryTitle h3 { font-family: var(--font-body); }
+.entryAction { inline-size: 100%; }
+.entryAction a { font-size: .9375rem; }
+
+.about {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: .25rem .75rem;
+  align-items: start;
+  border-block-start: 1px solid var(--color-line);
+  padding-block-start: 1.25rem;
+}
+
+.about h2 { font-size: .875rem; padding-block-start: .125rem; }
+.aboutMark { inline-size: 100%; grid-row: span 2; }
+.aboutSchool { color: var(--color-muted); font-size: .8125rem; }
+
+@media (min-width: 900px) {
+  .accountColumns { grid-template-columns: minmax(0, 43fr) minmax(0, 24fr); gap: 3rem; }
+  .accountAccess { border-block-start: 0; padding-block-start: 0; }
+  .entry { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .5rem; padding: 1.125rem 1.25rem .625rem; }
+  .entryAction { grid-column: 1 / -1; border-block-start: 1px solid var(--color-line); }
+  .about {
+    grid-template-columns: 3.5rem minmax(0, 1fr) calc((100% - 3rem) * 24 / 67);
+    gap: 1.5rem;
+    align-items: center;
+    padding-block: 1.75rem;
+  }
+  .aboutMark { grid-row: auto; }
+  .about h2 { font: 600 1.5rem/1.3 var(--font-body); padding-block-start: 0; }
+  .aboutSchool { font-size: 1rem; }
+  .aboutSchool p:first-child { font-size: 1.25rem; font-weight: 700; color: var(--color-ink); }
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  max-inline-size: 100%;
+  margin-block: .25rem;
+  padding: .25rem .625rem;
+  border: 1px solid var(--badge-line, var(--color-line));
+  border-radius: var(--radius-pill);
+  color: var(--badge-ink, var(--color-muted));
+  background: var(--badge-surface, var(--color-tint));
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.badge svg { inline-size: 1em; block-size: 1em; flex: none; }
+.badge[data-tone='pending'] { --badge-ink: var(--color-warning); --badge-surface: var(--color-warning-surface); --badge-line: #efd3b4; }
+.result[data-status='unknown'], .result[data-status='conflict'] { --badge-ink: #744009; --badge-surface: var(--color-warning-surface); --badge-line: #efc499; }
+.badge[data-tone='approved'], .result[data-status='clear'] { --badge-ink: var(--color-success); --badge-surface: var(--color-success-surface); --badge-line: #cae5d6; }
+
+.actionLink, .support summary, .calendarDisclosure > summary, .changeGroup > summary {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  display: flex;
+  align-items: center;
+  inline-size: fit-content;
+  gap: .5rem;
+  color: var(--color-prestige);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+  transition: color var(--motion-feedback, 120ms) var(--motion-ease-out, ease-out);
+}
+
+.actionLink:active, .calendarDisclosure > summary:active {
+  color: var(--color-plum);
+}
+
+:is(.actionLink, .support > summary, .calendarDisclosure > summary, .changeGroup > summary):is(:active, :focus-visible) {
+  transition-duration: var(--motion-instant);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .actionLink:hover:not(:active), .calendarDisclosure > summary:hover:not(:active) {
+    color: var(--color-plum);
+  }
+  :is(.support, .changeGroup) > summary:hover:not(:active) { background-color: var(--color-tint); }
+}
+
+.retry {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: start;
+}
+
+.support summary::-webkit-details-marker, .calendarDisclosure > summary::-webkit-details-marker,
+.changeGroup > summary::-webkit-details-marker { display: none; }
+.support {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+}
+
+.support > summary {
+  inline-size: 100%;
+  min-block-size: var(--target-size);
+  padding: .4375rem .625rem;
+  list-style: none;
+  border-radius: inherit;
+  text-decoration: none;
+}
+
+:is(.support, .changeGroup) > summary {
+  transition: color var(--motion-feedback) var(--motion-ease-out),
+    background-color var(--motion-feedback) var(--motion-ease-out);
+}
+
+:is(.support, .changeGroup) > summary:active {
+  background-color: #cbe8e3;
+}
+
+.supportIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: .4375rem;
+  background: var(--color-tint);
+}
+
+.supportIcon svg, .supportChevron { flex: none; inline-size: 1rem; block-size: 1rem; }
+.supportChevron { margin-inline-start: auto; color: var(--color-muted); }
+.support[open] > summary .supportChevron { transform: rotate(180deg); }
+
+.support p {
+  margin: .125rem .875rem .75rem;
+  max-inline-size: 50ch;
+  color: var(--color-muted);
+  font-size: .875rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .supportChevron { transition: transform var(--motion-control) var(--motion-ease-out); }
+}
+
+.applicationPage {
+  inline-size: min(100% - (2 * var(--gutter)), var(--content-max));
+  margin-inline: auto;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding-block-start: 1rem;
+}
+
+.receiptPage { inline-size: min(100% - (2 * var(--gutter)), 44rem); }
+.applicationHeader, .applicationTitle { display: grid; gap: .375rem; }
+.applicationHeader h1 { font-size: clamp(1.6875rem, 1.4rem + 1.3vw, 2.4375rem); letter-spacing: -.02em; }
+.receiptPage h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.625rem); }
+.back { font-size: .875rem; }
+.back svg { flex: none; }
+.competitionTitle, .deadline dd { font-weight: 700; }
+.deadline time, .stageSchedule time, .result time, .receiptMeta time, .checkedDates time, .month { font-variant-numeric: tabular-nums; }
+.deadline { margin-block-start: .5rem; }
+.deadline dt { color: var(--color-muted); font-size: .875rem; }
+
+.formLayout, .formContent {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.formLayout { gap: .5rem; }
+
+.formContent {
+  gap: .625rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-white);
+  padding: 1rem;
+}
+
+.formCard, .formNotices { display: grid; gap: .875rem; min-inline-size: 0; }
+.formName { border-block-end: 1px solid var(--color-line); padding-block-end: .875rem; }
+.mobileCheckHeading { font-size: 1.0625rem; }
+.desktopCheckHeading { display: none; }
+.appliedGroup dt { font-weight: 700; margin-block-end: .25rem; }
+.changeGroup > summary {
+  justify-content: space-between;
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  font-weight: 400;
+  text-decoration: none;
+}
+.changeGroup[open] > summary { margin-block-end: .75rem; }
+.changeGroup > summary::after {
+  content: '';
+  flex: none;
+  inline-size: .45rem;
+  block-size: .45rem;
+  border-inline-end: 1.5px solid;
+  border-block-end: 1.5px solid;
+  transform: translateY(-.1rem) rotate(45deg);
+}
+.changeGroup[open] > summary::after { transform: translateY(.1rem) rotate(225deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .changeGroup > summary::after { transition: transform var(--motion-control) var(--motion-ease-out); }
+}
+
+.groupForm { display: grid; gap: .5rem; justify-items: start; }
+.groupForm label { font-weight: 700; }
+.groupForm select {
+  background: var(--color-white);
+  color: var(--color-prestige);
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 48px;
+  font: inherit;
+  padding: .5rem .625rem;
+}
+.groupForm select[aria-invalid='true'] { border-color: var(--color-plum); }
+.pendingGroup { display: none; }
+.groupForm:has(option:checked:not([selected])) .pendingGroup { display: inline; }
+.groupForm .secondaryButton {
+  --button-color: var(--color-prestige);
+  --button-surface: var(--color-white);
+  border-color: var(--color-prestige);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .groupForm .secondaryButton:hover:not(:active) { --button-surface: var(--color-tint); }
+}
+
+.groupForm .secondaryButton:active { --button-surface: var(--color-line); }
+.calendarSection {
+  display: grid;
+  gap: .5rem;
+  min-inline-size: 0;
+}
+
+.calendarSection h2 { font-size: 1.0625rem; }
+.stageSchedule { display: grid; gap: .25rem; font-size: .875rem; }
+.stageSchedule ul, .checkedDates, .checkSummary { list-style: none; padding: 0; }
+.stageSchedule ul, .checkedDates, .checkSummary { display: grid; gap: .25rem; }
+.stageSchedule li { line-height: 1.4; }
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .25rem .5rem;
+  color: var(--badge-ink);
+  background: var(--badge-surface);
+  border: 1px solid var(--badge-line);
+  border-radius: var(--radius-control);
+  padding: .625rem .75rem;
+}
+.result[data-status='conflict'], .result[data-status='unknown'] { grid-template-columns: 1rem minmax(0, 1fr); }
+.result svg { grid-row: 1; grid-column: 1; margin-block-start: .125rem; }
+.result[data-status='conflict'] h3, .result[data-status='unknown'] h3 { grid-column: 2; }
+.result :is(ul, p) { grid-column: 1 / -1; }
+.result h3 { font: 700 .9375rem/1.35 var(--font-body); }
+.result p, .result ul { font-size: .875rem; line-height: 1.4; }
+.submitForm { --button-default-surface: #c72b40; display: grid; align-items: center; gap: .5rem; }
+.submitForm button { inline-size: 100%; }
+.submitForm button, .groupForm button {
+  justify-content: center;
+  min-block-size: 3rem;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.receiptCard { gap: .25rem; padding: .875rem .9375rem 1rem; }
+.receiptMeta { color: var(--color-muted); font-size: .875rem; line-height: 1.4; }
+.receiptMeta time { display: block; }
+.receiptCard h2, .receiptFoot h2 { font: 700 1rem/1.35 var(--font-body); }
+.receiptCard > p:last-child, .receiptDisclaimer { font-size: .9375rem; }
+.receiptDisclaimer { color: var(--color-muted); }
+.receiptFoot { display: grid; gap: .5rem; }
+.receiptFoot .checkedDates { color: var(--color-muted); font-size: .9375rem; line-height: 1.4; }
+.error { padding: .625rem .75rem; border-radius: var(--radius-control); }
+.error { background: var(--color-error-surface); color: var(--color-plum); }
+
+.applicationPage :target, .accountSection :target { scroll-margin-block-start: 1rem; }
+.openAccount { font-size: .9375rem; }
+.desktopAccount { display: none; }
+
+@media (max-width: 899px) {
+  .applicationPage:not(.receiptPage) { gap: .75rem; }
+  .formContent { gap: .375rem; padding-block: .75rem; }
+  .formCard { gap: .625rem; }
+  .formName { padding-block-end: .625rem; }
+  .calendarSection { gap: .25rem; }
+  .calendarDisclosure > summary { font-size: .9375rem; }
+}
+
+@media (min-width: 900px) {
+  .applicationPage { padding-block-start: 1.375rem; gap: 2.5rem; }
+  .receiptPage { gap: 1rem; }
+  .receiptPage .applicationHeader { row-gap: .625rem; padding-block-end: 1.1875rem; }
+  .receiptCard { padding-block-end: 1.375rem; }
+  .receiptMeta time { display: inline; }
+  .receiptMeta time::before { content: ' · '; white-space: pre-wrap; }
+  .applicationPage:not(.receiptPage) .applicationHeader {
+    grid-template-columns: minmax(0, 71fr) minmax(0, 66fr);
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+  .applicationPage:not(.receiptPage) .back { grid-column: 1 / -1; }
+  .deadline { margin-block-start: 0; }
+  .formLayout {
+    grid-template-columns: minmax(0, 71fr) minmax(0, 66fr);
+    grid-template-areas: 'identity calendar' 'account submit';
+    align-items: start;
+    gap: 1.5rem;
+  }
+  .formLayout:has(.formNotices) { grid-template-areas: 'notices notices' 'identity calendar' 'account submit'; }
+  .formContent { display: contents; }
+  .formCard, .calendarSection { border: 1px solid var(--color-line); border-radius: var(--radius-panel); padding: 1.25rem 1.4375rem; }
+  .formCard { grid-area: identity; background: var(--color-white); }
+  .calendarSection { grid-area: calendar; background: #eff6f4; }
+  .mobileCheckHeading { display: none; }
+  .desktopCheckHeading { display: block; }
+  .calendarSection h2 { border-block-end: 1px solid var(--color-line); padding-block-end: .75rem; }
+  .formNotices { grid-area: notices; }
+  .formLayout::after {
+    content: '';
+    grid-area: account / account / submit / submit;
+    border-block-start: 1px solid var(--color-line);
+    pointer-events: none;
+  }
+  .formActions { grid-area: submit; justify-self: end; padding-block-start: .875rem; }
+  .submitForm { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+  .submitForm button { inline-size: auto; min-inline-size: 13.75rem; }
+  .openAccount { grid-area: account; margin-block-start: .875rem; }
+  .desktopAccount { display: inline-flex; }
+  .mobileAccount { display: none; }
+}
+
+.calendarDisclosure[open] .openLabel, .calendarDisclosure:not([open]) .closeLabel { display: none; }
+.months { display: grid; gap: .75rem; }
+.month {
+  table-layout: fixed;
+  border-spacing: .125rem;
+  inline-size: 100%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: .75rem;
+  padding: .25rem;
+}
+.month caption { font-size: 1rem; text-align: start; font-weight: 700; margin-bottom: .25rem; }
+.month th { font-weight: 500; font-size: .6875rem; color: var(--color-muted); }
+.month th, .month td { text-align: center; vertical-align: top; }
+.month td { font-size: .8125rem; line-height: 1.55; border-radius: .375rem; }
+.month td[data-mark] { font-weight: 700; background: #e7f5ed; }
+.month td[data-mark='unknown'] { color: #8a3e09; background: #fff0df; }
+.month td[data-mark='conflict'] { color: #741c18; background: #fcedee; }
+.labStroke { display: block; inline-size: 1em; block-size: .17em; margin: -.18em auto .15em; border-top: 2px solid currentColor; border-radius: 50%; transform: rotate(-8deg); }
+.calendarKey { color: var(--color-muted); font-size: .8125rem; margin-block-start: .375rem; }
+.srOnly { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+
+@media (forced-colors: active) {
+  .badge, .month td[data-mark] { border: 1px solid CanvasText; }
+}

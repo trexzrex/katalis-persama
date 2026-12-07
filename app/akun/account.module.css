@@ -1,10 +1,19 @@
 .account {
   display: grid;
   align-content: start;
-  justify-items: start;
-  gap: 1.25rem;
-  inline-size: min(100% - var(--gutter) * 2, 28rem);
+  gap: clamp(1.5rem, 1.1rem + 1.25vw, 2rem);
+  inline-size: min(100% - var(--gutter) * 2, 44rem);
   margin-inline: auto;
+}
+
+.account[data-account-home] {
+  inline-size: min(100% - var(--gutter) * 2, var(--content-max));
+  padding-block: 1.5rem;
+  gap: 2rem;
+}
+
+@media (min-width: 900px) {
+  .account[data-account-home] { padding-block-start: 2rem; }
 }
 
 .heading {
@@ -13,7 +22,7 @@
 }
 
 .heading h1 {
-  font-size: 2.375rem;
+  font-size: clamp(1.75rem, 1.4rem + 1.3vw, 2.625rem);
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
@@ -27,27 +36,7 @@
   scroll-margin-block-start: 1rem;
 }
 
-.heading p {
-  color: var(--color-muted);
-}
-
-.registrations {
-  display: grid;
-  gap: 0.5rem;
-  inline-size: 100%;
-}
-
-.registrations ul {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding-inline-start: 1.25rem;
-  overflow-wrap: anywhere;
-}
-
-.registrations li p {
-  color: var(--color-muted);
-}
+.heading p { color: var(--color-muted); font-size: .875rem; }
 
 .form {
   display: grid;
@@ -69,12 +58,21 @@
 }
 
 .form .secondary {
-  color: var(--color-prestige);
-  background: transparent;
+  --button-color: var(--color-prestige);
+  --button-surface: var(--color-white);
+  border-color: var(--color-prestige);
 }
 
-.form .secondary:hover, .form .secondary:active {
-  background: var(--color-tint);
+.account[data-account-home] .heading h1 { letter-spacing: -.01em; }
+
+@media (hover: hover) and (pointer: fine) {
+  .form .secondary:hover {
+    --button-surface: var(--color-tint);
+  }
+}
+
+.form .secondary:active {
+  --button-surface: var(--color-line);
 }
 
 .field {
@@ -83,19 +81,16 @@
 }
 
 .field label {
-  font-weight: 700;
-}
-
-.field label span {
-  font-weight: 400;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .field input {
   inline-size: 100%;
   min-block-size: 3rem;
   padding: 0.625rem 0.75rem;
-  border: 1px solid var(--color-muted);
-  border-radius: 0.375rem;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
   background: var(--color-white);
   color: var(--color-ink);
   caret-color: var(--color-prestige);
@@ -107,12 +102,231 @@
   inline-size: 100%;
   padding: 0.875rem 1rem;
   border: 1px solid var(--color-line);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-panel);
   color: var(--color-ink);
   background: var(--color-tint);
 }
 
 .notice[data-tone='error'] {
+  color: var(--color-plum);
+  background: var(--color-error-surface);
+  border-color: transparent;
+}
+
+.notice[data-tone='success'] {
+  color: var(--color-success);
+  background: var(--color-success-surface);
+  border-color: transparent;
+}
+
+.notice[data-tone='warning'] {
+  color: var(--color-warning);
+  background: var(--color-warning-surface);
+  border-color: transparent;
+}
+
+.login {
+  --login-brand: #143f3d;
+  --login-mint: #eff7f3;
+  --login-ring: #c6ded5;
+  --login-ring-surface: #e5f2ed;
+  --login-border: #bfdcd2;
+  --login-ruby: #c72b40;
+  --login-brand-muted: #bedbd5;
+  --login-diamonds: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Cpath d='M15 5l10 10-10 10L5 15zm23 23 10 10-10 10-10-10zM-6 28l10 10-10 10' fill='none' stroke='%23dcece5'/%3E%3C/svg%3E");
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  flex: 1;
+  min-inline-size: 0;
+  padding: calc(1rem + env(safe-area-inset-top, 0px)) var(--gutter)
+    calc(3rem + env(safe-area-inset-bottom, 0px));
+  background-color: var(--login-mint);
+  background-image: radial-gradient(circle 3.25rem at calc(100% - .25rem) 7.125rem, var(--login-ring-surface) 28px, var(--login-ring) 29px, var(--login-ring-surface) 30px 41px, var(--login-ring) 42px, var(--login-ring-surface) 43px 52px, transparent 53px),
+    radial-gradient(circle 5.125rem at .875rem calc(100% - .4375rem), var(--login-ring-surface) 58px, var(--login-ring) 59px, var(--login-ring-surface) 60px 71px, var(--login-ring) 72px, var(--login-ring-surface) 73px 82px, transparent 83px),
+    var(--login-diamonds);
+  background-size: 100% 100%, 100% 100%, 2.125rem 2.125rem;
+}
+
+.loginBrand {
+  --reaction-upper: #649e91;
+  --reaction-lower: var(--color-hammam);
+  isolation: isolate;
+  position: relative;
+  padding: 1.125rem 1.25rem 0.5rem;
+  border-radius: var(--radius-panel);
+  background: var(--login-brand);
+  color: var(--color-white);
+  overflow: hidden;
+}
+
+.brandTag {
+  display: none;
+}
+
+.brandMark {
+  display: block;
+  inline-size: 2.625rem;
+}
+
+.brandAccent {
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: -2rem;
+  inset-block-end: -1.375rem;
+  inline-size: min(56%, 10rem);
+  opacity: 0.25;
+}
+
+.brandName {
+  margin-block-start: 0.375rem;
+  font: 700 1.75rem/1.1 var(--font-heading);
+  letter-spacing: -0.03em;
+}
+
+.brandSchool {
+  color: var(--login-brand-muted);
+  font-size: 0.75rem;
+}
+
+.loginSurface {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+}
+
+.loginCard {
+  display: grid;
+  gap: 1rem;
+  inline-size: min(100%, 30rem);
+  padding: 1.75rem clamp(1rem, 6vw, 1.5rem);
+  border: 1px solid var(--login-border);
+  border-radius: var(--radius-panel);
   background: var(--color-white);
-  border-color: var(--color-muted);
+}
+
+.loginCard .heading {
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.loginCard .heading h1 {
+  font-size: 1.875rem;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.loginCard .heading::after {
+  content: '';
+  inline-size: 4.625rem;
+  block-size: 0.625rem;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 10'%3E%3Cpath d='M0 5h26m22 0h26M37 0l5 5-5 5-5-5z' fill='none' stroke='%23649e91'/%3E%3C/svg%3E");
+}
+
+.loginCard .field input {
+  background: #fcfefd;
+}
+
+.loginCard .form {
+  gap: 1rem;
+}
+
+.loginCard .submit {
+  text-transform: uppercase;
+}
+
+.loginCard .submit:not(:hover, :active) {
+  --button-surface: var(--login-ruby);
+}
+
+@media (max-width: 767px) {
+  .login {
+    padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+  }
+
+  .loginBrand { padding-block: 1.25rem .75rem; }
+  .brandName { margin-block-start: .75rem; line-height: 1.03; }
+  .brandSchool { font-size: .75rem; line-height: 1.35; }
+  .loginCard {
+    padding-block: 1.75rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .brandMark { transform: translate(-.375rem, .375rem); }
+  .loginBrand :is(.brandName, .brandSchool) { transform: translateY(.375rem); }
+}
+
+@media (min-width: 768px) {
+  .login {
+    grid-template-columns: minmax(0, 0.41fr) minmax(0, 0.59fr);
+    align-content: stretch;
+    gap: 1.25rem;
+    padding: calc(1rem + env(safe-area-inset-top, 0px))
+      max(1rem, env(safe-area-inset-right, 0px))
+      calc(1rem + env(safe-area-inset-bottom, 0px))
+      max(1rem, env(safe-area-inset-left, 0px));
+    background: var(--color-surface);
+  }
+
+  .loginBrand {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 1.5rem;
+    padding: clamp(2rem, 3.4vw, 3.125rem);
+  }
+
+  .brandTag {
+    display: block;
+    color: var(--login-brand-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .brandIdentity {
+    align-self: center;
+  }
+
+  .brandMark {
+    inline-size: min(100%, 28.75rem);
+  }
+
+  .brandName {
+    margin-block-start: 0.75rem;
+    font-size: clamp(2.125rem, 5.35vw, 4.75rem);
+  }
+
+  .brandSchool {
+    margin-block-start: 0.5rem;
+    font-size: clamp(1rem, 1.25vw, 1.125rem);
+  }
+
+  .brandAccent {
+    display: none;
+  }
+
+  .loginSurface {
+    padding: 1.5rem clamp(1.5rem, 4vw, 3rem);
+    border-radius: var(--radius-panel);
+    background-color: var(--login-mint);
+    background-image: radial-gradient(circle 7.9375rem at right 1.8125rem top .5625rem, var(--login-ring-surface) 103px, var(--login-ring) 104px, var(--login-ring-surface) 105px 116px, var(--login-ring) 117px, var(--login-ring-surface) 118px 127px, transparent 128px),
+      radial-gradient(circle 8.125rem at left 2.875rem bottom 1.5625rem, var(--login-ring-surface) 106px, var(--login-ring) 107px, var(--login-ring-surface) 108px 119px, var(--login-ring) 120px, var(--login-ring-surface) 121px 130px, transparent 131px),
+      var(--login-diamonds);
+    background-size: 100% 100%, 100% 100%, 2.875rem 2.875rem;
+  }
+
+  .loginCard {
+    padding: 2.5rem clamp(1.5rem, 3.3vw, 3rem);
+  }
+
+  .loginCard .heading {
+    gap: 1.25rem;
+  }
+
+  .loginCard .heading::after { transform: translateY(-.25rem); }
+
+  .loginCard .heading h1 {
+    font-size: 2.625rem;
+  }
 }

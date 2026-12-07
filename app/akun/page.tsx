@@ -2,15 +2,18 @@ import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import {
-  REGISTRATION_RESULT, registrationConfig, registrationDecisionLabel, registrationPath, requestRegistrationList,
+  REGISTRATION_RESULT, registrationConfig, registrationPath, requestRegistrationList,
 } from '../../lib/competition-registration'
 import { APPLICATION_RESULT, applicationConfig } from '../../lib/school-application'
 import { portalDestination } from '../../lib/portal-destination'
-import { isSession, studentAuthConfig, studentCookie } from '../../lib/student-auth'
+import { ACCOUNT_RESULT_ID, isSession, studentAuthConfig, studentCookie } from '../../lib/student-auth'
 import { portalAccess } from '../../lib/student-portal'
+import { ReactionMark } from '../brand'
+import { PortalIcon } from '../portal-icons'
 import site from '../site.module.css'
 import { AccountForm, AccountScreen, NisField, PasswordField } from './account-ui'
-import styles from './account.module.css'
+import { DecisionBadge } from './decision-badge'
+import applications from './applications.module.css'
 
 export const metadata: Metadata = { title: 'Akun siswa' }
 
@@ -25,11 +28,11 @@ const messages = {
   sessionEnded: ended,
 } as const
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ pesan?: string | string[]; lanjut?: string | string[]; daftar?: string | string[]; tujuan?: string | string[] }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ pesan?: string | string[]; lanjut?: string | string[]; daftar?: string | string[]; tujuan?: string | string[]; ulang?: string | string[] }> }) {
   const config = studentAuthConfig()
   if (!config) notFound()
 
-  const { pesan, lanjut, daftar, tujuan } = await searchParams
+  const { pesan, lanjut, daftar, tujuan, ulang } = await searchParams
   const target = portalDestination(tujuan)
   const application = lanjut === 'pengajuan' && applicationConfig() !== null
   const registrationSettings = registrationConfig()
@@ -41,30 +44,81 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     if (target && !registration && !application) redirect(target)
     const session = (await cookies()).get(studentCookie(config).name)?.value
     const list = registrationSettings && isSession(session) ? await requestRegistrationList(registrationSettings, session) : null
+    const entries = list?.status === 'listed' ? list.entries : []
+    const listFailed = list?.status === 'unavailable' || list?.status === 'invalid'
     return (
-      <AccountScreen title="Akun siswa" lead="Kamu sudah masuk ke KATALIS.">
+      <AccountScreen account resultInContent={listFailed} title="Akun siswa" lead="SMK SMAK Makassar">
         {application && <a className={site.button} href={APPLICATION_RESULT}>Lanjut ke pengajuan uji</a>}
         {registration && <a className={site.button} href={`${registration}#${REGISTRATION_RESULT}`}>Lanjut ke pengajuan lomba</a>}
-        {list?.status === 'listed' && (
-          <section className={styles.registrations} aria-labelledby="judul-pengajuan">
+        <div className={applications.accountColumns}>
+          <div className={applications.accountHistory}>
+            <section className={applications.accountSection} aria-labelledby="judul-pengajuan">
             <h2 id="judul-pengajuan">Pengajuan lomba</h2>
-            {list.entries.length ? (
-              <ul>
-                {list.entries.map(({ slug, title, decision }) => (
-                  <li key={slug}>
-                    <a className={site.textLink} href={`${registrationPath(slug)}#${REGISTRATION_RESULT}`}>{title}</a>
-                    <p>{registrationDecisionLabel[decision]}</p>
+            {entries.length ? (
+              <ul className={applications.entryList} role="list">
+                {entries.map(({ slug, title, decision }) => (
+                  <li key={slug} className={`${applications.card} ${applications.entry}`}>
+                    <div className={applications.entryTitle}>
+                      <h3>{title}</h3>
+                    </div>
+                    <DecisionBadge decision={decision} />
+                    <div className={applications.entryAction}>
+                      <a className={applications.actionLink} aria-label={`Lihat bukti pengajuan ${title}`} href={`${registrationPath(slug)}#${REGISTRATION_RESULT}`}>Lihat bukti pengajuan</a>
+                    </div>
                   </li>
                 ))}
               </ul>
-            ) : <p>Belum ada pengajuan lewat sekolah.</p>}
+            ) : list?.status === 'listed' ? (
+              <>
+                <div className={`${applications.card} ${applications.empty}`}>
+                  <h3>Belum ada pengajuan</h3>
+                  <p className={applications.muted}>Bukti akan muncul setelah KATALIS menerima pengajuanmu.</p>
+                </div>
+                <a className={applications.actionLink} href="/lomba">Buka katalog</a>
+              </>
+            ) : listFailed ? (
+              <>
+                <div className={`${applications.card} ${applications.empty}`}>
+                  <h3 id={ACCOUNT_RESULT_ID} tabIndex={-1}>Pengajuan belum bisa dimuat</h3>
+                  <p className={applications.muted}>Coba muat ulang untuk memeriksa pengajuan yang tersimpan.</p>
+                </div>
+                 <form action={`/akun#${ACCOUNT_RESULT_ID}`} method="get" aria-labelledby={ACCOUNT_RESULT_ID}>
+                   {ulang !== '1' && <input type="hidden" name="ulang" value="1" />}
+                   <button type="submit" className={`${applications.actionLink} ${applications.retry}`}>Muat ulang</button>
+                </form>
+              </>
+            ) : (
+              <>
+                <div className={`${applications.card} ${applications.empty}`}>
+                  <h3>Bukti belum bisa dilihat dari Akun</h3>
+                  <p className={applications.muted}>Akses bukti dari Akun belum tersedia.</p>
+                </div>
+                <a className={applications.actionLink} href="/lomba">Buka katalog</a>
+              </>
+            )}
+            </section>
+          </div>
+          <section className={`${applications.accountSection} ${applications.accountAccess}`} aria-labelledby="akses-akun">
+             <h2 id="akses-akun" tabIndex={-1}>Kelola akun</h2>
+             <details className={applications.support}>
+              <summary>
+                <span className={applications.supportIcon}><PortalIcon name="lock" /></span>
+                <span>Bantuan ganti kata sandi</span>
+                <PortalIcon name="chevronDown" className={applications.supportChevron} />
+              </summary>
+              <p>Hubungi petugas sekolah untuk bantuan. Kata sandi belum bisa diganti dari KATALIS.</p>
+             </details>
+            <AccountForm action="keluar" label="Keluar dari akun" labelledBy="akses-akun" secondary />
           </section>
-        )}
-        {(list?.status === 'invalid' || list?.status === 'unavailable') && (
-          <p className={styles.notice}>Status pengajuan belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.</p>
-        )}
-        <a className={site.textLink} href="/lomba">Lihat katalog lomba</a>
-        <AccountForm action="keluar" label="Keluar dari akun" labelledBy="judul-akun" secondary />
+        </div>
+        <section className={applications.about} aria-labelledby="tentang-katalis">
+          <ReactionMark className={applications.aboutMark} />
+          <h2 id="tentang-katalis">Tentang KATALIS</h2>
+          <div className={applications.aboutSchool}>
+            <p>SMK SMAK Makassar</p>
+            <p>Dikelola Persama</p>
+          </div>
+        </section>
       </AccountScreen>
     )
   }
@@ -77,10 +131,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     )
   }
 
+  const loginNotice = notice ?? (status === 'invalid' ? ended : undefined)
   return (
-    <AccountScreen title="Masuk ke KATALIS" lead="Masuk untuk melihat lomba dan kalender kelas. Isi kedua kolom dengan NIS yang sama." notice={notice ?? (status === 'invalid' ? ended : undefined)}>
+    <AccountScreen login title="MASUK" notice={loginNotice}
+      animateLoginMark={!loginNotice && pesan === undefined && lanjut === undefined && daftar === undefined && tujuan === undefined}>
       {application && <p>Gunakan NIS dan kata sandi yang diberikan sekolah.</p>}
-      <AccountForm action="masuk" label="Masuk" labelledBy="judul-akun">
+      <AccountForm action="masuk" label="MASUK" labelledBy="judul-akun">
         {application && <input type="hidden" name="lanjut" value="pengajuan" />}
         {registration && typeof daftar === 'string' && <input type="hidden" name="daftar" value={daftar} />}
         {target && <input type="hidden" name="tujuan" value={target} />}
