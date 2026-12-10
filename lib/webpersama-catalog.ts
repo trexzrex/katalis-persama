@@ -3,6 +3,7 @@ import { competitions } from './competitions'
 import { CATALOG_TEST_SLUG, isApplicationDeadline } from './competition-registration.ts'
 import { isCalendarDate } from './school-schedule'
 import { applicationConfig } from './school-application'
+import { CRYSTAL_DEMO_SLUG, crystalFixture } from './student-auth'
 
 type PublishedCompetition = {
   slug: string
@@ -62,17 +63,21 @@ function parseEntry(entry: unknown): PublishedCompetition | null {
 }
 
 async function requestCatalog(slug?: string) {
+  const demo = crystalFixture()
+  if (process.env.KATALIS_UI_CRYSTAL_DEMO === '1' && !demo) return { kind: 'disabled' } as const
+  if (demo && slug !== undefined && slug !== CRYSTAL_DEMO_SLUG) return { kind: 'missing' } as const
   const application = applicationConfig()
   const fixture = application || (process.env.NODE_ENV === 'development' && !process.env.VERCEL_ENV && process.env.KATALIS_LOCAL_CATALOG === '1')
   const token = process.env.KATALIS_CATALOG_TOKEN
   const production = process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV === 'production' && /^[a-f0-9]{64}$/.test(token ?? '')
-  if (!fixture && !production) return { kind: 'disabled' } as const
+  if (!demo && !fixture && !production) return { kind: 'disabled' } as const
 
-  const source = fixture ? 'fixture' : 'production'
-  const base = application ? 'http://127.0.0.1:3117' : fixture ? 'http://127.0.0.1:3101' : 'https://persama.my.id'
+  const source = demo ? 'crystal-demo' : fixture ? 'fixture' : 'production'
+  const base = demo?.origin ?? (application ? 'http://127.0.0.1:3117' : fixture ? 'http://127.0.0.1:3101' : 'https://persama.my.id')
   const path = slug === undefined ? '' : `/${encodeURIComponent(slug)}`
   try {
-    const response = await fetch(`${base}/api/katalis/v1/lomba${path}`, {
+    const requestService = demo?.request ?? fetch
+    const response = await requestService(`${base}/api/katalis/v1/lomba${path}`, {
       headers: production ? { Authorization: `Bearer ${token}` } : undefined,
       cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(fixture ? 8_000 : 4_000),
     })
@@ -94,6 +99,7 @@ export async function listPublishedCompetitions() {
     : data.entries
   const parsed = entries.map(parseEntry)
   if (parsed.some(entry => entry === null)) return { kind: 'unavailable' } as const
+  if (result.source === 'crystal-demo' && (parsed.length !== 1 || parsed[0]?.slug !== CRYSTAL_DEMO_SLUG)) return { kind: 'unavailable' } as const
   return { kind: 'ready', entries: parsed.filter(entry => entry !== null), source: result.source } as const
 }
 

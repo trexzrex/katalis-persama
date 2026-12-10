@@ -20,7 +20,7 @@ const development = { NODE_ENV: 'development', VERCEL_ENV: undefined, KATALIS_LO
 const live = { NODE_ENV: 'production', VERCEL_ENV: 'production', KATALIS_STUDENT_LIVE: '1', KATALIS_LOCAL_STUDENT: undefined }
 
 function setEnvironment(t, overrides = {}) {
-  for (const [key, value] of Object.entries({ KATALIS_CATALOG_TOKEN: undefined, KATALIS_STUDENT_LIVE: undefined, NODE_TLS_REJECT_UNAUTHORIZED: undefined, ...development, ...overrides })) {
+  for (const [key, value] of Object.entries({ KATALIS_UI_CRYSTAL_DEMO: undefined, KATALIS_CATALOG_TOKEN: undefined, KATALIS_STUDENT_LIVE: undefined, NODE_TLS_REJECT_UNAUTHORIZED: undefined, ...development, ...overrides })) {
     const before = process.env[key]
     if (value === undefined) delete process.env[key]
     else process.env[key] = value
@@ -67,6 +67,14 @@ test('mutations reject missing, opaque, or wrong Origin regardless of request ho
 test('live account routes require verified TLS', async t => {
   setEnvironment(t, { ...live, NODE_TLS_REJECT_UNAUTHORIZED: '0' })
   assert.equal((await submit('masuk', { origin: production })).status, 404)
+})
+
+test('CRYSTAL flag alone cannot connect sign-in to live accounts', async t => {
+  setEnvironment(t, { ...live, KATALIS_UI_CRYSTAL_DEMO: '1', VERCEL: undefined })
+  const service = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok', session }))
+  const response = await submit('masuk', { origin: production, ip: '203.0.113.7', fields: { nis: '000101', password: '000101' } })
+  assert.equal(response.status, 404)
+  assert.equal(service.mock.callCount(), 0)
 })
 
 for (const [description, overrides] of [

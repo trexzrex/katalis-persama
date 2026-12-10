@@ -23,10 +23,10 @@ const packedSchedule = gzipSync(JSON.stringify({
     events: [], labLabels: ['Lab contoh'], missingBlockSchedule: { start: '2027-01-01', end: '2027-06-30' } },
 })).toString('base64')
 
-function live(t) {
+function live(t, overrides = {}) {
   for (const [key, value] of Object.entries({ NODE_ENV: 'production', VERCEL_ENV: 'production',
     KATALIS_STUDENT_LIVE: '1', KATALIS_STUDENT_TOKEN: token, KATALIS_LOCAL_STUDENT: undefined,
-    KATALIS_LOCAL_APPLICATION: undefined, KATALIS_CATALOG_TOKEN: 'c'.repeat(64), KATALIS_PUBLISHED_SCHEDULE: packedSchedule })) {
+    KATALIS_LOCAL_APPLICATION: undefined, KATALIS_UI_CRYSTAL_DEMO: undefined, KATALIS_CATALOG_TOKEN: 'c'.repeat(64), KATALIS_PUBLISHED_SCHEDULE: packedSchedule, ...overrides })) {
     const before = process.env[key]
     if (value === undefined) delete process.env[key]
     else process.env[key] = value
@@ -79,6 +79,43 @@ test('registration POST requires a valid contest, same origin and session; rejec
   assert.equal(badGroup.headers.get('location'), `/akun/daftar/${slug}?pesan=invalid-fields#hasil-pengajuan`)
   assert.equal(badGroup.headers.get('cache-control'), 'no-store')
   assert.equal(fetch.mock.callCount(), 0)
+})
+
+test('CRYSTAL submission uses only the installed fictional service or stays closed', async t => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-09T00:00:00Z'))
+  live(t, { KATALIS_UI_CRYSTAL_DEMO: '1', VERCEL: undefined })
+  const network = t.mock.method(globalThis, 'fetch', async () => { throw Error('Unexpected network request') })
+  const { POST } = await import('../app/akun/daftar/[slug]/kirim/route.ts')
+  const { registrationRevision } = await import('../lib/competition-registration.ts')
+  const slug = 'crystal-oktan-itb-2027'
+  const origin = 'http://localhost:3315'
+  const applicationDeadline = '2026-12-18T12:00'
+  const attendanceStages = [{ name: 'Penyisihan', date: '2027-01-10' }, { name: 'Jika lolos: Final', date: '2027-01-31' }]
+  const revisi = registrationRevision(session, slug, applicationDeadline, attendanceStages)
+  const submit = (from = origin) => POST(new NextRequest(`${origin}/akun/daftar/${slug}/kirim`, {
+    method: 'POST', headers: { Origin: from, Cookie: `katalis-session=${session}` },
+    body: new URLSearchParams({ kelas: 'X-A1', revisi }),
+  }), { params: Promise.resolve({ slug }) })
+
+  assert.equal((await submit(site)).status, 404, 'demo flag cannot select the live service')
+
+  delete process.env.VERCEL_ENV
+  const entry = { slug, title: 'CRYSTAL — Simulasi lokal', category: 'Sains', summary: '', description: '', organizer: '', requirements: '',
+    fee: null, sourceUrl: 'https://example.test/crystal-simulasi', registrationMode: 'sekolah', registrationUrl: null,
+    registrationDeadline: '2027-01-03', applicationDeadline, attendanceStages }
+  const request = t.mock.fn(async url => Response.json(url.endsWith(`/lomba/${slug}`) ? entry : { status: 'closed' }))
+  globalThis.katalisCrystalFixture = { origin, request }
+  t.after(() => { delete globalThis.katalisCrystalFixture })
+  assert.equal((await submit(site)).status, 403)
+  assert.equal((await submit()).headers.get('location'), `/akun/daftar/${slug}#hasil-pengajuan`)
+  assert.deepEqual(request.mock.calls.map(call => call.arguments[0]), [
+    `${origin}/api/katalis/v1/lomba/${slug}`, `${origin}/api/katalis/v1/pendaftaran`,
+  ])
+  const submitted = JSON.parse(request.mock.calls[1].arguments[1].body)
+  assert.equal(submitted.action, 'submit')
+  assert.equal(submitted.result.status, 'unknown')
+  assert.deepEqual(submitted.result.dates.map(({ date }) => date), ['2027-01-10', '2027-01-31'])
+  assert.equal(network.mock.callCount(), 0)
 })
 
 test('only server-calculated attendance reaches Webpersama, with no student data in redirect', async t => {

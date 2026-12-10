@@ -1,0 +1,291 @@
+.page,
+.received {
+  --aspirasi-mint: #e2f0eb;
+  --aspirasi-teal: #20635c;
+  --aspirasi-error: #a32239;
+  line-height: 1.45;
+}
+
+.page {
+  display: grid;
+  align-content: start;
+  padding-block: 1.375rem 1.625rem;
+}
+
+.intro h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.intro p {
+  margin-block-start: 0.625rem;
+  color: var(--color-muted);
+}
+
+.privacy {
+  min-block-size: 11.0625rem;
+  margin-block-start: 1.25rem;
+  padding: 0.9375rem 0.875rem 1.125rem;
+  border-radius: 0.875rem;
+  background: var(--aspirasi-mint);
+  font-size: 0.875rem;
+}
+
+.recipient {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0.625rem;
+  min-block-size: 4.75rem;
+}
+
+.recipient svg {
+  inline-size: 1.25rem;
+  block-size: 1.375rem;
+  color: var(--aspirasi-teal);
+}
+
+.recipient h2 {
+  font: 700 1rem/1.45 var(--font-body);
+}
+
+.recipient p {
+  margin-block-start: 0.125rem;
+  color: var(--color-muted);
+}
+
+.recipient .previewNote {
+  margin-block: 0.375rem 0.75rem;
+  color: var(--aspirasi-teal);
+  font-weight: 700;
+}
+
+.direct {
+  padding-block-start: 0.9375rem;
+  border-block-start: 1px solid #adcfc4;
+}
+
+.form {
+  min-inline-size: 0;
+  margin-block-start: 1.625rem;
+}
+
+.identities {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.identities legend {
+  margin-block-end: 0.5625rem;
+  padding: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.options {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.option {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  align-content: start;
+  gap: 0.75rem;
+  min-block-size: 5.1875rem;
+  padding: 0.625rem 0.75rem 0.5rem;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  cursor: pointer;
+}
+
+.option:has(:checked) {
+  border-color: var(--aspirasi-teal);
+  outline: 1px solid var(--aspirasi-teal);
+  outline-offset: -2px;
+  background: var(--aspirasi-mint);
+}
+
+.option[data-unavailable] {
+  cursor: default;
+}
+
+.option:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.option input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0.3125rem 0 0;
+  accent-color: var(--aspirasi-teal);
+}
+
+.optionHint,
+.identityHint,
+.accountName dt {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.optionHint {
+  display: block;
+  margin-block-start: 0.1875rem;
+}
+
+.identityHint {
+  margin-block-start: 0.125rem;
+}
+
+.accountName {
+  margin-block-start: 1.5rem;
+}
+
+.accountName dd {
+  margin-block-start: 0.3125rem;
+  font-weight: 700;
+}
+
+.message {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 1.5rem;
+}
+
+.message label {
+  font-weight: 700;
+}
+
+.message textarea {
+  inline-size: 100%;
+  min-block-size: 7.625rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  background: var(--color-white);
+  font: inherit;
+  resize: vertical;
+}
+
+.message textarea::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.message textarea[aria-invalid] {
+  border-color: var(--aspirasi-error);
+}
+
+.error {
+  margin-block-start: 0.25rem;
+  color: var(--aspirasi-error);
+  font-size: 0.875rem;
+}
+
+.retry {
+  margin-block-start: 1rem;
+  padding: 0.875rem;
+  border-radius: var(--radius-control);
+  background: var(--color-error-surface);
+}
+
+.retry strong {
+  color: var(--aspirasi-error);
+}
+
+.send,
+.another {
+  justify-content: center;
+  min-block-size: 3rem;
+  margin-block-start: 1.25rem;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.send {
+  inline-size: 100%;
+}
+
+.received {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding-block: 3.9375rem 2.5rem;
+  text-align: center;
+}
+
+.envelope {
+  color: var(--aspirasi-teal);
+}
+
+.envelopeHalo {
+  fill: var(--aspirasi-mint);
+}
+
+.received h1 {
+  margin-block-start: 1.3125rem;
+  font-size: 1.625rem;
+  line-height: 1.25;
+}
+
+.received p {
+  max-inline-size: 37.5rem;
+  margin-block-start: 1.8125rem;
+  color: var(--color-muted);
+}
+
+.another {
+  min-inline-size: min(100%, 13.1875rem);
+  margin-block-start: 3.125rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  background: var(--color-white);
+  font-weight: 700;
+}
+
+@media (min-width: 52rem) {
+  .page {
+    grid-template: 'intro privacy' auto 'form privacy' auto / minmax(0, 668fr) minmax(0, 380fr);
+    column-gap: clamp(1.75rem, 5vw, 4.5rem);
+    align-items: start;
+    padding-block: 3.4375rem 3rem;
+  }
+
+  .intro { grid-area: intro; }
+  .intro h1 { font-size: 2.625rem; }
+  .intro p { font-size: 1.125rem; }
+
+  .privacy {
+    grid-area: privacy;
+    min-block-size: 12.1875rem;
+    margin: 0;
+    padding-inline: 1.375rem;
+  }
+
+  .form {
+    grid-area: form;
+    margin-block-start: 2.375rem;
+  }
+
+  .identities legend { font-size: 1.125rem; }
+
+  .options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .identityHint { margin-block-start: 0.625rem; }
+  .accountName { margin-block-start: 2rem; }
+  .send { inline-size: min(100%, 11.75rem); }
+
+  .received { padding-block-start: 6.8125rem; }
+  .received h1 { font-size: 2.3125rem; }
+}

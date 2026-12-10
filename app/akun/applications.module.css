@@ -395,6 +395,86 @@
 .calendarKey { color: var(--color-muted); font-size: .8125rem; margin-block-start: .375rem; }
 .srOnly { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 
+.applicationPage[data-crystal-form] {
+  inline-size: min(100% - (2 * var(--gutter)), 32rem);
+  gap: .75rem;
+  padding-block-end: 2rem;
+  line-height: 1.4;
+}
+
+[data-crystal-form] .formContent, [data-crystal-form] .month { position: relative; }
+[data-crystal-form] .back { font-size: .9375rem; }
+/* The login fragment focuses the heading without scrolling past the logo and back link. */
+[data-crystal-form] .applicationTitle h1:target {
+  scroll-margin-block-start: calc(10rem + env(safe-area-inset-top, 0px));
+}
+[data-crystal-form] .deadline { margin-block-start: .5rem; }
+[data-crystal-form] .formContent { gap: .875rem; padding: .875rem .9375rem; }
+[data-crystal-form] .formName { padding-block-end: .875rem; }
+[data-crystal-form] .formName dd { margin-block: 0; }
+[data-crystal-form] .calendarSection { gap: .5rem; }
+[data-crystal-form] .groupForm { gap: .25rem; }
+[data-crystal-form] .calendarSection > .muted { font-size: .8125rem; }
+.selectField { position: relative; inline-size: 100%; }
+.selectField select { appearance: none; cursor: pointer; padding-inline: .75rem 2rem; }
+.selectField svg { position: absolute; inset-inline-end: .625rem; inset-block-start: 50%; transform: translateY(-50%); pointer-events: none; }
+.selectField select:invalid { color: var(--color-muted); }
+.demoPhoneField { display: grid; gap: .5rem; inline-size: 100%; }
+.demoPhoneInput {
+  min-block-size: 3rem;
+  padding: .5rem .75rem;
+  font: inherit;
+  text-align: start;
+  color: var(--color-prestige);
+  background: var(--color-white);
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+[data-crystal-form] .result[data-status='unknown'] {
+  --badge-ink: #214e73;
+  --badge-surface: #e9f2fb;
+  --badge-line: #b7d5ec;
+  border-radius: .625rem;
+}
+[data-crystal-form] .result[data-status='unknown'] :is(p, ul) { grid-column: 2; }
+.monthCard { padding: .625rem .6875rem 1.125rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); }
+.monthCard .month { padding: 0; border: 0; border-spacing: 0; background: transparent; }
+.monthCard .month caption { margin-block-end: .5625rem; }
+.monthCard .month th { font-size: .75rem; }
+.monthCard .month tbody td { block-size: 2.0625rem; padding: 0; line-height: 1.5; }
+[data-crystal-form] .month td[data-mark='unknown'] { color: inherit; background: transparent; }
+[data-crystal-form] .uncertaintyMark { display: block; color: #744009; line-height: 1; }
+[data-crystal-form] .monthLegend { padding: .5rem 0 .25rem; border-block-start: 1px solid var(--color-line); border-radius: 0; text-align: start; }
+.monthLegend ul { padding: 0; list-style: none; }
+.monthLegend li { display: flex; align-items: baseline; gap: .625rem; font-size: .75rem; color: var(--color-muted); }
+.monthLegend li:first-child { color: var(--color-plum); font-weight: 700; }
+.monthLegend li:nth-child(2) { color: #744009; }
+.legendMarker { flex: 0 0 1.625rem; text-align: center; font-size: 1rem; line-height: 1.2; }
+.legendMarker .labStroke { inline-size: 100%; border-block-start: .25rem solid var(--color-ruby); }
+.monthLegend p { margin-block-start: .625rem; }
+
+@media (max-width: 767px) {
+  [data-crystal-form] .formCard { gap: .8125rem; }
+}
+
+@media (min-width: 900px) {
+  .applicationPage[data-crystal-form] .applicationHeader,
+  [data-crystal-form] .formLayout { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; gap: .5rem; }
+  [data-crystal-form] .formContent { display: grid; }
+  [data-crystal-form] .formCard, [data-crystal-form] .calendarSection { grid-area: auto; padding: 0; border: 0; background: transparent; }
+  [data-crystal-form] .mobileCheckHeading { display: block; }
+  [data-crystal-form] .desktopCheckHeading, [data-crystal-form] .desktopAccount, [data-crystal-form] .formLayout::after { display: none; }
+  [data-crystal-form] .formActions, [data-crystal-form] .formNotices, [data-crystal-form] .mobileAccount { grid-area: auto; }
+  [data-crystal-form] .formActions { justify-self: stretch; padding: 0; }
+  [data-crystal-form] .submitForm { display: grid; gap: .5rem; }
+  [data-crystal-form] .submitForm button { inline-size: 100%; min-inline-size: 0; }
+  [data-crystal-form] .mobileAccount { display: flex; margin: 0; }
+  .monthCard { padding-block-end: 1.375rem; }
+}
+
 @media (forced-colors: active) {
   .badge, .month td[data-mark] { border: 1px solid CanvasText; }
+  .selectField select { appearance: auto; padding-inline-end: .75rem; }
+  .selectField svg { display: none; }
 }

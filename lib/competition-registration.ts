@@ -14,7 +14,7 @@ export function registrationPath(slug: unknown) {
 
 export function registrationConfig() {
   const config = studentAuthConfig()
-  if (!config?.secure || process.env.KATALIS_LOCAL_APPLICATION === '1') return null
+  if (!config || (!config.secure && !config.fixture) || process.env.KATALIS_LOCAL_APPLICATION === '1') return null
   return { ...config, endpoint: new URL('pendaftaran', config.endpoint).href }
 }
 
@@ -110,8 +110,9 @@ type RegistrationConfig = NonNullable<ReturnType<typeof registrationConfig>>
 
 async function fetchRegistration(config: RegistrationConfig, request: RegistrationRequest | { action: 'list'; session: string }) {
   try {
-    const response = await fetch(config.endpoint, {
-      method: 'POST', headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
+    const requestService = config.fixture?.request ?? fetch
+    const response = await requestService(config.endpoint, {
+      method: 'POST', headers: { ...(config.fixture ? {} : { Authorization: `Bearer ${config.token}` }), 'Content-Type': 'application/json' },
       body: JSON.stringify(request), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8_000),
     })
     if (request.action === 'list' && response.status === 404) return { status: 'closed' }

@@ -24,7 +24,7 @@ function listFrom(env, response = { entries: [] }, status = 200) {
     console.log(JSON.stringify({ result, calls }))
   `], {
     cwd: root, encoding: 'utf8',
-    env: { ...process.env, NODE_ENV: 'production', VERCEL_ENV: '', VERCEL: '', KATALIS_LOCAL_CATALOG: '', KATALIS_LOCAL_APPLICATION: '', KATALIS_LOCAL_STUDENT: '', KATALIS_STUDENT_LIVE: '', KATALIS_CATALOG_TOKEN: '', KATALIS_STUDENT_TOKEN: '', TEST_SLUG: '', ...env },
+    env: { ...process.env, NODE_ENV: 'production', VERCEL_ENV: '', VERCEL: '', KATALIS_LOCAL_CATALOG: '', KATALIS_LOCAL_APPLICATION: '', KATALIS_LOCAL_STUDENT: '', KATALIS_STUDENT_LIVE: '', KATALIS_CATALOG_TOKEN: '', KATALIS_STUDENT_TOKEN: '', KATALIS_UI_CRYSTAL_DEMO: '', TEST_SLUG: '', ...env },
   })
   assert.equal(result.status, 0, result.stderr)
   return JSON.parse(result.stdout)
@@ -55,6 +55,7 @@ test('no cloud credentials or fixtures are used outside their matching environme
     { VERCEL_ENV: 'preview', KATALIS_CATALOG_TOKEN: token, KATALIS_LOCAL_CATALOG: '1' },
     { VERCEL_ENV: 'production', KATALIS_CATALOG_TOKEN: 'bad' },
     { KATALIS_CATALOG_TOKEN: token, KATALIS_LOCAL_CATALOG: '1' },
+    { VERCEL_ENV: 'production', KATALIS_CATALOG_TOKEN: token, KATALIS_UI_CRYSTAL_DEMO: '1' },
   ]) {
     assert.deepEqual(listFrom(env), { result: { kind: 'disabled' }, calls: [] })
   }

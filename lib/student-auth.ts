@@ -4,15 +4,36 @@ const HEX_SECRET = /^[0-9a-f]{64}$/
 export const SESSION_MAX_AGE = 8 * 60 * 60
 export const MAX_NIS = 20
 export const ACCOUNT_RESULT_ID = 'hasil-akun'
+export const CRYSTAL_DEMO_SLUG = 'crystal-oktan-itb-2027'
+
+type CrystalFixture = {
+  origin: string
+  request: (url: string, options: RequestInit) => Promise<Response>
+  accountName?: (session: string) => string | null
+}
+
+export function crystalFixture(env: Record<string, string | undefined> = process.env) {
+  if (env.KATALIS_UI_CRYSTAL_DEMO !== '1' || env.VERCEL || env.VERCEL_ENV) return null
+  const { katalisCrystalFixture: fixture } = globalThis as typeof globalThis & { katalisCrystalFixture?: CrystalFixture }
+  if (!fixture || typeof fixture.request !== 'function' || !/^http:\/\/(?:localhost|127\.0\.0\.1):[1-9]\d{0,4}$/.test(fixture.origin)) return null
+  return fixture
+}
 
 export type StudentAuthConfig = {
   origin: string
   endpoint: string
   secure: boolean
   token: string
+  fixture?: CrystalFixture
 }
 
 export function studentAuthConfig(env: Record<string, string | undefined> = process.env): StudentAuthConfig | null {
+  if (env.KATALIS_UI_CRYSTAL_DEMO === '1') {
+    const fixture = crystalFixture(env)
+    // A missing fixture disables the demo instead of falling back to Webpersama.
+    if (!fixture) return null
+    return { origin: fixture.origin, endpoint: `${fixture.origin}/api/katalis/v1/akun`, secure: false, token: '', fixture }
+  }
   const token = env.KATALIS_STUDENT_TOKEN
   if (!token || !HEX_SECRET.test(token) || token === env.KATALIS_CATALOG_TOKEN) return null
   if (env.NODE_ENV === 'production' && env.VERCEL_ENV === 'production') {
@@ -60,9 +81,10 @@ export function requestStudentAuth(config: StudentAuthConfig, request: LoginRequ
 export function requestStudentAuth(config: StudentAuthConfig, request: SessionRequest): Promise<SessionResult>
 export async function requestStudentAuth(config: StudentAuthConfig, request: AuthRequest): Promise<LoginResult | SessionResult> {
   try {
-    const response = await fetch(config.endpoint, {
+    const requestService = config.fixture?.request ?? fetch
+    const response = await requestService(config.endpoint, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
+      headers: { ...(config.fixture ? {} : { Authorization: `Bearer ${config.token}` }), 'Content-Type': 'application/json' },
       body: JSON.stringify(request),
       cache: 'no-store',
       redirect: 'error',

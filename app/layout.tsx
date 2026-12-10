@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import { crystalFixture } from '../lib/student-auth'
 import { portalAccess } from '../lib/student-portal'
 import { ReactionMark } from './brand'
 import { PortalNav } from './portal-nav'
@@ -16,6 +17,7 @@ export const viewport: Viewport = { viewportFit: 'cover' }
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const access = await portalAccess()
   const canBrowse = access === 'ok' || access === 'local'
+  const showAspirasi = access === 'ok' && Boolean(crystalFixture())
   return (
     <html lang="id" className={styles.viewport}>
       <body className={styles.site}>
@@ -30,7 +32,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <ReactionMark className={styles.mark} />
                     KATALIS
                   </a>
-                  <PortalNav canOpenAccount={access === 'ok'} />
+                  <PortalNav canOpenAccount={access === 'ok'} showAspirasi={showAspirasi} />
                 </>
               ) : (
                 <>
@@ -55,7 +57,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </div>
         {canBrowse && (
           <div className={styles.dockRow}>
-            <PortalNav canOpenAccount={access === 'ok'} />
+            <PortalNav canOpenAccount={access === 'ok'} showAspirasi={showAspirasi} />
           </div>
         )}
       </body>

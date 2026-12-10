@@ -176,6 +176,13 @@ test('FigCraft build preserves verified access and shows account settings withou
   const schoolHtml = await (await get(`${detail}?kelas=X-A1`, headers)).text()
   assert.match(schoolHtml, /href="\/akun\/daftar\/lomba-uji-kontrak\?kelas=X-A1">Daftar<\/a>/)
   assert.match(schoolHtml, /Persetujuan sekolah belum berarti terdaftar di panitia/)
+  assert.match(schoolHtml, /Timeline Lomba/)
+  const requirements = /<details(?![^>]*\sopen\b)[^>]*><summary>Syarat<\/summary>(.*?)<\/details>/s.exec(schoolHtml)?.[1]
+  assert.ok(requirements, 'Syarat starts closed')
+  for (const info of ['Ringkasan uji', 'Deskripsi uji', 'Panitia uji', 'Tenggat penyelenggara', 'Situs penyelenggara']) {
+    assert.ok(requirements.includes(info), `${info} remains available inside Syarat`)
+  }
+  assert.doesNotMatch(schoolHtml, /Cek bentrok jadwal|<select\b/)
   const closedIntakeHtml = await (await get('/lomba/intake-tutup-uji?kelas=X-A1', headers)).text()
   assert.match(closedIntakeHtml, /Sekolah tidak sedang menerima pengajuan/)
   assert.doesNotMatch(closedIntakeHtml, /Pengajuan belum dibuka/)
@@ -193,6 +200,7 @@ test('FigCraft build preserves verified access and shows account settings withou
   assert.doesNotMatch(unchecked, /name="revisi"/)
   const checked = await (await get(`${receipt}?kelas=X-A1`, headers)).text()
   assert.match(checked, /Bentrok — blok lab/)
+  assert.match(checked, /Cek bentrok jadwal/)
   assert.match(checked.replaceAll('<!-- -->', ''), /Final belum bisa dicek/)
   const revision = /name="revisi" value="([a-f0-9]{64})"/.exec(checked)?.[1]
   assert.ok(revision, 'checked form should supply a baseline revision')

@@ -7,12 +7,13 @@ import {
   registrationPath, registrationRevision, requestRegistration, scheduleResultLabel,
 } from '../../../../lib/competition-registration'
 import { blockAt, classGroups, checkAttendance, getClassSchedule } from '../../../../lib/school-schedule'
-import { ACCOUNT_RESULT_ID, isSession, studentCookie } from '../../../../lib/student-auth'
+import { ACCOUNT_RESULT_ID, CRYSTAL_DEMO_SLUG, isSession, studentCookie } from '../../../../lib/student-auth'
 import { portalAccess } from '../../../../lib/student-portal'
 import { getPublishedCompetition } from '../../../../lib/webpersama-catalog'
 import site from '../../../site.module.css'
 import { DecisionBadge } from '../../decision-badge'
 import styles from '../../applications.module.css'
+import { DemoGroupHint, DemoGroupSelect, DemoPhoneStep } from './demo-controls'
 
 export const metadata: Metadata = { title: 'Pengajuan lomba', robots: { index: false, follow: false } }
 
@@ -26,6 +27,7 @@ type Stage = { name: string; date: string | null }
 type CheckedStage = Stage & { status: keyof typeof scheduleResultLabel; reason: string }
 type ClassSchedule = NonNullable<ReturnType<typeof getClassSchedule>>
 const shortDay = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const januaryScheduleNote = 'Jadwal resmi sekolah untuk Januari belum tersedia.'
 
 function CheckedDates({ stages, overall }: { stages: readonly CheckedStage[]; overall: CheckedStage['status'] }) {
   return <ul className={styles.checkedDates} role="list">
@@ -38,8 +40,9 @@ function CheckedDates({ stages, overall }: { stages: readonly CheckedStage[]; ov
   </ul>
 }
 
-function ApplicationCheck({ result, schedule, groupName, focus }: {
-  result: ReturnType<typeof checkAttendance<Stage>>; schedule: ClassSchedule; groupName: string; focus: boolean
+function ApplicationCheck({ result, schedule, groupName, focus, demo, januaryUnavailable }: {
+  result: ReturnType<typeof checkAttendance<Stage>>; schedule: ClassSchedule; groupName: string
+  focus: boolean; demo: boolean; januaryUnavailable: boolean
 }) {
   const dated = result.dates.flatMap(({ date }) => date ? [date] : [])
   const multipleYears = new Set(dated.map(date => date.slice(0, 4))).size > 1
@@ -47,13 +50,15 @@ function ApplicationCheck({ result, schedule, groupName, focus }: {
     <section className={styles.result} data-status={result.status} aria-labelledby="judul-hasil-cek">
       {result.status !== 'clear' && (
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" aria-hidden="true">
-          <path d="M8 1.75 15 14H1L8 1.75ZM8 5.5v4" /><circle cx="8" cy="11.75" r=".45" />
+          {demo && result.status === 'unknown'
+            ? <><circle cx="8" cy="8" r="6.5" /><path d="M8 7.5v4M8 4.25v1" /></>
+            : <><path d="M8 1.75 15 14H1L8 1.75ZM8 5.5v4" /><circle cx="8" cy="11.75" r=".45" /></>}
         </svg>
       )}
       <h3 id="judul-hasil-cek">
-        <span id={focus ? REGISTRATION_RESULT : undefined} tabIndex={-1}>{scheduleResultLabel[result.status]} · {groupName}</span>
+        <span id={focus ? REGISTRATION_RESULT : undefined} tabIndex={-1}>{scheduleResultLabel[result.status]}{!demo && ` · ${groupName}`}</span>
       </h3>
-      {result.status !== 'clear' && (
+      {januaryUnavailable ? <p>{januaryScheduleNote} Konfirmasi ke sekolah.</p> : result.status !== 'clear' && (
         <ul className={styles.checkSummary} role="list">
           {result.dates.map((stage, index) => {
             if (stage.status === 'clear') return null
@@ -80,7 +85,7 @@ function ApplicationCheck({ result, schedule, groupName, focus }: {
           })}
         </ul>
       )}
-      {result.status === 'unknown' && <p>Konfirmasi jadwal ke sekolah.</p>}
+      {result.status === 'unknown' && !januaryUnavailable && <p>Konfirmasi jadwal ke sekolah.</p>}
     </section>
   )
 }
@@ -88,7 +93,9 @@ function ApplicationCheck({ result, schedule, groupName, focus }: {
 const weekdays = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
 const shortDays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 
-function AttendanceCalendar({ stages }: { stages: readonly (Stage | CheckedStage)[] }) {
+function AttendanceCalendar({ stages, demo, januaryUnavailable }: {
+  stages: readonly (Stage | CheckedStage)[]; demo: boolean; januaryUnavailable: boolean
+}) {
   const marks = new Map<string, 'conflict' | 'unknown' | 'clear' | 'attendance'>()
   for (const stage of stages) {
     if (!stage.date) continue
@@ -100,7 +107,7 @@ function AttendanceCalendar({ stages }: { stages: readonly (Stage | CheckedStage
   if (!months.length) return null
 
   return (
-    <details className={styles.calendarDisclosure}>
+    <details className={styles.calendarDisclosure} open={demo || undefined}>
       <summary>
         <span className={styles.openLabel}>Lihat kalender bulanan</span>
         <span className={styles.closeLabel}>Tutup kalender bulanan</span>
@@ -111,7 +118,7 @@ function AttendanceCalendar({ stages }: { stages: readonly (Stage | CheckedStage
           const last = new Date(`${day}T00:00:00Z`)
           last.setUTCMonth(last.getUTCMonth() + 1, 0)
           const { weeks } = monthView({ start: day, end: last.toISOString().slice(0, 10) }, day)
-          return (
+          const table = (
             <table key={month} className={styles.month}>
               <caption>{formatCalendarMonth(month)}</caption>
               <thead><tr>{weekdays.map((weekday, index) => <th scope="col" key={weekday} abbr={weekday}>{shortDays[index]}</th>)}</tr></thead>
@@ -122,19 +129,28 @@ function AttendanceCalendar({ stages }: { stages: readonly (Stage | CheckedStage
                     <td key={column} data-mark={mark}>
                       {date && <time dateTime={date}>{Number(date.slice(-2))}</time>}
                       {mark === 'conflict' && <span className={styles.labStroke} aria-hidden="true" />}
-                      {mark === 'unknown' && <span aria-hidden="true">?</span>}
+                      {mark === 'unknown' && <span className={styles.uncertaintyMark} aria-hidden="true">?</span>}
                       {mark && <span className={styles.srOnly}> · Wajib hadir{mark === 'attendance' ? '' : ` · ${scheduleResultLabel[mark]}`}</span>}
                     </td>
                   )
                 })}</tr>
               ))}</tbody>
+              {demo && <tfoot><tr><td colSpan={7} className={styles.monthLegend}>
+                <ul role="list">
+                  <li><span className={styles.legendMarker} aria-hidden="true"><span className={styles.labStroke} /></span>Bentrok dengan blok lab</li>
+                  <li><span className={styles.legendMarker} aria-hidden="true">?</span>Jadwal belum pasti</li>
+                  <li><span className={styles.legendMarker} aria-hidden="true">–</span>Ada catatan jadwal</li>
+                </ul>
+                {januaryUnavailable && <p>{januaryScheduleNote}</p>}
+              </td></tr></tfoot>}
             </table>
           )
+          return demo ? <div key={month} className={styles.monthCard}>{table}</div> : table
         })}
       </div>
-      <p className={styles.calendarKey}>
+      {!demo && <p className={styles.calendarKey}>
         Tanggal wajib hadir ditandai. {marksHas('conflict') && 'Coretan: bentrok blok lab. '}{marksHas('unknown') && '?: belum bisa dipastikan.'}
-      </p>
+      </p>}
     </details>
   )
 
@@ -143,7 +159,14 @@ function AttendanceCalendar({ stages }: { stages: readonly (Stage | CheckedStage
   }
 }
 
-function GroupPicker({ path, schedule, error }: { path: string; schedule?: ClassSchedule; error?: string }) {
+function GroupPicker({ path, schedule, error, demo }: { path: string; schedule?: ClassSchedule; error?: string; demo?: boolean }) {
+  if (demo) return (
+    <form action={`${path}#${REGISTRATION_RESULT}`} method="get" className={styles.groupForm} aria-label="Cek jadwal kelompok" autoComplete="off">
+      <DemoGroupSelect group={error ? undefined : schedule?.id} errorId={error ? 'galat-kelompok' : undefined} />
+      {error && <p id="galat-kelompok" className={styles.error}>{error}</p>}
+    </form>
+  )
+
   return (
     <form action={`${path}#${REGISTRATION_RESULT}`} method="get" className={styles.groupForm} aria-label="Cek jadwal kelompok" autoComplete="off">
       <label htmlFor="kelas">Kelompok kelas (wajib)</label>
@@ -170,10 +193,10 @@ function GroupPicker({ path, schedule, error }: { path: string; schedule?: Class
 }
 
 export default async function RegistrationPage({ params, searchParams }: PageProps<'/akun/daftar/[slug]'>) {
-  const [{ slug }, { kelas, pesan, ulang }] = await Promise.all([params, searchParams])
+  const [{ slug }, { kelas, pesan, ulang, simulasi }] = await Promise.all([params, searchParams])
   const path = registrationPath(slug)
   const config = registrationConfig()
-  if (!config || !path) notFound()
+  if (!config || !path || (config.fixture && slug !== CRYSTAL_DEMO_SLUG)) notFound()
 
   const access = await portalAccess()
   const login = `/akun?daftar=${slug}`
@@ -189,7 +212,8 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
   ])
   if (result.status === 'invalid') redirect(`${login}&pesan=sessionEnded#${ACCOUNT_RESULT_ID}`)
 
-  const entry = competition.kind === 'ready' && competition.source === 'production' ? competition.entry : null
+  const demo = Boolean(config.fixture)
+  const entry = competition.kind === 'ready' && competition.source === (demo ? 'crystal-demo' : 'production') ? competition.entry : null
   const receipt = result.status === 'received' ? result.receipt : null
   const decision = result.status === 'received' ? result.decision : undefined
   const saveUncertain = pesan === 'unavailable'
@@ -199,18 +223,32 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
 
   const canApply = result.status === 'open' && isUpcomingApplicationDeadline(result.deadline) && entry?.registrationMode === 'sekolah' &&
     entry.applicationDeadline === result.deadline && classGroups.length > 0
-  const schedule = getClassSchedule(kelas)
-  const groupName = schedule ? `${schedule.grade} ${schedule.group}` : ''
+  const schedule = demo && kelas !== 'X-A1' ? undefined : getClassSchedule(kelas)
+  const groupName = schedule ? (demo ? 'Contoh A' : `${schedule.grade} ${schedule.group}`) : ''
   const groupError = canApply && (pesan === 'invalid-fields' || (kelas !== undefined && !schedule)) ? notices['invalid-fields'] : undefined
   const checked = canApply && schedule && entry && !groupError && !saveUncertain ? checkAttendance(schedule, entry.attendanceStages) : undefined
+  const januaryUnavailable = demo && checked?.status === 'unknown' && checked.dates.length > 0 && checked.dates.every(stage =>
+    stage.date?.slice(5, 7) === '01' && stage.reason.startsWith('Jadwal blok per kelas semester genap belum terbit.'))
   const stages = checked?.dates ?? entry?.attendanceStages ?? []
   const notice = typeof pesan === 'string' && Object.hasOwn(notices, pesan) ? notices[pesan as keyof typeof notices] : groupError
   const uncertain = !receipt && (result.status === 'unavailable' || competition.kind === 'unavailable' ||
     (result.status === 'open' && isUpcomingApplicationDeadline(result.deadline) && !canApply))
   const showForm = canApply && entry && result.status === 'open' && !saveUncertain
+  if (demo && showForm && simulasi === 'telepon') {
+    const continueTo = schedule ? `${path}?${new URLSearchParams({ kelas: schedule.id })}` : path
+    return (
+      <main id="konten" tabIndex={-1} className={`${site.main} ${styles.applicationPage} ${styles.receiptPage}`}>
+        <a className={styles.actionLink} href={`/lomba/${slug}`}>Kembali</a>
+        <h1>Kelola akun</h1>
+        <DemoPhoneStep continueTo={continueTo} />
+        <p className={styles.muted}>Simulasi desain · Tidak menyimpan data nyata</p>
+        <noscript><a className={styles.actionLink} href={continueTo}>Lanjut ke formulir pengajuan</a></noscript>
+      </main>
+    )
+  }
 
   return (
-    <main id="konten" tabIndex={-1} className={`${site.main} ${styles.applicationPage} ${receipt ? styles.receiptPage : ''}`}>
+    <main id="konten" tabIndex={-1} className={`${site.main} ${styles.applicationPage} ${receipt ? styles.receiptPage : ''}`} data-crystal-form={demo && showForm || undefined}>
       <header className={styles.applicationHeader}>
         <a className={`${styles.actionLink} ${styles.back}`} href={receipt ? '/akun' : entry ? `/lomba/${slug}` : '/lomba'}>
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M14 8H3m5-5L3 8l5 5" /></svg>
@@ -221,11 +259,12 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
             {receipt ? 'Bukti pengajuan' : 'Formulir pengajuan'}
           </h1>
           {entry && <p className={styles.competitionTitle}>{entry.title}</p>}
+          {demo && <p className={styles.muted}>Simulasi · Bukan pengajuan nyata</p>}
         </div>
         {!receipt && canApply && result.status === 'open' && (
           <dl className={styles.deadline}>
             <dt>Tenggat sekolah</dt>
-            <dd><time dateTime={`${result.deadline}:00+08:00`}>{formatApplicationDeadline(result.deadline)}</time></dd>
+            <dd><time dateTime={`${result.deadline}:00+08:00`}>{formatApplicationDeadline(result.deadline).replace(' pukul ', ', ')}</time></dd>
           </dl>
         )}
       </header>
@@ -234,7 +273,7 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
         <>
           <section className={`${styles.card} ${styles.receiptCard}`} aria-labelledby={REGISTRATION_RESULT}>
             <h2 id={REGISTRATION_RESULT} tabIndex={-1}>Pengajuan tercatat di KATALIS</h2>
-            <p className={styles.receiptMeta}>Kelompok {receipt.group.replace('-', ' ')}
+            <p className={styles.receiptMeta}>Kelompok {demo ? 'Contoh A' : receipt.group.replace('-', ' ')}
               <time dateTime={receipt.receivedAt}>{formatWita(receipt.receivedAt)}</time>
             </p>
             <DecisionBadge decision={decision} />
@@ -262,10 +301,10 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
             <section className={styles.formCard} aria-label="Isi pengajuan">
               <div className={`${styles.identity} ${styles.formName}`}>
                 <dl><dt>Nama sesuai daftar sekolah</dt><dd>{result.officialName}</dd></dl>
-                <p>Petugas menerima nama dan kelas. Jika keliru, hubungi sekolah.</p>
+                <p>{demo ? 'Hubungi sekolah jika nama keliru.' : 'Petugas menerima nama dan kelas. Jika keliru, hubungi sekolah.'}</p>
               </div>
               <h2 className={styles.mobileCheckHeading}>Cek bentrok jadwal</h2>
-              {schedule && !groupError ? (
+              {schedule && !groupError && !demo ? (
                 <dl className={styles.appliedGroup}>
                   <dt>Kelompok kelas</dt>
                   <dd>
@@ -277,28 +316,28 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
                     </details>
                   </dd>
                 </dl>
-              ) : <GroupPicker path={path} schedule={schedule} error={groupError} />}
+              ) : <GroupPicker path={path} schedule={schedule} error={groupError} demo={demo} />}
             </section>
             <section className={styles.calendarSection} aria-label="Tanggal dan hasil cek jadwal">
-              <h2 className={styles.desktopCheckHeading}>Cek bentrok jadwal</h2>
+              {!demo && <h2 className={styles.desktopCheckHeading}>Cek bentrok jadwal</h2>}
               <div className={styles.stageSchedule}>
                 <p><strong>Tanggal lomba</strong></p>
                 {stages.length > 0 ? <ul role="list">
                   {stages.map((stage, index) => (
                     <li key={index}>
-                      {stage.date ? <><time dateTime={stage.date}>{formatCalendarDate(stage.date)}</time> · {stage.name}</>
+                      {stage.date ? <><time dateTime={stage.date}>{demo ? shortDay.format(new Date(stage.date)) : formatCalendarDate(stage.date)}</time> · {demo && stage.name === 'Jika lolos: Final' ? 'Final (jika lolos)' : stage.name}</>
                         : <>{stage.name} · Tanggal belum diumumkan</>}
                     </li>
                   ))}
                 </ul> : <p>Tanggal wajib hadir belum diumumkan.</p>}
               </div>
               {checked && schedule && !groupError ? (
-                <ApplicationCheck result={checked} schedule={schedule} groupName={groupName} focus={!notice} />
-              ) : <p className={styles.muted}>Pilih kelompok untuk melihat hasil cek.</p>}
+                <ApplicationCheck result={checked} schedule={schedule} groupName={groupName} focus={!notice} demo={demo} januaryUnavailable={januaryUnavailable} />
+               ) : demo ? <DemoGroupHint /> : <p className={styles.muted}>Pilih kelompok untuk melihat hasil cek.</p>}
               {checked && <p className={styles.muted}>{checked.status === 'clear' ? 'Bukan izin resmi sekolah.' : 'Hasil cek bukan izin sekolah.'}</p>}
-              <AttendanceCalendar stages={stages} />
+              {(!demo || checked) && <AttendanceCalendar stages={stages} demo={demo} januaryUnavailable={januaryUnavailable} />}
             </section>
-            <a className={`${styles.actionLink} ${styles.openAccount} ${styles.desktopAccount}`} href="/akun">Buka Akun</a>
+            {!demo && <a className={`${styles.actionLink} ${styles.openAccount} ${styles.desktopAccount}`} href="/akun">Buka Akun</a>}
             <div className={styles.formActions}>
               {checked && schedule && !groupError ? (
                 <form action={`${path}/kirim`} method="post" className={styles.submitForm} aria-label="Kirim pengajuan lomba">

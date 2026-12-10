@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { isUpcomingApplicationDeadline, REGISTRATION_RESULT, registrationConfig, registrationPath, registrationRevision, requestRegistration } from '../../../../../lib/competition-registration'
 import { field, readForm } from '../../../../../lib/native-form'
 import { blockSource, checkAttendance, getClassSchedule } from '../../../../../lib/school-schedule'
-import { ACCOUNT_RESULT_ID, isSession, studentCookie } from '../../../../../lib/student-auth'
+import { ACCOUNT_RESULT_ID, CRYSTAL_DEMO_SLUG, isSession, studentCookie } from '../../../../../lib/student-auth'
 import { getPublishedCompetition } from '../../../../../lib/webpersama-catalog'
 
 function respond(status: number, location?: string) {
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { slug } = await params
   const path = registrationPath(slug)
   const config = registrationConfig()
-  if (!config || !path) return respond(404)
+  if (!config || !path || (config.fixture && slug !== CRYSTAL_DEMO_SLUG)) return respond(404)
   if (request.headers.get('origin') !== config.origin) return respond(403)
 
   const back = (message?: string) => respond(303, `${path}${message ? `?pesan=${message}` : ''}#${REGISTRATION_RESULT}`)
@@ -24,11 +24,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const form = await readForm(request)
   const schedule = getClassSchedule(field(form, 'kelas'))
-  if (!schedule) return back('invalid-fields')
+  if (!schedule || (config.fixture && schedule.id !== 'X-A1')) return back('invalid-fields')
 
   const competition = await getPublishedCompetition(slug)
   if (competition.kind === 'unavailable') return back('unavailable')
-  if (competition.kind !== 'ready' || competition.source !== 'production' || competition.entry.registrationMode !== 'sekolah' ||
+  if (competition.kind !== 'ready' || competition.source !== (config.fixture ? 'crystal-demo' : 'production') || competition.entry.registrationMode !== 'sekolah' ||
       !isUpcomingApplicationDeadline(competition.entry.applicationDeadline)) return back()
   if (field(form, 'revisi') !== registrationRevision(session, slug, competition.entry.applicationDeadline, competition.entry.attendanceStages)) {
     return back('changed')
