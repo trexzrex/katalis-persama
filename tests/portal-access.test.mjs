@@ -11,6 +11,7 @@ function mockWebpersama() {
   const token = 'a'.repeat(64)
   const session = 'b'.repeat(64)
   let sessionActive = false
+  let named = false
   let receipt
   const api = 'https://persama.my.id/api/katalis/v1/'
   const slug = 'lomba-uji-kontrak'
@@ -37,13 +38,14 @@ function mockWebpersama() {
     if (authorization !== `Bearer ${token}`) return new Response(null, { status: 404 })
     const input = JSON.parse(options?.body ?? '{}')
     if (path === `${api}akun`) {
-      if (input.action === 'login' && input.nis === '012345' && input.password === input.nis) {
+      if (input.action === 'login' && ['012345', '054321'].includes(input.nis) && input.password === input.nis) {
         sessionActive = true
+        named = input.nis === '054321'
         return Response.json({ status: 'ok', session })
       }
       if (input.session === session && sessionActive && ['session', 'logout'].includes(input.action)) {
         if (input.action === 'logout') sessionActive = false
-        return Response.json({ status: 'ok' }) // Old session response has no name.
+        return Response.json(named ? { status: 'ok', officialName: 'Siswa Bernama' } : { status: 'ok' })
       }
       return Response.json({ status: 'invalid' })
     }
@@ -181,6 +183,16 @@ test('FigCraft build preserves verified access and shows account settings withou
   assert.match(aspirasiHtml, /Tanpa nama/)
   assert.match(aspirasiHtml, /Pesan contoh tidak dikirim atau disimpan\./)
   assert.equal((await get('/aspirasi?simulasi=gagal', headers)).status, 200)
+
+  // A roster name in the same session reply makes "Dengan nama" available.
+  const namedLogin = await post('/akun/tindakan/masuk', { nis: '054321', password: '054321', tujuan: '/aspirasi' })
+  assert.equal(namedLogin.status, 303)
+  assert.equal(namedLogin.headers.get('location'), '/aspirasi')
+  const namedCookie = namedLogin.headers.get('set-cookie').split(';', 1)[0]
+  const namedHtml = await (await get('/aspirasi', { Cookie: namedCookie })).text()
+  assert.doesNotMatch(namedHtml, /Nama dari akun belum tersedia\./)
+  assert.match(namedHtml, /Dengan nama/)
+
   const schoolHtml = await (await get(`${detail}?kelas=X-A1`, headers)).text()
   assert.match(schoolHtml, /href="\/akun\/daftar\/lomba-uji-kontrak\?kelas=X-A1">Daftar<\/a>/)
   assert.match(schoolHtml, /Persetujuan sekolah belum berarti terdaftar di panitia/)

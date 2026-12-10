@@ -171,6 +171,20 @@ test('backend requests use fixed endpoints, never follow redirects, and reject m
   assert.deepEqual(await requestStudentAuth(config, { action: 'session', session }), { status: 'unavailable' })
 })
 
+test('session replies may carry the roster name for display, but never raw markup', async t => {
+  const { requestStudentAuth, studentAuthConfig } = await import('../lib/student-auth.ts')
+  const config = studentAuthConfig(development)
+  const mockFetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok', officialName: 'Siswa Uji' }))
+  assert.deepEqual(await requestStudentAuth(config, { action: 'session', session }), { status: 'ok', officialName: 'Siswa Uji' })
+  for (const officialName of [undefined, null, '', '   ', 'Nama\nBaru', 'Nama\u202Eterbalik', 42, 'x'.repeat(121)]) {
+    mockFetch.mock.mockImplementation(async () => Response.json({ status: 'ok', officialName }))
+    assert.deepEqual(await requestStudentAuth(config, { action: 'session', session }), { status: 'ok' },
+      `unsafe name ${JSON.stringify(officialName)} is dropped`)
+  }
+  mockFetch.mock.mockImplementation(async () => Response.json({ status: 'invalid', officialName: 'Siswa Uji' }))
+  assert.deepEqual(await requestStudentAuth(config, { action: 'session', session }), { status: 'invalid' })
+})
+
 test('production login IP comes only from Vercel forwarding; development uses loopback', async () => {
   const { studentAuthConfig, studentIp } = await import('../lib/student-auth.ts')
   const config = studentAuthConfig({ ...development, ...live })

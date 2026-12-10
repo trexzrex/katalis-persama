@@ -1,6 +1,7 @@
 import { isIP } from 'node:net'
 
 const HEX_SECRET = /^[0-9a-f]{64}$/
+const UNSAFE_NAME = /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u
 export const SESSION_MAX_AGE = 8 * 60 * 60
 export const MAX_NIS = 20
 export const ACCOUNT_RESULT_ID = 'hasil-akun'
@@ -64,6 +65,14 @@ export function isSession(value: unknown): value is string {
   return typeof value === 'string' && HEX_SECRET.test(value)
 }
 
+// The account service may return the student's roster name for display. Treat
+// it as untrusted text: keep it short, trimmed, and free of control or bidi
+// characters, and only use it on the aspiration page.
+export function isAccountName(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 120 && value === value.trim() &&
+    /\p{L}/u.test(value) && !UNSAFE_NAME.test(value)
+}
+
 export function studentIp(config: StudentAuthConfig, headers: Headers) {
   if (!config.secure) return '127.0.0.1'
   const ip = headers.get('x-vercel-forwarded-for')
@@ -75,7 +84,7 @@ type SessionRequest = { action: 'session' | 'logout'; session: string }
 type AuthRequest = LoginRequest | SessionRequest
 
 type LoginResult = { status: 'ok'; session: string } | { status: 'invalid' | 'limited' | 'unavailable' }
-type SessionResult = { status: 'ok' | 'invalid' | 'unavailable' }
+type SessionResult = { status: 'ok'; officialName?: string } | { status: 'invalid' | 'unavailable' }
 
 export function requestStudentAuth(config: StudentAuthConfig, request: LoginRequest): Promise<LoginResult>
 export function requestStudentAuth(config: StudentAuthConfig, request: SessionRequest): Promise<SessionResult>
@@ -91,7 +100,7 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
       signal: AbortSignal.timeout(5000),
     })
     if (!response.ok) return { status: 'unavailable' }
-    const data: { status?: unknown; session?: unknown } | null = await response.json()
+    const data: { status?: unknown; session?: unknown; officialName?: unknown } | null = await response.json()
     const status = data?.status
     switch (request.action) {
       case 'login':
@@ -100,7 +109,9 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
         break
       case 'session':
         if (status === 'invalid') return { status }
-        if (status === 'ok') return { status: 'ok' }
+        if (status === 'ok') {
+          return isAccountName(data?.officialName) ? { status: 'ok', officialName: data.officialName } : { status: 'ok' }
+        }
         break
       case 'logout':
         if (status === 'ok' || status === 'invalid') return { status: 'ok' }
