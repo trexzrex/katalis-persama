@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
-import { crystalFixture } from '../lib/student-auth'
 import { portalAccess } from '../lib/student-portal'
 import { ReactionMark } from './brand'
 import { PortalNav } from './portal-nav'
@@ -17,7 +16,7 @@ export const viewport: Viewport = { viewportFit: 'cover' }
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const access = await portalAccess()
   const canBrowse = access === 'ok' || access === 'local'
-  const showAspirasi = access === 'ok' && Boolean(crystalFixture())
+  const showAspirasi = access === 'ok'
   return (
     <html lang="id" className={styles.viewport}>
       <body className={styles.site}>

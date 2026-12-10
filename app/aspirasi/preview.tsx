@@ -112,7 +112,7 @@ export function AspirasiPreview({ showRetry, accountName }: { showRetry: boolean
                     onChange={() => { setIdentity(value); if (error === 'identity') setError(undefined) }} />
                   <span>
                     <strong id={`judul-${value}`}>{label}</strong>
-                    <span className={styles.optionHint} id={hintId}>{nameMissing ? 'Nama belum tercatat di akun ini.' : description}</span>
+                    <span className={styles.optionHint} id={hintId}>{nameMissing ? 'Nama dari akun belum tersedia.' : description}</span>
                   </span>
                 </label>
               )
