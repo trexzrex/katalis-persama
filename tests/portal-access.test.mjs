@@ -129,7 +129,7 @@ test('FigCraft build preserves verified access and shows account settings withou
   const receipt = '/akun/daftar/lomba-uji-kontrak'
   const phone = '/akun/kelola/telepon'
   const password = '/akun/kelola/sandi'
-  const protectedPaths = ['/lomba', detail, independentDetail, '/kalender', receipt, phone, password]
+  const protectedPaths = ['/lomba', detail, independentDetail, '/kalender', '/aspirasi', receipt, phone, password]
   const publicHome = await get('/')
   assert.equal(publicHome.status, 200)
   assert.match(publicHome.headers.get('cache-control'), /no-store/)
@@ -168,11 +168,19 @@ test('FigCraft build preserves verified access and shows account settings withou
   const studentHtml = await studentHome.text()
   assert.match(studentHtml, /Cek jadwal kelas\./)
   assert.doesNotMatch(studentHtml, /Langkah awal menuju prestasi\./)
-  for (const [href, label] of [['/', 'Beranda'], ['/lomba', 'Lomba'], ['/kalender', 'Kalender'], ['/akun', 'Akun']]) {
+  for (const [href, label] of [['/', 'Beranda'], ['/lomba', 'Lomba'], ['/kalender', 'Kalender'], ['/aspirasi', 'Aspirasi'], ['/akun', 'Akun']]) {
     assert.match(studentHtml, new RegExp(`href="${href}"[^>]*>[^<]*<svg[^]*?</svg>${label}</a>`))
   }
 
   const headers = { Cookie: cookie }
+  const aspirasi = await get('/aspirasi', headers)
+  assert.equal(aspirasi.status, 200)
+  const aspirasiHtml = await aspirasi.text()
+  assert.match(aspirasiHtml, /Kirim Aspirasi/)
+  assert.match(aspirasiHtml, /Nama dari akun belum tersedia\./)
+  assert.match(aspirasiHtml, /Tanpa nama/)
+  assert.match(aspirasiHtml, /Pesan contoh tidak dikirim atau disimpan\./)
+  assert.equal((await get('/aspirasi?simulasi=gagal', headers)).status, 200)
   const schoolHtml = await (await get(`${detail}?kelas=X-A1`, headers)).text()
   assert.match(schoolHtml, /href="\/akun\/daftar\/lomba-uji-kontrak\?kelas=X-A1">Daftar<\/a>/)
   assert.match(schoolHtml, /Persetujuan sekolah belum berarti terdaftar di panitia/)
