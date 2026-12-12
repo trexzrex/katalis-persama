@@ -88,11 +88,11 @@ for (const [description, overrides] of [
   })
 }
 
-test('missing and invalid credentials do not leave KATALIS or appear in redirect', async t => {
+test('locally malformed credentials never reach Webpersama', async t => {
   setEnvironment(t)
   const service = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'invalid' }))
-  for (const fields of [{}, { nis: 'bukan-nis', password: 'contoh sandi tidak sah' },
-    { nis: '012345', password: '12345' }, { nis: '012345', password: '012345 ' }]) {
+  for (const fields of [{}, { nis: 'bukan-nis', password: 'sandi contoh' },
+    { nis: '012345', password: '' }, { nis: '012345', password: 'x'.repeat(73) }]) {
     const login = await submit('masuk', { fields })
     assert.equal(login.headers.get('Location'), '/akun?pesan=invalid#hasil-akun')
     assert.equal(login.headers.has('Set-Cookie'), false)
@@ -111,10 +111,11 @@ test('a NIS longer than 20 digits never reaches Webpersama', async t => {
 test('login sends NIS and password to Webpersama, then stores the session cookie', async t => {
   setEnvironment(t)
   const nis = '123456'
-  const fields = { nis, password: nis }
+  const password = 'SandiBaru123'
+  const fields = { nis, password }
   const service = t.mock.method(globalThis, 'fetch', async (url, init) => {
     assert.equal(new Headers(init.headers).get('authorization'), `Bearer ${token}`)
-    assert.deepEqual(JSON.parse(init.body), { action: 'login', nis, password: nis, ip: '127.0.0.1' })
+    assert.deepEqual(JSON.parse(init.body), { action: 'login', nis, password, ip: '127.0.0.1' })
     return Response.json({ status: 'ok', session })
   })
   const response = await submit('masuk', { fields })
@@ -127,6 +128,32 @@ test('login sends NIS and password to Webpersama, then stores the session cookie
   assert.equal(cookie.path, '/')
   assert.doesNotMatch(response.headers.get('Set-Cookie'), /;\s*Secure\b/i)
   assert.equal(service.mock.callCount(), 1)
+})
+
+test('password change needs the signed-in session and rejects bad input before Webpersama', async t => {
+  setEnvironment(t)
+  const current = '123456'
+  const next = 'SandiBaru123'
+  const service = t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    assert.deepEqual(JSON.parse(init.body), { action: 'password', session, current, next })
+    return Response.json({ status: 'ok' })
+  })
+  const cookie = `katalis-session=${session}`
+  const back = (pesan) => `/akun/kelola/sandi?pesan=${pesan}`
+
+  assert.equal((await submit('sandi', { fields: {} })).headers.get('Location'), '/akun?pesan=sessionEnded#hasil-akun')
+  assert.equal((await submit('sandi', { cookie, fields: { current, next: '1234567', confirm: '1234567' } })).headers.get('Location'), back('sandiPendek'))
+  assert.equal((await submit('sandi', { cookie, fields: { current, next, confirm: 'sandi lain' } })).headers.get('Location'), back('sandiBeda'))
+  assert.equal((await submit('sandi', { cookie, fields: { current: next, next, confirm: next } })).headers.get('Location'), back('sandiSama'))
+  assert.equal((await submit('sandi', { cookie, fields: { current: '', next, confirm: next } })).headers.get('Location'), back('sandiLama'))
+  assert.equal(service.mock.callCount(), 0)
+
+  const changed = await submit('sandi', { cookie, fields: { current, next, confirm: next } })
+  assert.equal(changed.headers.get('Location'), '/akun?pesan=sandiBerubah#hasil-akun')
+  assert.equal(service.mock.callCount(), 1)
+
+  service.mock.mockImplementation(async () => Response.json({ status: 'wrong-password' }))
+  assert.equal((await submit('sandi', { cookie, fields: { current: 'salah', next, confirm: next } })).headers.get('Location'), back('sandiLama'))
 })
 
 test('production session cookie is Secure and host-only; redirect cannot follow request host', async t => {

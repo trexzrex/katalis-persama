@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ACCOUNT_RESULT_ID, MAX_NIS } from '../../lib/student-auth'
+import { ACCOUNT_RESULT_ID, MAX_NIS, MAX_PASSWORD } from '../../lib/student-auth'
 import { ReactionMark } from '../brand'
 import site from '../site.module.css'
 import styles from './account.module.css'
@@ -87,8 +87,8 @@ export function PasswordField() {
   return (
     <p className={styles.field}>
       <label htmlFor="password">Kata sandi</label>
-      <input id="password" name="password" type="password" inputMode="numeric" pattern="[0-9]+" maxLength={MAX_NIS}
-        autoComplete="current-password" enterKeyHint="done" required />
+      <input id="password" name="password" type="password" maxLength={MAX_PASSWORD}
+        autoComplete="current-password" autoCapitalize="none" spellCheck={false} enterKeyHint="done" required />
     </p>
   )
 }

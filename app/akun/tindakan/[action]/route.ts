@@ -4,7 +4,7 @@ import { field, readForm } from '../../../../lib/native-form'
 import { portalDestination } from '../../../../lib/portal-destination'
 import { APPLICATION_RESULT, applicationConfig, applicationOriginAllowed } from '../../../../lib/school-application'
 import {
-  ACCOUNT_RESULT_ID, SESSION_MAX_AGE, MAX_NIS,
+  ACCOUNT_RESULT_ID, SESSION_MAX_AGE, MAX_NIS, MAX_PASSWORD,
   isSession, requestStudentAuth, studentAuthConfig, studentCookie, studentIp,
 } from '../../../../lib/student-auth'
 
@@ -23,6 +23,10 @@ function go(location: string) {
 
 function validNis(nis: string) {
   return nis.length <= MAX_NIS && /^[0-9]+$/.test(nis)
+}
+
+function validPassword(password: string) {
+  return password.length >= 1 && password.length <= MAX_PASSWORD
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ action: string }> }) {
@@ -48,7 +52,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const target = portalDestination(field(form, 'tujuan'))
       const onward = registration ? `&daftar=${slug}` : application ? '&lanjut=pengajuan' : target ? `&tujuan=${encodeURIComponent(target)}` : ''
       const again = (message: string) => go(`${account}?pesan=${message}${onward}`)
-      if (!validNis(nis) || password !== nis) return again('invalid')
+      if (!validNis(nis) || !validPassword(password)) return again('invalid')
       const ip = studentIp(config, request.headers)
       if (!ip) return again('unavailable')
       const result = await requestStudentAuth(config, { action: 'login', nis, password, ip })
@@ -65,6 +69,26 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const signedOut = go(`${account}?pesan=${result?.status === 'unavailable' ? 'unavailable' : 'logout'}`)
       signedOut.cookies.set({ ...sessionCookie, value: '', maxAge: 0 })
       return signedOut
+    }
+    case 'sandi': {
+      const form = await readForm(request)
+      const current = field(form, 'current')
+      const next = field(form, 'next')
+      const confirm = field(form, 'confirm')
+      const session = request.cookies.get(sessionCookie.name)?.value
+      if (!isSession(session)) return go(`${account}?pesan=sessionEnded`)
+      const back = (message: string) => response(303, `/akun/kelola/sandi?pesan=${message}`)
+      if (!current || current.length > MAX_PASSWORD) return back('sandiLama')
+      if (next.length < 8 || next.length > MAX_PASSWORD) return back('sandiPendek')
+      if (next !== confirm) return back('sandiBeda')
+      if (next === current) return back('sandiSama')
+      const result = await requestStudentAuth(config, { action: 'password', session, current, next })
+      if (result.status === 'ok') return go(`${account}?pesan=sandiBerubah`)
+      if (result.status === 'invalid') return go(`${account}?pesan=sessionEnded`)
+      const message = result.status === 'wrong-password' ? 'sandiLama'
+        : result.status === 'invalid-fields' ? 'sandiTidakBerlaku'
+          : result.status === 'limited' ? 'sandiTerbatas' : 'sandiGagal'
+      return back(message)
     }
     default:
       return response(404)

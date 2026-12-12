@@ -4,6 +4,7 @@ const HEX_SECRET = /^[0-9a-f]{64}$/
 const UNSAFE_NAME = /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u
 export const SESSION_MAX_AGE = 8 * 60 * 60
 export const MAX_NIS = 20
+export const MAX_PASSWORD = 72
 export const ACCOUNT_RESULT_ID = 'hasil-akun'
 export const CRYSTAL_DEMO_SLUG = 'crystal-oktan-itb-2027'
 
@@ -81,14 +82,18 @@ export function studentIp(config: StudentAuthConfig, headers: Headers) {
 
 type LoginRequest = { action: 'login'; nis: string; password: string; ip: string }
 type SessionRequest = { action: 'session' | 'logout'; session: string }
-type AuthRequest = LoginRequest | SessionRequest
+type PasswordRequest = { action: 'password'; session: string; current: string; next: string }
+type AuthRequest = LoginRequest | SessionRequest | PasswordRequest
 
 type LoginResult = { status: 'ok'; session: string } | { status: 'invalid' | 'limited' | 'unavailable' }
 type SessionResult = { status: 'ok'; officialName?: string } | { status: 'invalid' | 'unavailable' }
+type PasswordResult = { status: 'ok' } |
+  { status: 'invalid' | 'wrong-password' | 'invalid-fields' | 'limited' | 'unavailable' }
 
 export function requestStudentAuth(config: StudentAuthConfig, request: LoginRequest): Promise<LoginResult>
+export function requestStudentAuth(config: StudentAuthConfig, request: PasswordRequest): Promise<PasswordResult>
 export function requestStudentAuth(config: StudentAuthConfig, request: SessionRequest): Promise<SessionResult>
-export async function requestStudentAuth(config: StudentAuthConfig, request: AuthRequest): Promise<LoginResult | SessionResult> {
+export async function requestStudentAuth(config: StudentAuthConfig, request: AuthRequest): Promise<LoginResult | SessionResult | PasswordResult> {
   try {
     const requestService = config.fixture?.request ?? fetch
     const response = await requestService(config.endpoint, {
@@ -115,6 +120,12 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
         break
       case 'logout':
         if (status === 'ok' || status === 'invalid') return { status: 'ok' }
+        break
+      case 'password':
+        if (status === 'ok') return { status: 'ok' }
+        if (status === 'wrong-password' || status === 'invalid-fields' || status === 'invalid' || status === 'limited') {
+          return { status }
+        }
         break
     }
   } catch {

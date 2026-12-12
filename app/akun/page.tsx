@@ -22,7 +22,8 @@ const ended = { text: 'Sesi sudah berakhir. Silakan masuk lagi.' }
 
 const messages = {
   logout: { tone: 'success', text: 'Kamu sudah keluar.' },
-  invalid: { tone: 'error', text: 'Tidak bisa masuk. Periksa NIS yang terdaftar dan isi kata sandi dengan NIS yang sama.' },
+  sandiBerubah: { tone: 'success', text: 'Kata sandi diperbarui. Gunakan kata sandi baru saat masuk berikutnya.' },
+  invalid: { tone: 'error', text: 'Tidak bisa masuk. Periksa NIS yang terdaftar dan kata sandi.' },
   limited: { tone: 'error', text: 'Terlalu banyak percobaan masuk. Tunggu sebentar sebelum mencoba lagi.' },
   unavailable,
   sessionEnded: ended,
@@ -47,7 +48,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     const entries = list?.status === 'listed' ? list.entries : []
     const listFailed = list?.status === 'unavailable' || list?.status === 'invalid'
     return (
-      <AccountScreen account resultInContent={listFailed} title="Akun siswa" lead="SMK SMAK Makassar">
+      <AccountScreen account resultInContent={listFailed} notice={notice} title="Akun siswa" lead="SMK SMAK Makassar">
         {application && <a className={site.button} href={APPLICATION_RESULT}>Lanjut ke pengajuan uji</a>}
         {registration && <a className={site.button} href={`${registration}#${REGISTRATION_RESULT}`}>Lanjut ke pengajuan lomba</a>}
         <div className={applications.accountColumns}>

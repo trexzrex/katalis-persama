@@ -47,6 +47,10 @@ function mockWebpersama() {
         if (input.action === 'logout') sessionActive = false
         return Response.json(named ? { status: 'ok', officialName: 'Siswa Bernama' } : { status: 'ok' })
       }
+      if (input.action === 'password' && input.session === session && sessionActive) {
+        return Response.json(input.current === '012345' && input.next === 'SandiBaru123'
+          ? { status: 'ok' } : { status: 'wrong-password' })
+      }
       return Response.json({ status: 'invalid' })
     }
     if (path === `${api}pendaftaran` && input.session === session && sessionActive) {
@@ -124,7 +128,7 @@ async function startPortal(t, schedule = packedSchedule) {
   return { get, post, portal }
 }
 
-test('FigCraft build preserves verified access and shows account settings without saving', portalTest, async t => {
+test('FigCraft build preserves verified access and changes only the password', portalTest, async t => {
   const { get, post, portal } = await startPortal(t)
   const detail = '/lomba/lomba-uji-kontrak'
   const independentDetail = '/lomba/mandiri-uji-kontrak'
@@ -235,23 +239,48 @@ test('FigCraft build preserves verified access and shows account settings withou
   assert.match(accountHtml, /Lomba Uji Kontrak/)
   assert.match(accountHtml, /Menunggu keputusan sekolah/)
   assert.doesNotMatch(accountHtml, /Siswa Uji|Nama belum|Tanggal pengajuan belum|2099-01-03|Bantuan ganti kata sandi/)
-  for (const [path, fieldType, count, save] of [[phone, 'tel', 1, 'Simpan nomor'], [password, 'password', 3, 'Simpan kata sandi']]) {
-    const response = await get(`${path}?selesai=1`, headers)
-    assert.equal(response.status, 200, path)
-    const html = await response.text()
-    assert.match(html, /Penyimpanan belum tersedia\./)
-    assert.match(html, /href="\/akun#akses-akun"/)
-    assert.match(html, /aria-current="location"[^>]*href="\/akun"|href="\/akun"[^>]*aria-current="location"/)
-    const fields = html.match(new RegExp(`<input\\b[^>]*type="${fieldType}"[^>]*>`, 'g')) ?? []
-    assert.equal(fields.length, count, path)
-    for (const field of fields) {
-      assert.match(field, /\bdisabled=""/)
-      assert.doesNotMatch(field, /\bname=|\bvalue=/)
-    }
-    assert.match(html, new RegExp(`<button[^>]*disabled=""[^>]*>${save}</button>`))
-    assert.doesNotMatch(html, /<form\b|Perubahan tersimpan\.|Kata sandi berhasil diganti/)
-    assert.equal((await post(`${path}/simpan`, {}, cookie)).status, 404, path)
+  const phoneResponse = await get(`${phone}?selesai=1`, headers)
+  assert.equal(phoneResponse.status, 200)
+  const phoneHtml = await phoneResponse.text()
+  assert.match(phoneHtml, /Penyimpanan belum tersedia\./)
+  assert.match(phoneHtml, /href="\/akun#akses-akun"/)
+  assert.match(phoneHtml, /aria-current="location"[^>]*href="\/akun"|href="\/akun"[^>]*aria-current="location"/)
+  const phoneFields = phoneHtml.match(/<input\b[^>]*type="tel"[^>]*>/g) ?? []
+  assert.equal(phoneFields.length, 1)
+  assert.match(phoneFields[0], /\bdisabled=""/)
+  assert.doesNotMatch(phoneFields[0], /\bname=|\bvalue=/)
+  assert.match(phoneHtml, /<button[^>]*disabled=""[^>]*>Simpan nomor<\/button>/)
+  assert.doesNotMatch(phoneHtml, /<form\b/)
+  assert.equal((await post(`${phone}/simpan`, {}, cookie)).status, 404)
+
+  const passwordResponse = await get(password, headers)
+  assert.equal(passwordResponse.status, 200)
+  const passwordHtml = await passwordResponse.text()
+  assert.match(passwordHtml, /Sandi baru minimal 8 karakter\./)
+  assert.match(passwordHtml, /Lupa kata sandi\? Hubungi petugas sekolah\./)
+  assert.doesNotMatch(passwordHtml, /Penyimpanan belum tersedia\./)
+  assert.match(passwordHtml, /href="\/akun#akses-akun"/)
+  assert.match(passwordHtml, /action="\/akun\/tindakan\/sandi"/)
+  const passwordFields = passwordHtml.match(/<input\b[^>]*type="password"[^>]*>/g) ?? []
+  assert.equal(passwordFields.length, 3)
+  for (const field of passwordFields) {
+    assert.doesNotMatch(field, /\bdisabled=""/)
+    assert.match(field, /\bname="(?:current|next|confirm)"/)
   }
+  assert.match(passwordHtml, /<button[^>]*>Simpan kata sandi<\/button>/)
+
+  const short = await post('/akun/tindakan/sandi', { current: '012345', next: '1234567', confirm: '1234567' }, cookie)
+  assert.equal(short.headers.get('location'), '/akun/kelola/sandi?pesan=sandiPendek')
+  const mismatch = await post('/akun/tindakan/sandi', { current: '012345', next: 'SandiBaru123', confirm: 'SandiBaru124' }, cookie)
+  assert.equal(mismatch.headers.get('location'), '/akun/kelola/sandi?pesan=sandiBeda')
+  const wrongCurrent = await post('/akun/tindakan/sandi', { current: 'salah', next: 'SandiBaru123', confirm: 'SandiBaru123' }, cookie)
+  assert.equal(wrongCurrent.headers.get('location'), '/akun/kelola/sandi?pesan=sandiLama')
+  const changed = await post('/akun/tindakan/sandi', { current: '012345', next: 'SandiBaru123', confirm: 'SandiBaru123' }, cookie)
+  assert.equal(changed.status, 303)
+  assert.equal(changed.headers.get('location'), '/akun?pesan=sandiBerubah#hasil-akun')
+  const afterChange = await get('/akun?pesan=sandiBerubah', headers)
+  assert.equal(afterChange.status, 200)
+  assert.match(await afterChange.text(), /Kata sandi diperbarui\./)
   assert.equal((await get('/akun/kelola/lain', headers)).status, 404)
 
   for (const path of protectedPaths) {

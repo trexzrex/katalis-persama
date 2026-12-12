@@ -76,7 +76,7 @@
 | Yang belum diputuskan | Tindakan saat dibutuhkan |
 |---|---|
 | Peta blok genap, petugas penerbit dan cakupan ujian | Minta peta blok genap saat terbit. Konfirmasi versi dan aturan ujian ke sekolah; tanggal yang belum tercakup atau tidak jelas tetap belum pasti. |
-| Cakupan daftar NIS, pemulihan akun siswa, data minimum pengajuan, tenggat internal, peninjau dan pemberi izin | Konfirmasi cakupan 953 NIS atau gunakan daftar resmi yang lengkap. Tetapkan prosedur pemulihan identitas sebelum membuka login luas. Putuskan aturan pengajuan sebelum menerima pengajuan nyata. |
+| Cakupan daftar NIS, pemulihan akun siswa, data minimum pengajuan, tenggat internal, peninjau dan pemberi izin | Konfirmasi cakupan 953 NIS atau gunakan daftar resmi yang lengkap. Pemulihan sandi: admin mengembalikan sandi ke NIS (kode siap, menunggu rilis). Putuskan aturan pengajuan sebelum menerima pengajuan nyata. |
 | Penerima aspirasi, pengganti, rujukan, penyimpanan, dan penghapusan | Konfirmasi kebijakan sekolah sebelum menerima aspirasi nyata. Gunakan pesan dan akun contoh untuk pengujian. |
 | Kuota efektif dan pemilik penagihan jangka panjang | Rilis katalog memakai layanan yang sudah ada. Ukur penggunaan rutin sebelum perluasan; pengajuan dan aspirasi tetap butuh uji terpisah. |
 | Perangkat dan peserta pilot | Tentukan sebelum menguji ketiga alur MVP. Versi, port, dan perintah lokal ada di [tech stack](agent_docs/tech_stack.md). |
@@ -95,3 +95,10 @@
 - [ ] Kalender kelas dan cek bentrok lintas semester teruji.
 - [ ] Aspirasi privat dan batas akses petugas teruji.
 - [ ] Uji coba dengan 5 siswa dan pesan fiktif selesai; prasyarat rilis diperiksa.
+
+## Ganti kata sandi siswa — 12 Desember 2026
+
+- Kebijakan berubah: NIS tetap sandi awal, tetapi siswa dapat mengganti sandinya sendiri dari **Akun → Ganti kata sandi**. Kata sandi baru minimal 8 karakter, disimpan sebagai hash `scrypt` di kolom `password_hash`; NIS tidak disimpan. Akun tanpa hash tetap masuk dengan NIS; hash lama dari rilis opsional diabaikan.
+- Mengganti sandi menutup sesi siswa di perangkat lain. Jika siswa lupa, admin tunggal dapat mengembalikan sandi ke NIS lewat **Admin → Kata sandi siswa**; reset juga menutup semua sesi. Formulir hanya aktif untuk akun, bukan pendaftaran atau pemulihan mandiri.
+- Perubahan ada di `main` kedua repo tetapi **belum di-deploy**. Uji unit, tipe, lint, build, dan uji portal lokal lulus. Uji PostgreSQL alur siswa belum dijalankan karena tidak ada Postgres lokal.
+- Deploy harus berurutan: Webpersama lebih dulu, lalu KATALIS. Rollback KATALIS ke `9a1dfe3` akan menolak sandi baru; rollback Webpersama saja tidak cukup untuk memulihkan kebijakan NIS.
