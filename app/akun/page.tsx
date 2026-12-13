@@ -7,7 +7,7 @@ import {
 import { APPLICATION_RESULT, applicationConfig } from '../../lib/school-application'
 import { portalDestination } from '../../lib/portal-destination'
 import { ACCOUNT_RESULT_ID, isSession, studentAuthConfig, studentCookie } from '../../lib/student-auth'
-import { portalAccess } from '../../lib/student-portal'
+import { portalSession } from '../../lib/student-portal'
 import { ReactionMark } from '../brand'
 import { PortalIcon } from '../portal-icons'
 import site from '../site.module.css'
@@ -39,7 +39,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const registrationSettings = registrationConfig()
   const registration = registrationSettings && registrationPath(daftar)
   const notice = typeof pesan === 'string' && Object.hasOwn(messages, pesan) ? messages[pesan as keyof typeof messages] : undefined
-  const status = await portalAccess()
+  const { status, name } = await portalSession()
 
   if (status === 'ok') {
     if (target && !registration && !application) redirect(target)
@@ -48,7 +48,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     const entries = list?.status === 'listed' ? list.entries : []
     const listFailed = list?.status === 'unavailable' || list?.status === 'invalid'
     return (
-      <AccountScreen account resultInContent={listFailed} notice={notice} title="Akun siswa" lead="SMK SMAK Makassar">
+      <AccountScreen account resultInContent={listFailed} notice={notice} title={name ? `Halo, ${name}` : 'Akun siswa'} lead="SMK SMAK Makassar">
         {application && <a className={site.button} href={APPLICATION_RESULT}>Lanjut ke pengajuan uji</a>}
         {registration && <a className={site.button} href={`${registration}#${REGISTRATION_RESULT}`}>Lanjut ke pengajuan lomba</a>}
         <div className={applications.accountColumns}>

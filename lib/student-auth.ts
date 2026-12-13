@@ -68,7 +68,7 @@ export function isSession(value: unknown): value is string {
 
 // The account service may return the student's roster name for display. Treat
 // it as untrusted text: keep it short, trimmed, and free of control or bidi
-// characters, and only use it on the aspiration page.
+// characters, and only use it in authenticated views.
 export function isAccountName(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 120 && value === value.trim() &&
     /\p{L}/u.test(value) && !UNSAFE_NAME.test(value)
