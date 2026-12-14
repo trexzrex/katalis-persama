@@ -1,4 +1,4 @@
-const maxFormBytes = 4096
+const maxFormBytes = 8192
 
 export async function readForm(request: Request) {
   // Native forms use URL encoding. Cap actual bytes, not a supplied length.

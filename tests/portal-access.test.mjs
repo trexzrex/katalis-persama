@@ -12,6 +12,7 @@ function mockWebpersama() {
   const session = 'b'.repeat(64)
   let sessionActive = false
   let named = false
+  let phone
   let receipt
   const api = 'https://persama.my.id/api/katalis/v1/'
   const slug = 'lomba-uji-kontrak'
@@ -45,13 +46,25 @@ function mockWebpersama() {
       }
       if (input.session === session && sessionActive && ['session', 'logout'].includes(input.action)) {
         if (input.action === 'logout') sessionActive = false
-        return Response.json(named ? { status: 'ok', officialName: 'Siswa Bernama' } : { status: 'ok' })
+        return Response.json({
+          status: 'ok',
+          ...(named && { officialName: 'Siswa Bernama' }),
+          ...(phone && { phone }),
+        })
       }
       if (input.action === 'password' && input.session === session && sessionActive) {
         return Response.json(input.current === '012345' && input.next === 'SandiBaru123'
           ? { status: 'ok' } : { status: 'wrong-password' })
       }
+      if (input.action === 'phone' && input.session === session && sessionActive) {
+        phone = input.value
+        return Response.json({ status: 'ok' })
+      }
       return Response.json({ status: 'invalid' })
+    }
+    if (path === `${api}aspirasi` && input.session === session && sessionActive &&
+        input.identity === 'anonymous' && input.message === 'Saran uji') {
+      return Response.json({ status: 'received' })
     }
     if (path === `${api}pendaftaran` && input.session === session && sessionActive) {
       if (input.action === 'list') return Response.json({ status: 'listed', entries: receipt ? [{ slug, title: competition.title, decision: 'pending' }] : [] })
@@ -185,8 +198,9 @@ test('FigCraft build preserves verified access and changes only the password', p
   assert.match(aspirasiHtml, /Kirim Aspirasi/)
   assert.match(aspirasiHtml, /Nama dari akun belum tersedia\./)
   assert.match(aspirasiHtml, /Tanpa nama/)
-  assert.match(aspirasiHtml, /Pesan contoh tidak dikirim atau disimpan\./)
-  assert.equal((await get('/aspirasi?simulasi=gagal', headers)).status, 200)
+  assert.match(aspirasiHtml, /Petugas sekolah yang ditunjuk dapat membaca pesan ini\./)
+  assert.match(aspirasiHtml, /action="\/akun\/tindakan\/aspirasi"/)
+  assert.equal((await get('/aspirasi?pesan=gagal', headers)).status, 200)
 
   // A roster name in the same session reply makes "Dengan nama" available.
   const namedLogin = await post('/akun/tindakan/masuk', { nis: '054321', password: '054321', tujuan: '/aspirasi' })
@@ -239,19 +253,36 @@ test('FigCraft build preserves verified access and changes only the password', p
   assert.match(accountHtml, /Lomba Uji Kontrak/)
   assert.match(accountHtml, /Menunggu keputusan sekolah/)
   assert.doesNotMatch(accountHtml, /Siswa Uji|Nama belum|Tanggal pengajuan belum|2099-01-03|Bantuan ganti kata sandi/)
-  const phoneResponse = await get(`${phone}?selesai=1`, headers)
+  const phoneResponse = await get(phone, headers)
   assert.equal(phoneResponse.status, 200)
   const phoneHtml = await phoneResponse.text()
-  assert.match(phoneHtml, /Penyimpanan belum tersedia\./)
+  assert.match(phoneHtml, /Nomor hanya dipakai petugas sekolah/)
   assert.match(phoneHtml, /href="\/akun#akses-akun"/)
   assert.match(phoneHtml, /aria-current="location"[^>]*href="\/akun"|href="\/akun"[^>]*aria-current="location"/)
   const phoneFields = phoneHtml.match(/<input\b[^>]*type="tel"[^>]*>/g) ?? []
   assert.equal(phoneFields.length, 1)
-  assert.match(phoneFields[0], /\bdisabled=""/)
-  assert.doesNotMatch(phoneFields[0], /\bname=|\bvalue=/)
-  assert.match(phoneHtml, /<button[^>]*disabled=""[^>]*>Simpan nomor<\/button>/)
-  assert.doesNotMatch(phoneHtml, /<form\b/)
-  assert.equal((await post(`${phone}/simpan`, {}, cookie)).status, 404)
+  assert.match(phoneFields[0], /\bname="nomor"/)
+  assert.doesNotMatch(phoneFields[0], /\bdisabled=""/)
+  assert.match(phoneHtml, /<form[^>]*action="\/akun\/tindakan\/telepon"[^>]*method="post"/)
+  assert.match(phoneHtml, /<button[^>]*type="submit"[^>]*>Simpan nomor<\/button>/)
+
+  const savedPhone = await post('/akun/tindakan/telepon', { nomor: '0812 3456 7890' }, cookie)
+  assert.equal(savedPhone.status, 303)
+  assert.equal(savedPhone.headers.get('location'), '/akun?pesan=teleponTersimpan#hasil-akun')
+  const accountWithPhone = await (await get('/akun', headers)).text()
+  assert.match(accountWithPhone, /Nomor telepon/)
+  assert.match(accountWithPhone, /•••• 7890/)
+  const rejectedPhone = await post('/akun/tindakan/telepon', { nomor: '123' }, cookie)
+  assert.equal(rejectedPhone.status, 303)
+  assert.equal(rejectedPhone.headers.get('location'), '/akun/kelola/telepon?pesan=teleponTidakBerlaku')
+
+  const aspirationSent = await post('/akun/tindakan/aspirasi', { identitas: 'tanpa-nama', pesan: 'Saran uji' }, cookie)
+  assert.equal(aspirationSent.status, 303)
+  assert.equal(aspirationSent.headers.get('location'), '/aspirasi?pesan=terkirim')
+  assert.match(await (await get('/aspirasi?pesan=terkirim', headers)).text(), /Aspirasi terkirim/)
+  const aspirationIncomplete = await post('/akun/tindakan/aspirasi', { pesan: 'Saran uji' }, cookie)
+  assert.equal(aspirationIncomplete.status, 303)
+  assert.equal(aspirationIncomplete.headers.get('location'), '/aspirasi?pesan=identitas')
 
   const passwordResponse = await get(password, headers)
   assert.equal(passwordResponse.status, 200)

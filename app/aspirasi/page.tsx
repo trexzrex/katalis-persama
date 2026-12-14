@@ -8,12 +8,12 @@ import { AspirasiPreview } from './preview'
 export const metadata: Metadata = { title: 'Aspirasi' }
 
 export default async function AspirasiPage({ searchParams }: {
-  searchParams: Promise<{ simulasi?: string | string[] }>
+  searchParams: Promise<{ pesan?: string | string[] }>
 }) {
   // The page is decided at request time, never during the build.
   await connection()
-  const showRetry = (await searchParams).simulasi === 'gagal'
-  await requirePortalAccess(showRetry ? '/aspirasi?simulasi=gagal' : '/aspirasi')
+  const { pesan } = await searchParams
+  await requirePortalAccess('/aspirasi')
 
   // The fixture can supply a name on its own; the live account service returns
   // the roster name in the same session reply that already proves access.
@@ -22,5 +22,5 @@ export default async function AspirasiPage({ searchParams }: {
   const fixtureName = settings?.fixture && isSession(session) ? settings.fixture.accountName?.(session) : null
   const accountName = isAccountName(fixtureName) ? fixtureName : (await portalSession()).name
 
-  return <AspirasiPreview showRetry={showRetry} accountName={accountName} />
+  return <AspirasiPreview accountName={accountName} sent={pesan === 'terkirim'} failed={pesan === 'gagal'} />
 }

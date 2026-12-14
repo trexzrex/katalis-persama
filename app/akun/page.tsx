@@ -6,7 +6,7 @@ import {
 } from '../../lib/competition-registration'
 import { APPLICATION_RESULT, applicationConfig } from '../../lib/school-application'
 import { portalDestination } from '../../lib/portal-destination'
-import { ACCOUNT_RESULT_ID, isSession, studentAuthConfig, studentCookie } from '../../lib/student-auth'
+import { ACCOUNT_RESULT_ID, isSession, maskPhone, studentAuthConfig, studentCookie } from '../../lib/student-auth'
 import { portalSession } from '../../lib/student-portal'
 import { ReactionMark } from '../brand'
 import { PortalIcon } from '../portal-icons'
@@ -23,6 +23,10 @@ const ended = { text: 'Sesi sudah berakhir. Silakan masuk lagi.' }
 const messages = {
   logout: { tone: 'success', text: 'Kamu sudah keluar.' },
   sandiBerubah: { tone: 'success', text: 'Kata sandi diperbarui. Gunakan kata sandi baru saat masuk berikutnya.' },
+  teleponTersimpan: { tone: 'success', text: 'Nomor telepon diperbarui.' },
+  teleponTidakBerlaku: { tone: 'error', text: 'Periksa lagi nomor telepon.' },
+  teleponTerbatas: { tone: 'error', text: 'Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.' },
+  teleponGagal: { tone: 'error', text: 'Nomor telepon belum bisa disimpan. Coba lagi nanti.' },
   invalid: { tone: 'error', text: 'Tidak bisa masuk. Periksa NIS yang terdaftar dan kata sandi.' },
   limited: { tone: 'error', text: 'Terlalu banyak percobaan masuk. Tunggu sebentar sebelum mencoba lagi.' },
   unavailable,
@@ -39,7 +43,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const registrationSettings = registrationConfig()
   const registration = registrationSettings && registrationPath(daftar)
   const notice = typeof pesan === 'string' && Object.hasOwn(messages, pesan) ? messages[pesan as keyof typeof messages] : undefined
-  const { status, name } = await portalSession()
+  const { status, name, phone } = await portalSession()
 
   if (status === 'ok') {
     if (target && !registration && !application) redirect(target)
@@ -104,8 +108,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
              <a className={applications.manageLink} href="/akun/kelola/telepon" aria-labelledby="kelola-telepon" aria-describedby="status-telepon">
                <span className={applications.manageIcon}><PortalIcon name="phone" /></span>
                <span className={applications.manageLabel}>
-                 <span id="kelola-telepon">Tambah nomor telepon</span>
-                 <span id="status-telepon" className={applications.muted}>Penyimpanan belum aktif</span>
+                 <span id="kelola-telepon">{phone ? 'Nomor telepon' : 'Tambah nomor telepon'}</span>
+                 <span id="status-telepon" className={applications.muted}>{phone ? maskPhone(phone) : 'Belum ada nomor'}</span>
                </span>
                <PortalIcon name="chevronRight" className={applications.manageChevron} />
              </a>

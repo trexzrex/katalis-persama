@@ -16,7 +16,11 @@ export const portalSession = cache(async () => {
   const session = (await cookies()).get(studentCookie(settings).name)?.value
   if (!isSession(session)) return { status: 'signed-out' as const, name: null }
   const result = await requestStudentAuth(settings, { action: 'session', session })
-  return { status: result.status, name: result.status === 'ok' ? result.officialName ?? null : null }
+  return {
+    status: result.status,
+    name: result.status === 'ok' ? result.officialName ?? null : null,
+    phone: result.status === 'ok' ? result.phone ?? null : null,
+  }
 })
 
 export const portalAccess = cache(async () => (await portalSession()).status)

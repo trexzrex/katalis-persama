@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { REGISTRATION_RESULT, registrationConfig, registrationPath } from '../../../../lib/competition-registration'
+import { submitAspiration } from '../../../../lib/aspiration'
 import { field, readForm } from '../../../../lib/native-form'
 import { portalDestination } from '../../../../lib/portal-destination'
 import { APPLICATION_RESULT, applicationConfig, applicationOriginAllowed } from '../../../../lib/school-application'
 import {
   ACCOUNT_RESULT_ID, SESSION_MAX_AGE, MAX_NIS, MAX_PASSWORD,
-  isSession, requestStudentAuth, studentAuthConfig, studentCookie, studentIp,
+  isPhone, isSession, requestStudentAuth, studentAuthConfig, studentCookie, studentIp,
 } from '../../../../lib/student-auth'
 
 const account = '/akun'
@@ -89,6 +90,29 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         : result.status === 'invalid-fields' ? 'sandiTidakBerlaku'
           : result.status === 'limited' ? 'sandiTerbatas' : 'sandiGagal'
       return back(message)
+    }
+    case 'telepon': {
+      const form = await readForm(request)
+      const value = field(form, 'nomor').trim()
+      const session = request.cookies.get(sessionCookie.name)?.value
+      if (!isSession(session)) return go(`${account}?pesan=sessionEnded`)
+      if (!isPhone(value)) return response(303, '/akun/kelola/telepon?pesan=teleponTidakBerlaku')
+      const result = await requestStudentAuth(config, { action: 'phone', session, value })
+      if (result.status === 'ok') return go(`${account}?pesan=teleponTersimpan`)
+      if (result.status === 'invalid') return go(`${account}?pesan=sessionEnded`)
+      const message = result.status === 'limited' ? 'teleponTerbatas' : 'teleponGagal'
+      return response(303, `/akun/kelola/telepon?pesan=${message}`)
+    }
+    case 'aspirasi': {
+      const form = await readForm(request)
+      const identity = field(form, 'identitas')
+      const message = field(form, 'pesan').trim()
+      const session = request.cookies.get(sessionCookie.name)?.value
+      if (!isSession(session)) return go(`${account}?pesan=sessionEnded`)
+      if (identity !== 'tanpa-nama' && identity !== 'dengan-nama') return response(303, '/aspirasi?pesan=identitas')
+      if (!message || message.length > 2000) return response(303, '/aspirasi?pesan=pesan')
+      const saved = await submitAspiration(config, session, identity, message)
+      return response(303, saved ? '/aspirasi?pesan=terkirim' : '/aspirasi?pesan=gagal')
     }
     default:
       return response(404)

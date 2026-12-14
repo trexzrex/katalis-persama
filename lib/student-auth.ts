@@ -2,6 +2,7 @@ import { isIP } from 'node:net'
 
 const HEX_SECRET = /^[0-9a-f]{64}$/
 const UNSAFE_NAME = /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u
+const PHONE = /^\+?[0-9][0-9 -]{5,19}$/
 export const SESSION_MAX_AGE = 8 * 60 * 60
 export const MAX_NIS = 20
 export const MAX_PASSWORD = 72
@@ -74,6 +75,16 @@ export function isAccountName(value: unknown): value is string {
     /\p{L}/u.test(value) && !UNSAFE_NAME.test(value)
 }
 
+export function isPhone(value: unknown): value is string {
+  if (typeof value !== 'string' || value !== value.trim() || !PHONE.test(value)) return false
+  const digits = value.replace(/\D/g, '')
+  return digits.length >= 8 && digits.length <= 15
+}
+
+export function maskPhone(phone: string) {
+  return `•••• ${phone.slice(-4)}`
+}
+
 export function studentIp(config: StudentAuthConfig, headers: Headers) {
   if (!config.secure) return '127.0.0.1'
   const ip = headers.get('x-vercel-forwarded-for')
@@ -83,17 +94,20 @@ export function studentIp(config: StudentAuthConfig, headers: Headers) {
 type LoginRequest = { action: 'login'; nis: string; password: string; ip: string }
 type SessionRequest = { action: 'session' | 'logout'; session: string }
 type PasswordRequest = { action: 'password'; session: string; current: string; next: string }
-type AuthRequest = LoginRequest | SessionRequest | PasswordRequest
+type PhoneRequest = { action: 'phone'; session: string; value: string }
+type AuthRequest = LoginRequest | SessionRequest | PasswordRequest | PhoneRequest
 
 type LoginResult = { status: 'ok'; session: string } | { status: 'invalid' | 'limited' | 'unavailable' }
-type SessionResult = { status: 'ok'; officialName?: string } | { status: 'invalid' | 'unavailable' }
+type SessionResult = { status: 'ok'; officialName?: string; phone?: string } | { status: 'invalid' | 'unavailable' }
 type PasswordResult = { status: 'ok' } |
   { status: 'invalid' | 'wrong-password' | 'invalid-fields' | 'limited' | 'unavailable' }
+type PhoneResult = { status: 'ok' } | { status: 'invalid' | 'invalid-fields' | 'limited' | 'unavailable' }
 
 export function requestStudentAuth(config: StudentAuthConfig, request: LoginRequest): Promise<LoginResult>
 export function requestStudentAuth(config: StudentAuthConfig, request: PasswordRequest): Promise<PasswordResult>
+export function requestStudentAuth(config: StudentAuthConfig, request: PhoneRequest): Promise<PhoneResult>
 export function requestStudentAuth(config: StudentAuthConfig, request: SessionRequest): Promise<SessionResult>
-export async function requestStudentAuth(config: StudentAuthConfig, request: AuthRequest): Promise<LoginResult | SessionResult | PasswordResult> {
+export async function requestStudentAuth(config: StudentAuthConfig, request: AuthRequest): Promise<LoginResult | SessionResult | PasswordResult | PhoneResult> {
   try {
     const requestService = config.fixture?.request ?? fetch
     const response = await requestService(config.endpoint, {
@@ -105,7 +119,7 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
       signal: AbortSignal.timeout(5000),
     })
     if (!response.ok) return { status: 'unavailable' }
-    const data: { status?: unknown; session?: unknown; officialName?: unknown } | null = await response.json()
+    const data: { status?: unknown; session?: unknown; officialName?: unknown; phone?: unknown } | null = await response.json()
     const status = data?.status
     switch (request.action) {
       case 'login':
@@ -115,7 +129,11 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
       case 'session':
         if (status === 'invalid') return { status }
         if (status === 'ok') {
-          return isAccountName(data?.officialName) ? { status: 'ok', officialName: data.officialName } : { status: 'ok' }
+          return {
+            status: 'ok',
+            ...(isAccountName(data?.officialName) && { officialName: data.officialName }),
+            ...(isPhone(data?.phone) && { phone: data.phone }),
+          }
         }
         break
       case 'logout':
@@ -126,6 +144,10 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
         if (status === 'wrong-password' || status === 'invalid-fields' || status === 'invalid' || status === 'limited') {
           return { status }
         }
+        break
+      case 'phone':
+        if (status === 'ok') return { status: 'ok' }
+        if (status === 'invalid-fields' || status === 'invalid' || status === 'limited') return { status }
         break
     }
   } catch {

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { ACCOUNT_RESULT_ID, MAX_PASSWORD, studentAuthConfig } from '../../../../lib/student-auth'
-import { portalAccess } from '../../../../lib/student-portal'
+import { portalAccess, portalSession } from '../../../../lib/student-portal'
 import { PortalIcon } from '../../../portal-icons'
 import site from '../../../site.module.css'
 import account from '../../account.module.css'
@@ -17,6 +17,10 @@ const notices = {
   sandiTidakBerlaku: { tone: 'error', text: 'Periksa lagi isian kata sandi.' },
   sandiTerbatas: { tone: 'error', text: 'Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.' },
   sandiGagal: { tone: 'error', text: 'Kata sandi belum bisa disimpan. Coba lagi nanti.' },
+  teleponTersimpan: { tone: 'success', text: 'Nomor telepon tersimpan.' },
+  teleponTidakBerlaku: { tone: 'error', text: 'Tulis nomor telepon yang valid, misalnya 0812 3456 7890.' },
+  teleponTerbatas: { tone: 'error', text: 'Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.' },
+  teleponGagal: { tone: 'error', text: 'Nomor telepon belum bisa disimpan. Coba lagi nanti.' },
 } as const
 
 export default async function ManageAccountPage({ params, searchParams }: PageProps<'/akun/kelola/[bagian]'>) {
@@ -29,8 +33,9 @@ export default async function ManageAccountPage({ params, searchParams }: PagePr
   if (access !== 'ok') {
     redirect(`/akun${access === 'invalid' ? '?pesan=sessionEnded' : ''}#${ACCOUNT_RESULT_ID}`)
   }
-  const notice = !phone && typeof pesan === 'string' && Object.hasOwn(notices, pesan)
+  const notice = typeof pesan === 'string' && Object.hasOwn(notices, pesan)
     ? notices[pesan as keyof typeof notices] : undefined
+  const phoneValue = phone ? (await portalSession()).phone : null
 
   return (
     <main id="konten" tabIndex={-1} className={`${site.main} ${styles.manage}`} data-account-manage={bagian}>
@@ -40,27 +45,29 @@ export default async function ManageAccountPage({ params, searchParams }: PagePr
         </a>
         <h1>{phone ? 'Kelola akun' : 'Ganti kata sandi'}</h1>
       </header>
+      {notice && (
+        <p id={ACCOUNT_RESULT_ID} tabIndex={-1} className={account.notice} data-tone={notice.tone}>{notice.text}</p>
+      )}
       {phone ? (
-        <section className={`${account.form} ${styles.card} ${styles.phoneCard}`} aria-labelledby="judul-telepon">
+        <form className={`${account.form} ${styles.card} ${styles.phoneCard}`} method="post"
+          action="/akun/tindakan/telepon" aria-labelledby="judul-telepon">
           <div className={styles.cardHeading}>
-            <h2 id="judul-telepon">Tambah nomor telepon</h2>
-            <p>Penyimpanan belum tersedia.</p>
+            <h2 id="judul-telepon">{phoneValue ? 'Nomor telepon' : 'Tambah nomor telepon'}</h2>
+            <p>Nomor hanya dipakai petugas sekolah untuk menghubungi kamu.</p>
           </div>
           <div className={`${account.field} ${styles.phoneField}`}>
             <label htmlFor="nomor">Nomor telepon</label>
-            <input id="nomor" type="tel" placeholder="Masukkan nomor telepon" autoComplete="off" disabled />
+            <input id="nomor" name="nomor" type="tel" defaultValue={phoneValue ?? ''} placeholder="0812 3456 7890"
+              autoComplete="tel" inputMode="tel" maxLength={20} required />
           </div>
-          <button className={`${site.button} ${styles.tealButton}`} type="button" disabled>Simpan nomor</button>
-        </section>
+          <button className={`${site.button} ${styles.tealButton}`} type="submit">Simpan nomor</button>
+        </form>
       ) : (
         <>
           <div className={styles.caption} id="panduan-sandi">
             <p>Sandi baru minimal 8 karakter.</p>
             <p>Lupa kata sandi? Hubungi petugas sekolah.</p>
           </div>
-          {notice && (
-            <p id={ACCOUNT_RESULT_ID} tabIndex={-1} className={account.notice} data-tone={notice.tone}>{notice.text}</p>
-          )}
           <form className={`${account.form} ${styles.card} ${styles.passwordCard}`} method="post"
             action="/akun/tindakan/sandi" aria-describedby="panduan-sandi">
             <div className={`${account.field} ${styles.passwordField}`}>

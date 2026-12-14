@@ -212,6 +212,19 @@ test('session replies may carry the roster name for display, but never raw marku
   assert.deepEqual(await requestStudentAuth(config, { action: 'session', session }), { status: 'invalid' })
 })
 
+test('session replies keep only a well-formed phone number', async t => {
+  const { requestStudentAuth, studentAuthConfig, isPhone, maskPhone } = await import('../lib/student-auth.ts')
+  const config = studentAuthConfig(development)
+  const mockFetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok', phone: '0812 3456 7890' }))
+  assert.deepEqual(await requestStudentAuth(config, { action: 'session', session }), { status: 'ok', phone: '0812 3456 7890' })
+  for (const phone of [undefined, null, '', '123', '0812\n3456', 81234567890]) {
+    mockFetch.mock.mockImplementation(async () => Response.json({ status: 'ok', phone }))
+    assert.deepEqual(await requestStudentAuth(config, { action: 'session', session }), { status: 'ok' })
+  }
+  assert.equal(isPhone('+62 812-3456-7890'), true)
+  assert.equal(maskPhone('0812 3456 7890'), '•••• 7890')
+})
+
 test('production login IP comes only from Vercel forwarding; development uses loopback', async () => {
   const { studentAuthConfig, studentIp } = await import('../lib/student-auth.ts')
   const config = studentAuthConfig({ ...development, ...live })

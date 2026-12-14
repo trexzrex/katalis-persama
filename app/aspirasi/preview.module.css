@@ -241,6 +241,9 @@
 }
 
 .another {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-inline-size: min(100%, 13.1875rem);
   margin-block-start: 3.125rem;
   padding: 0.625rem 1rem;
