@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { portalAccess, requirePortalAccess } from '../lib/student-portal'
 import { PortalIcon } from './portal-icons'
 import { PublicHome } from './public-home'
+import { Entrance } from './entrance'
 import styles from './site.module.css'
 
 export const metadata: Metadata = { title: 'Beranda' }
@@ -9,6 +10,8 @@ export const metadata: Metadata = { title: 'Beranda' }
 const tasks = [
   { href: '/lomba', icon: 'trophy', title: 'Lihat Lomba', description: 'Lihat lomba dan tenggat pendaftaran.' },
   { href: '/kalender', icon: 'calendar', title: 'Cek Jadwal', description: 'Buka blok kelas dan agenda sekolah.' },
+  { href: '/aspirasi', icon: 'aspirasi', title: 'Kirim Aspirasi', description: 'Sampaikan masukan dengan atau tanpa nama.' },
+  { href: '/akun', icon: 'account', title: 'Buka Akun', description: 'Lihat bukti dan keputusan pengajuanmu.' },
 ] as const
 
 export default async function HomePage() {
@@ -16,16 +19,16 @@ export default async function HomePage() {
   if (access === 'signed-out') return <PublicHome />
 
   await requirePortalAccess('/')
-  const canOpenAccount = access === 'ok'
   return (
     <main id="konten" tabIndex={-1} className={`${styles.container} ${styles.main} ${styles.homeMain}`}>
-      <header className={styles.hero}>
+      <Entrance />
+      <header className={styles.hero} data-enter="">
         <h1>Cari lomba.<br /> Cek jadwal kelas.</h1>
         <p>Portal siswa SMK SMAK Makassar</p>
       </header>
       <ul className={styles.tasks} role="list">
         {tasks.map(({ href, icon, title, description }) => (
-          <li key={href}>
+          <li key={href} data-enter="">
             <a className={styles.task} href={href} aria-labelledby={`tugas-${icon}`} aria-describedby={`ringkas-${icon}`}>
               <span className={styles.taskIcon}><PortalIcon name={icon} /></span>
               <span>
@@ -37,15 +40,6 @@ export default async function HomePage() {
           </li>
         ))}
       </ul>
-      {canOpenAccount && (
-        <div className={styles.homeAccount}>
-          <a className={styles.textLink} href="/akun">
-            <PortalIcon name="arrow" className={styles.arrow} />
-            Buka Akun
-          </a>
-          <p>Lihat bukti dan keputusan pengajuanmu.</p>
-        </div>
-      )}
     </main>
   )
 }

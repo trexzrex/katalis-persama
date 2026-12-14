@@ -198,6 +198,20 @@
   min-inline-size: 0;
 }
 
+.returnHome {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  font-size: .9rem;
+  font-weight: 600;
+  color: #144647;
+  text-underline-offset: .22em;
+}
+.returnHome svg { width: 1.15rem; height: 1.15rem; }
+.returnHome:is(:hover,:focus-visible) { text-decoration: underline; }
+
 .loginCard {
   display: grid;
   gap: 1rem;

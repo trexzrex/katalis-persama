@@ -1,4 +1,6 @@
 import { PortalIcon } from '../portal-icons'
+import Link from 'next/link'
+import { Entrance } from '../entrance'
 import site from '../site.module.css'
 import styles from './preview.module.css'
 
@@ -15,7 +17,8 @@ export function AspirasiPreview({ accountName, sent, failed }: {
   if (sent) {
     return (
       <main id="konten" data-aspirasi-preview tabIndex={-1} className={`${site.container} ${styles.received}`}>
-        <svg aria-hidden="true" width="74" height="70" viewBox="0 0 74 70" className={styles.envelope}>
+        <Entrance />
+        <svg data-enter="" aria-hidden="true" width="74" height="70" viewBox="0 0 74 70" className={styles.envelope}>
           <circle cx="36" cy="34" r="34" className={styles.envelopeHalo} />
           <path d="M14 19h43v30H14z" fill="white" stroke="currentColor" strokeWidth="2" />
           <path d="m14 19 21.5 16L57 19" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -25,6 +28,7 @@ export function AspirasiPreview({ accountName, sent, failed }: {
         <h1 tabIndex={-1}>Aspirasi terkirim</h1>
         <p>Pesanmu sudah disimpan dan akan dibaca petugas sekolah.</p>
         <a className={styles.another} href="/aspirasi">Kirim aspirasi lain</a>
+        <Link className={site.textLink} href="/" prefetch={false}>Kembali ke Beranda</Link>
       </main>
     )
   }
@@ -63,7 +67,7 @@ export function AspirasiPreview({ accountName, sent, failed }: {
               )
             })}
           </div>
-          <p className={styles.identityHint} id="petunjuk-identitas">Tetap perlu masuk. Tanpa nama tidak menyertakan namamu pada pesan.</p>
+          <p className={styles.identityHint} id="petunjuk-identitas">Tanpa nama menyembunyikan namamu dari panel petugas. Pesan tetap terhubung ke akunmu di sistem. Hindari menulis identitas di isi pesan.</p>
         </fieldset>
         {accountName && (
           <dl className={styles.accountName}>
@@ -72,7 +76,7 @@ export function AspirasiPreview({ accountName, sent, failed }: {
           </dl>
         )}
         <div className={styles.message}>
-          <label htmlFor="pesan-aspirasi">Pesan (wajib)</label>
+          <label htmlFor="pesan-aspirasi">Pesan (wajib, maksimal 2.000 karakter)</label>
           <textarea id="pesan-aspirasi" name="pesan" required maxLength={2000}
             placeholder="Tulis saran atau masukanmu" />
         </div>

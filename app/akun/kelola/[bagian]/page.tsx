@@ -53,7 +53,7 @@ export default async function ManageAccountPage({ params, searchParams }: PagePr
           action="/akun/tindakan/telepon" aria-labelledby="judul-telepon">
           <div className={styles.cardHeading}>
             <h2 id="judul-telepon">{phoneValue ? 'Nomor telepon' : 'Tambah nomor telepon'}</h2>
-            <p>Nomor hanya dipakai petugas sekolah untuk menghubungi kamu.</p>
+            <p>Nomor ini opsional. Admin sekolah dapat mengunduh nama dan nomor lengkapmu untuk menghubungimu terkait kegiatan sekolah.</p>
           </div>
           <div className={`${account.field} ${styles.phoneField}`}>
             <label htmlFor="nomor">Nomor telepon</label>

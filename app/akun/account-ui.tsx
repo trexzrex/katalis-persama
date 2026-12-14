@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import { ACCOUNT_RESULT_ID, MAX_NIS, MAX_PASSWORD } from '../../lib/student-auth'
 import { ReactionMark } from '../brand'
+import { Entrance } from '../entrance'
+import { PortalIcon } from '../portal-icons'
 import site from '../site.module.css'
 import styles from './account.module.css'
 
@@ -43,7 +46,11 @@ export function AccountScreen({ title, lead, notice, login, animateLoginMark, ac
           <ReactionMark className={styles.brandAccent} />
         </header>
         <div className={styles.loginSurface}>
-          <div className={styles.loginCard}>{content}</div>
+          <div className={styles.loginCard} data-enter="">
+            {!notice && <Entrance />}
+            <Link className={styles.returnHome} href="/" prefetch={false}><PortalIcon name="back" />Kembali ke Beranda</Link>
+            {content}
+          </div>
         </div>
       </main>
     )

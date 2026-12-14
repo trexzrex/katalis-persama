@@ -49,7 +49,7 @@ export function PublicHome() {
             </PublicHeroMotion>
             <PublicHeroMotion delay={0.08}>
               <p className={styles.lead}>
-                Lihat info lomba dan tenggatnya, cek jadwal kelas, lalu ikuti jalur pendaftaran yang tersedia.
+                Temukan lomba, cek jadwal kelas, dan pantau pengajuanmu. Kamu juga bisa menyampaikan aspirasi ke sekolah.
               </p>
             </PublicHeroMotion>
             <div className={styles.actions}>

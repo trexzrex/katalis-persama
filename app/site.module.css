@@ -269,7 +269,7 @@
   list-style: none;
 }
 
-.tasks li:nth-child(2) {
+.tasks li:nth-child(2), .tasks li:nth-child(3) {
   --task-surface: var(--color-tint);
   --task-icon: var(--color-prestige);
 }
@@ -330,14 +330,9 @@
   block-size: 1.25rem;
 }
 
-.homeAccount {
-  margin-block-start: 1.625rem;
-  color: var(--color-muted);
-  line-height: 1.45;
-}
-
-.homeAccount p {
-  margin-block-start: 0.0625rem;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .task .arrow { transition: transform 180ms ease-out; }
+  .task:is(:hover,:focus-visible) .arrow { transform: translateX(.25rem); }
 }
 
 .arrow {
@@ -574,7 +569,6 @@
     font-size: 1.4375rem;
   }
 
-  .homeAccount { margin-block-start: 1.8125rem; }
 }
 
 @media (max-width: 767px) {

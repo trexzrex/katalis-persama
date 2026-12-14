@@ -166,6 +166,7 @@ test('FigCraft build preserves verified access and changes only the password', p
   const loginScreen = await get(`/akun?tujuan=${encodeURIComponent(detail)}`)
   assert.equal(loginScreen.status, 200)
   const loginHtml = await loginScreen.text()
+  assert.match(loginHtml, /href="\/"[^>]*>[^]*?Kembali ke Beranda<\/a>/)
   assert.match(loginHtml, /name="tujuan" value="\/lomba\/lomba-uji-kontrak"/)
   assert.doesNotMatch(loginHtml, /Isi kedua kolom dengan NIS yang sama|aria-describedby="panduan-masuk"/)
 
@@ -256,7 +257,7 @@ test('FigCraft build preserves verified access and changes only the password', p
   const phoneResponse = await get(phone, headers)
   assert.equal(phoneResponse.status, 200)
   const phoneHtml = await phoneResponse.text()
-  assert.match(phoneHtml, /Nomor hanya dipakai petugas sekolah/)
+  assert.match(phoneHtml, /Admin sekolah dapat mengunduh nama dan nomor lengkapmu/)
   assert.match(phoneHtml, /href="\/akun#akses-akun"/)
   assert.match(phoneHtml, /aria-current="location"[^>]*href="\/akun"|href="\/akun"[^>]*aria-current="location"/)
   const phoneFields = phoneHtml.match(/<input\b[^>]*type="tel"[^>]*>/g) ?? []
