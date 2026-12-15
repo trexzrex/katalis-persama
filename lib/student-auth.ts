@@ -1,8 +1,9 @@
 import { isIP } from 'node:net'
+import { isPhone } from './phone.ts'
+export { isPhone }
 
 const HEX_SECRET = /^[0-9a-f]{64}$/
 const UNSAFE_NAME = /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u
-const PHONE = /^\+?[0-9][0-9 -]{5,19}$/
 export const SESSION_MAX_AGE = 8 * 60 * 60
 export const MAX_NIS = 20
 export const MAX_PASSWORD = 72
@@ -75,12 +76,6 @@ export function isAccountName(value: unknown): value is string {
     /\p{L}/u.test(value) && !UNSAFE_NAME.test(value)
 }
 
-export function isPhone(value: unknown): value is string {
-  if (typeof value !== 'string' || value !== value.trim() || !PHONE.test(value)) return false
-  const digits = value.replace(/\D/g, '')
-  return digits.length >= 8 && digits.length <= 15
-}
-
 export function maskPhone(phone: string) {
   return `•••• ${phone.slice(-4)}`
 }
@@ -94,7 +89,8 @@ export function studentIp(config: StudentAuthConfig, headers: Headers) {
 type LoginRequest = { action: 'login'; nis: string; password: string; ip: string }
 type SessionRequest = { action: 'session' | 'logout'; session: string }
 type PasswordRequest = { action: 'password'; session: string; current: string; next: string }
-type PhoneRequest = { action: 'phone'; session: string; value: string }
+type PhoneRequest = { action: 'phone'; session: string; value: string } |
+  { action: 'remove-phone'; session: string; confirmed: true }
 type AuthRequest = LoginRequest | SessionRequest | PasswordRequest | PhoneRequest
 
 type LoginResult = { status: 'ok'; session: string } | { status: 'invalid' | 'limited' | 'unavailable' }
@@ -145,6 +141,7 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
           return { status }
         }
         break
+      case 'remove-phone':
       case 'phone':
         if (status === 'ok') return { status: 'ok' }
         if (status === 'invalid-fields' || status === 'invalid' || status === 'limited') return { status }

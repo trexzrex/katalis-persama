@@ -15,8 +15,7 @@ type PublishedCompetition = {
   requirements: string
   fee: string | null
   sourceUrl: string
-  registrationMode: 'mandiri' | 'sekolah'
-  registrationUrl: string | null
+  registrationMode: 'sekolah'
   registrationDeadline: string
   applicationDeadline: string | null
   attendanceStages: { name: string; date: string | null }[]
@@ -49,15 +48,16 @@ function parseEntry(entry: unknown): PublishedCompetition | null {
   if (!entry || typeof entry !== 'object') return null
   const {
     slug, title, category, summary, description, organizer, requirements, fee, sourceUrl,
-    registrationMode, registrationUrl, registrationDeadline, applicationDeadline, attendanceStages,
+    registrationMode, registrationDeadline, applicationDeadline, attendanceStages,
   } = entry as Record<string, unknown>
   if (!(isCompetitionSlug(slug) && typeof title === 'string' && typeof category === 'string' && typeof summary === 'string' &&
     typeof description === 'string' && typeof organizer === 'string' && typeof requirements === 'string' &&
     (typeof fee === 'string' || fee === null) && isHttpsLink(sourceUrl) &&
-    ((registrationMode === 'mandiri' && isHttpsLink(registrationUrl)) || (registrationMode === 'sekolah' && registrationUrl === null)) &&
+    (registrationMode === 'mandiri' || registrationMode === 'sekolah') &&
     typeof registrationDeadline === 'string' && isCalendarDate(registrationDeadline) &&
     Array.isArray(attendanceStages) && attendanceStages.length > 0 && attendanceStages.length <= 30 && attendanceStages.every(isStage))) return null
-  return { slug, title, category, summary, description, organizer, requirements, fee, sourceUrl, registrationMode, registrationUrl,
+  // Older panels may still send a direct link. Only a school record can advertise intake.
+  return { slug, title, category, summary, description, organizer, requirements, fee, sourceUrl, registrationMode: 'sekolah',
     registrationDeadline, attendanceStages,
     applicationDeadline: registrationMode === 'sekolah' && isApplicationDeadline(applicationDeadline) ? applicationDeadline : null }
 }

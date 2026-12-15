@@ -1,0 +1,23 @@
+.error {
+  display: block;
+  grid-column: 1 / -1;
+  color: var(--color-ruby-active);
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-block: .375rem;
+}
+
+.status:not(:empty) {
+  position: fixed;
+  z-index: 100;
+  inset-block-start: max(1rem, env(safe-area-inset-top));
+  inset-inline: 1rem;
+  margin-inline: auto;
+  inline-size: fit-content;
+  padding: .75rem 1rem;
+  border-radius: .75rem;
+  color: var(--color-white);
+  background: var(--color-prestige);
+  pointer-events: none;
+}

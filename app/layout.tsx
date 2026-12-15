@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { portalAccess } from '../lib/student-portal'
 import { ReactionMark } from './brand'
 import { PortalNav } from './portal-nav'
+import { StudentFeedback } from './student-feedback'
 import './globals.css'
 import styles from './site.module.css'
 
@@ -21,6 +22,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="id" className={styles.viewport}>
       <body className={styles.site}>
         <a className={styles.skipLink} href="#konten">Lewati ke konten</a>
+        <StudentFeedback />
         <div className={styles.siteContent}>
           <header className={styles.siteHeader}>
             <div className={`${styles.container} ${styles.headerInner}`}>

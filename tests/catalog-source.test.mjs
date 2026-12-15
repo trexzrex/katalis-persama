@@ -81,4 +81,12 @@ test('invalid optional registration metadata cannot break the catalog', () => {
   const { result } = listFrom(live, { entries: [{ ...entry, applicationDeadline: 'invalid' }] })
   assert.equal(result.kind, 'ready')
   assert.equal(result.entries[0].applicationDeadline, null)
+  const old = { ...entry, registrationMode: 'mandiri', registrationUrl: 'https://example.test/daftar', applicationDeadline: '2027-03-01T12:42' }
+  const mixed = listFrom(live, { entries: [old, { ...entry, slug: 'baru' }] }).result
+  assert.equal(mixed.entries.length, 2)
+  const detail = listFrom({ ...live, TEST_SLUG: old.slug }, old).result.entry
+  assert.deepEqual(detail, mixed.entries[0])
+  assert.equal(detail.registrationMode, 'sekolah')
+  assert.equal(detail.applicationDeadline, null)
+  assert.ok(!detail.registrationUrl)
 })

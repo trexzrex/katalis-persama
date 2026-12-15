@@ -218,7 +218,7 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
   const decision = result.status === 'received' ? result.decision : undefined
   const saveUncertain = pesan === 'unavailable'
   const nameMissing = result.status === 'name-missing'
-  if (entry?.registrationMode === 'mandiri' && !receipt) notFound()
+  if (entry && !entry.applicationDeadline && !receipt && result.status === 'closed') redirect(`/lomba/${slug}`)
   if (!entry && !receipt && competition.kind !== 'unavailable' && result.status === 'closed') notFound()
 
   const canApply = result.status === 'open' && isUpcomingApplicationDeadline(result.deadline) && entry?.registrationMode === 'sekolah' &&

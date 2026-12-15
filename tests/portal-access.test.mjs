@@ -56,6 +56,10 @@ function mockWebpersama() {
         return Response.json(input.current === '012345' && input.next === 'SandiBaru123'
           ? { status: 'ok' } : { status: 'wrong-password' })
       }
+      if (input.action === 'remove-phone' && input.confirmed === true && input.session === session && sessionActive) {
+        phone = undefined
+        return Response.json({ status: 'ok' })
+      }
       if (input.action === 'phone' && input.session === session && sessionActive) {
         phone = input.value
         return Response.json({ status: 'ok' })
@@ -153,8 +157,10 @@ test('FigCraft build preserves verified access and changes only the password', p
   assert.equal(publicHome.status, 200)
   assert.match(publicHome.headers.get('cache-control'), /no-store/)
   const publicHtml = await publicHome.text()
-  assert.match(publicHtml, /Langkah awal menuju prestasi\./)
-  assert.doesNotMatch(publicHtml, /Navigasi utama|Cari lomba\.|Buka Akun/)
+  assert.match(publicHtml, /Temukan lomba\./)
+  assert.match(publicHtml, /Suarakan idemu\./)
+  assert.match(publicHtml, /id="cara-kerja"/)
+  assert.doesNotMatch(publicHtml, /Navigasi utama|Cari lomba\.|href="\/(?:lomba|kalender|aspirasi)"|<strong>Buka Akun<\/strong>/)
 
   for (const path of protectedPaths) {
     const response = await get(path)
@@ -213,7 +219,7 @@ test('FigCraft build preserves verified access and changes only the password', p
   assert.match(namedHtml, /Dengan nama/)
 
   const schoolHtml = await (await get(`${detail}?kelas=X-A1`, headers)).text()
-  assert.match(schoolHtml, /href="\/akun\/daftar\/lomba-uji-kontrak\?kelas=X-A1">Daftar<\/a>/)
+  assert.match(schoolHtml, /href="\/akun\/daftar\/lomba-uji-kontrak\?kelas=X-A1">Ajukan lewat sekolah<\/a>/)
   assert.match(schoolHtml, /Persetujuan sekolah belum berarti terdaftar di panitia/)
   assert.match(schoolHtml, /Timeline Lomba/)
   const requirements = /<details(?![^>]*\sopen\b)[^>]*><summary>Syarat<\/summary>(.*?)<\/details>/s.exec(schoolHtml)?.[1]
@@ -230,9 +236,12 @@ test('FigCraft build preserves verified access and changes only the password', p
   assert.match(catalogHtml, /Cek status pengajuan/)
   assert.doesNotMatch(catalogHtml, /Pendaftaran dibuka/)
   const independentHtml = await (await get(`${independentDetail}?kelas=X-A1`, headers)).text()
-  assert.match(independentHtml, /href="https:\/\/example\.test\/daftar">Buka pendaftaran resmi/)
+  assert.match(independentHtml, /Pengajuan lewat sekolah/)
+  assert.doesNotMatch(independentHtml + catalogHtml, /https:\/\/example\.test\/daftar|Buka pendaftaran resmi|Daftar mandiri|Jalur mandiri/)
   assert.doesNotMatch(independentHtml, /\/akun\/daftar\/mandiri-uji-kontrak/)
-  assert.equal((await get('/akun/daftar/mandiri-uji-kontrak', headers)).status, 404)
+  const closedForm = await get('/akun/daftar/mandiri-uji-kontrak', headers)
+  assert.equal(closedForm.status, 307)
+  assert.equal(closedForm.headers.get('location'), independentDetail)
 
   const unchecked = await (await get(receipt, headers)).text()
   assert.match(unchecked, /Siswa Uji/)
@@ -276,6 +285,13 @@ test('FigCraft build preserves verified access and changes only the password', p
   const rejectedPhone = await post('/akun/tindakan/telepon', { nomor: '123' }, cookie)
   assert.equal(rejectedPhone.status, 303)
   assert.equal(rejectedPhone.headers.get('location'), '/akun/kelola/telepon?pesan=teleponTidakBerlaku')
+  assert.doesNotMatch(phoneHtml, /Hapus nomor/)
+  assert.match(await (await get(phone, headers)).text(), /Hapus nomor/)
+  const removal = '/akun/tindakan/hapus-telepon'
+  assert.equal((await post(removal, {}, cookie)).headers.get('location'), '/akun/kelola/telepon?pesan=konfirmasiHapus')
+  assert.match(await (await get(phone, headers)).text(), /Hapus nomor/)
+  assert.equal((await post(removal, { konfirmasi: 'hapus' }, cookie)).headers.get('location'), '/akun?pesan=teleponDihapus#hasil-akun')
+  assert.doesNotMatch(await (await get(phone, headers)).text(), /Hapus nomor|value="0812 3456 7890"/)
 
   const aspirationSent = await post('/akun/tindakan/aspirasi', { identitas: 'tanpa-nama', pesan: 'Saran uji' }, cookie)
   assert.equal(aspirationSent.status, 303)

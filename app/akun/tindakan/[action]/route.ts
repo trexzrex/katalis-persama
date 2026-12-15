@@ -30,7 +30,17 @@ function validPassword(password: string) {
   return password.length >= 1 && password.length <= MAX_PASSWORD
 }
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ action: string }> }) {
+export async function POST(request: NextRequest, context: { params: Promise<{ action: string }> }) {
+  const result = await handleAction(request, context)
+  // Enhanced forms can keep their DOM on failure. Native posts still receive a 303.
+  if (request.headers.get('accept') !== 'application/json' || result.status !== 303) return result
+  const headers = new Headers(result.headers)
+  const location = headers.get('location')
+  headers.delete('location')
+  return NextResponse.json({ location }, { headers })
+}
+
+async function handleAction(request: NextRequest, { params }: { params: Promise<{ action: string }> }) {
   const config = studentAuthConfig()
   if (!config) return response(404)
   const applicationActive = applicationConfig() !== null
@@ -91,16 +101,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           : result.status === 'limited' ? 'sandiTerbatas' : 'sandiGagal'
       return back(message)
     }
+    case 'hapus-telepon':
     case 'telepon': {
       const form = await readForm(request)
       const value = field(form, 'nomor').trim()
       const session = request.cookies.get(sessionCookie.name)?.value
       if (!isSession(session)) return go(`${account}?pesan=sessionEnded`)
-      if (!isPhone(value)) return response(303, '/akun/kelola/telepon?pesan=teleponTidakBerlaku')
-      const result = await requestStudentAuth(config, { action: 'phone', session, value })
-      if (result.status === 'ok') return go(`${account}?pesan=teleponTersimpan`)
+      const remove = action === 'hapus-telepon'
+      if (remove && field(form, 'konfirmasi') !== 'hapus') return response(303, '/akun/kelola/telepon?pesan=konfirmasiHapus')
+      if (!remove && !isPhone(value)) return response(303, '/akun/kelola/telepon?pesan=teleponTidakBerlaku')
+      const result = await requestStudentAuth(config, remove ? { action: 'remove-phone', session, confirmed: true }
+        : { action: 'phone', session, value })
+      if (result.status === 'ok') return go(`${account}?pesan=${remove ? 'teleponDihapus' : 'teleponTersimpan'}`)
       if (result.status === 'invalid') return go(`${account}?pesan=sessionEnded`)
-      const message = result.status === 'limited' ? 'teleponTerbatas' : 'teleponGagal'
+      const message = result.status === 'limited' ? 'teleponTerbatas' : remove ? 'hapusGagal' : 'teleponGagal'
       return response(303, `/akun/kelola/telepon?pesan=${message}`)
     }
     case 'aspirasi': {

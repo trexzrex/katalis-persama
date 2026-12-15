@@ -53,14 +53,16 @@ test('login resumes only the named competition after setting a private session',
   live(t)
   t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok', session }))
   const { POST } = await import('../app/akun/tindakan/[action]/route.ts')
-  const post = daftar => POST(new NextRequest(`${site}/akun/tindakan/masuk`, {
+  const post = (daftar, tujuan = '') => POST(new NextRequest(`${site}/akun/tindakan/masuk`, {
     method: 'POST', headers: { Origin: site, 'x-vercel-forwarded-for': '192.0.2.2' },
-    body: new URLSearchParams({ nis: '000001', password: '000001', daftar }),
+    body: new URLSearchParams({ nis: '000001', password: '000001', daftar, tujuan }),
   }), { params: Promise.resolve({ action: 'masuk' }) })
   const response = await post(slug)
   assert.equal(response.headers.get('location'), `/akun/daftar/${slug}#hasil-pengajuan`)
   assert.match(response.headers.get('set-cookie'), /^__Host-katalis-session=/)
   assert.equal((await post('//other.test')).headers.get('location'), '/akun#hasil-akun')
+  assert.equal((await post('', `/lomba/${slug}`)).headers.get('location'), `/lomba/${slug}`)
+  assert.equal((await post('', 'https://example.test/daftar')).headers.get('location'), '/akun#hasil-akun')
 })
 
 test('registration POST requires a valid contest, same origin and session; rejected inputs are never forwarded', async t => {

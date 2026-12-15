@@ -24,6 +24,7 @@ const messages = {
   logout: { tone: 'success', text: 'Kamu sudah keluar.' },
   sandiBerubah: { tone: 'success', text: 'Kata sandi diperbarui. Gunakan kata sandi baru saat masuk berikutnya.' },
   teleponTersimpan: { tone: 'success', text: 'Nomor telepon diperbarui.' },
+  teleponDihapus: { tone: 'success', text: 'Nomor telepon sudah dihapus.' },
   teleponTidakBerlaku: { tone: 'error', text: 'Periksa lagi nomor telepon.' },
   teleponTerbatas: { tone: 'error', text: 'Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.' },
   teleponGagal: { tone: 'error', text: 'Nomor telepon belum bisa disimpan. Coba lagi nanti.' },

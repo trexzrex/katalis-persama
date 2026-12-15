@@ -18,6 +18,8 @@ const notices = {
   sandiTerbatas: { tone: 'error', text: 'Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.' },
   sandiGagal: { tone: 'error', text: 'Kata sandi belum bisa disimpan. Coba lagi nanti.' },
   teleponTersimpan: { tone: 'success', text: 'Nomor telepon tersimpan.' },
+  konfirmasiHapus: { tone: 'error', text: 'Centang konfirmasi untuk menghapus nomor.' },
+  hapusGagal: { tone: 'error', text: 'Nomor belum bisa dihapus. Coba lagi nanti.' },
   teleponTidakBerlaku: { tone: 'error', text: 'Tulis nomor telepon yang valid, misalnya 0812 3456 7890.' },
   teleponTerbatas: { tone: 'error', text: 'Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.' },
   teleponGagal: { tone: 'error', text: 'Nomor telepon belum bisa disimpan. Coba lagi nanti.' },
@@ -49,6 +51,7 @@ export default async function ManageAccountPage({ params, searchParams }: PagePr
         <p id={ACCOUNT_RESULT_ID} tabIndex={-1} className={account.notice} data-tone={notice.tone}>{notice.text}</p>
       )}
       {phone ? (
+        <>
         <form className={`${account.form} ${styles.card} ${styles.phoneCard}`} method="post"
           action="/akun/tindakan/telepon" aria-labelledby="judul-telepon">
           <div className={styles.cardHeading}>
@@ -62,6 +65,17 @@ export default async function ManageAccountPage({ params, searchParams }: PagePr
           </div>
           <button className={`${site.button} ${styles.tealButton}`} type="submit">Simpan nomor</button>
         </form>
+        {phoneValue && (
+          <details className={styles.card}>
+            <summary className={site.textLink}>Hapus nomor telepon</summary>
+            <form className={account.form} method="post" action="/akun/tindakan/hapus-telepon" aria-label="Hapus nomor telepon">
+              <p>Nomor tersimpan akan dihapus dari akunmu. Salinan yang sudah diunduh admin tidak ikut terhapus.</p>
+              <label><input type="checkbox" name="konfirmasi" value="hapus" required /> Ya, hapus nomor saya.</label>
+              <button className={`${site.button} ${styles.rubyButton}`} type="submit">Hapus nomor</button>
+            </form>
+          </details>
+        )}
+        </>
       ) : (
         <>
           <div className={styles.caption} id="panduan-sandi">

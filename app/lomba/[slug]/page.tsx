@@ -104,7 +104,7 @@ export default async function CompetitionDetailPage(props: CompetitionPageProps)
           <p className={styles.eyebrow}>
             {posterDemo ? (canApply ? 'Simulasi · Pendaftaran dibuka' : 'Simulasi desain')
               : fixture || crystalDemo ? 'Simulasi · Bukan pengajuan nyata'
-              : schoolRoute ? 'Pendaftaran lewat sekolah' : published ? 'Daftar mandiri' : 'Lomba contoh · Jalur belum diumumkan'}
+              : published ? 'Pengajuan lewat sekolah' : 'Lomba contoh · Pengajuan lewat sekolah'}
           </p>
         </header>
 
@@ -133,7 +133,7 @@ export default async function CompetitionDetailPage(props: CompetitionPageProps)
               )}
             </div>
             {application ? <a className={styles.primary} href={APPLICATION_RESULT}>Ajukan lewat sekolah</a>
-              : registrationHref && canApply ? <a className={styles.primary} href={registrationHref}>Daftar</a>
+              : registrationHref && canApply ? <a className={styles.primary} href={registrationHref}>Ajukan lewat sekolah</a>
                : receiptHref && <a className={styles.textLink} href={receiptHref}>Lihat pengajuan di Akun</a>}
           </section>
         )}
@@ -185,15 +185,6 @@ export default async function CompetitionDetailPage(props: CompetitionPageProps)
           </dl>
         </details>
 
-        {published?.registrationMode === 'mandiri' && published.registrationUrl && (
-          <section className={styles.sectionContent}>
-            <h2>Pendaftaran</h2>
-            <p>{fixture
-              ? 'Simulasi tautan penyelenggara. Klik tidak mencatat pendaftaran di KATALIS.'
-              : 'Daftar di situs penyelenggara. Membuka tautan tidak berarti kamu sudah terdaftar.'}</p>
-            <a className={styles.secondary} href={published.registrationUrl}>{fixture ? 'Buka tautan simulasi' : 'Buka pendaftaran resmi'}</a>
-          </section>
-        )}
         </div>
         </div>
       </article>

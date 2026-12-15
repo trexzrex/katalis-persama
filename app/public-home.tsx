@@ -1,105 +1,95 @@
-import { DotPattern } from '@/components/ui/dot-pattern'
-import { PublicHeroMotion } from './public-hero-motion'
-import site from './site.module.css'
-import styles from './public-home.module.css'
+import Image from 'next/image'
+import { PortalIcon } from './portal-icons'
+import { Marquee, PublicHeroMotion } from './public-hero-motion'
+import styles from './public-landing.module.css'
+
+const services = [
+  ['trophy', 'Lomba', 'Baca syarat dan tenggat pendaftaran. Ajukan keikutsertaan lewat sekolah, lalu pantau keputusan di Akun.'],
+  ['calendar', 'Kalender kelas', 'Lihat blok lab dan agenda sekolah. Cek apakah tanggal wajib hadir di lomba bentrok dengan jadwal kelasmu.'],
+  ['aspirasi', 'Aspirasi siswa', 'Kirim saran dengan atau tanpa nama. Hanya petugas sekolah yang ditunjuk yang bisa membaca isinya.'],
+] as const
 
 const steps = [
-  {
-    number: '01',
-    title: 'Temukan lomba',
-    description: 'Baca syarat, tahapan, tenggat, dan jalur pendaftaran.',
-  },
-  {
-    number: '02',
-    title: 'Cek jadwal kelas',
-    description: 'Buka Kalender Kelas untuk melihat blok lab dan agenda. Untuk pengajuan lewat sekolah, cek bentrok tanggal lomba di formulir.',
-  },
-  {
-    number: '03',
-    title: 'Ikuti jalur pendaftaran',
-    description: 'Ikuti arahan di detail lomba. Jika pengajuan lewat sekolah dibuka, kirim pengajuan dan lihat buktinya di Akun.',
-  },
-]
+  ['trophy', 'Pilih lomba', 'Buka detail lomba. Periksa syarat peserta, tahapan, dan batas waktu pengajuan lewat sekolah.'],
+  ['calendar', 'Cek bentrok', 'Di formulir pengajuan, cek semua tanggal wajib hadir. Meski jadwal tidak bentrok, izin tetap ditentukan sekolah.'],
+  ['arrow', 'Kirim pengajuan', 'Lengkapi formulir dan periksa kembali datamu sebelum mengirim pengajuan ke sekolah.'],
+  ['account', 'Pantau di Akun', 'Buka Akun untuk melihat bukti pengajuan dan keputusan sekolah. Bukti pengajuan bukan konfirmasi dari panitia.'],
+] as const
 
 function Wordmark() {
-  return (
-    <p className={styles.wordmark}>
-      <span className={styles.mark} aria-hidden="true" />
-      KATALIS
-    </p>
-  )
+  return <p className={styles.brand}>KATALIS</p>
+}
+
+function SignIn() {
+  return <a className={styles.primary} href="/akun">Masuk ke KATALIS <PortalIcon name="arrow" /></a>
 }
 
 export function PublicHome() {
   return (
     <div className={styles.page} data-public-home="">
-      <header className={styles.header}>
-        <div className={`${styles.container} ${styles.headerInner}`}>
-          <Wordmark />
-        </div>
+      <PublicHeroMotion />
+      <header className={`${styles.wrap} ${styles.header}`}>
+        <Wordmark />
+        <nav aria-label="Beranda publik">
+          <a href="#layanan">Layanan</a>
+          <a href="#cara-kerja">Cara kerja</a>
+        </nav>
+        <a href="/akun">Masuk <PortalIcon name="arrow" /></a>
       </header>
-
-      <main className={styles.container} id="konten" tabIndex={-1}>
+      <main id="konten" tabIndex={-1}>
         <div className={styles.hero}>
-          <DotPattern className={styles.heroPattern} width={24} height={24} cr={1} glow={false} focusable="false" />
-          <div className={styles.heroCopy}>
-            <p className={styles.kicker}>Portal siswa · SMK SMAK Makassar</p>
-            <PublicHeroMotion heading>
-              <h1 className={styles.title}>Mau ikut lomba?<br /> Mulai dari KATALIS.</h1>
-            </PublicHeroMotion>
-            <PublicHeroMotion delay={0.08}>
-              <p className={styles.lead}>
-                Temukan lomba, cek jadwal kelas, dan pantau pengajuanmu. Kamu juga bisa menyampaikan aspirasi ke sekolah.
-              </p>
-            </PublicHeroMotion>
+          <div className={styles.wrap}>
+            <p className={styles.school}>Portal siswa SMK SMAK Makassar</p>
+            <h1><span data-intro="">Temukan lomba.</span> <span data-intro="">Suarakan idemu.</span></h1>
+            <p className={styles.lead} data-intro="">Cek jadwal kelas, ajukan lomba lewat sekolah, dan kirim aspirasi dari satu tempat.</p>
             <div className={styles.actions}>
-              <a className={`${site.button} ${styles.primary}`} href="/akun">Masuk</a>
-              <a className={`${site.button} ${styles.secondary}`} href="#cara-kerja">
-                Lihat cara kerja
-                <svg className={styles.chevron} aria-hidden="true" focusable="false" viewBox="0 0 10 6" fill="none">
-                  <path d="m1 1 4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </a>
+              <SignIn />
+              <a href="#cara-kerja">Lihat cara kerja <PortalIcon name="chevronRight" /></a>
             </div>
           </div>
-
-          <figure className={styles.figure}>
-            <picture>
-              <source media="(min-width: 64rem)" srcSet="/beranda/prestasi-1440.svg" width="536" height="326" />
-              <source media="(min-width: 355px)" srcSet="/beranda/prestasi-390.svg" width="350" height="252" />
-              <img className={styles.artwork} src="/beranda/prestasi-320.svg" width="288" height="252" alt="Siswa menulis di buku sambil membayangkan piala." />
-            </picture>
-            <figcaption>Langkah awal menuju prestasi.</figcaption>
-          </figure>
+          <div className={styles.scene} data-scene="">
+            <Image src="/beranda/prestasi-1440.svg" width={536} height={326} unoptimized loading="eager" alt="Siswa menulis di buku sambil membayangkan piala." />
+          </div>
         </div>
-
-        <section className={styles.how} aria-labelledby="cara-kerja">
-          <h2 id="cara-kerja" tabIndex={-1}>Cara kerja KATALIS</h2>
-          <ol className={styles.steps} role="list">
-            {steps.map(({ number, title, description }) => (
-              <li className={styles.step} key={number}>
-                <span className={styles.stepNumber} aria-hidden="true">{number}</span>
-                <div className={styles.stepCopy}>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </div>
-              </li>
+        <Marquee />
+        <section className={`${styles.wrap} ${styles.services}`} aria-labelledby="layanan">
+          <h2 id="layanan" tabIndex={-1}>Layanan <span className={styles.inline} aria-hidden="true" /> KATALIS</h2>
+          <div className={styles.grid}>
+            {services.map(([icon, title, text]) => (
+              <article key={icon} data-service="">
+                <PortalIcon name={icon} />
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </article>
             ))}
-          </ol>
+          </div>
         </section>
-
-        <div className={styles.reminder}>
-          <p>Sekolah tetap memutuskan izin ikut lomba, meski jadwal tidak bentrok. Bukti pengajuan bukan konfirmasi dari panitia.</p>
-          <a className={styles.reminderLink} href="/akun">Masuk</a>
-        </div>
+        <section className={styles.guide} aria-labelledby="cara-kerja">
+          <div className={styles.wrap}>
+            <h2 id="cara-kerja" tabIndex={-1}>
+              {'Cara mengajukan lomba lewat sekolah'.split(' ').map(word => <span key={word} data-word="">{word} </span>)}
+            </h2>
+            <div className={styles.steps}>
+              {steps.map(([icon, title, text], index) => (
+                <details key={icon} name="pengajuan" open={index === 0}>
+                  <summary><span aria-hidden="true">0{index + 1}</span>{title}</summary>
+                  <div className={styles.panel}>
+                    <PortalIcon name={icon} />
+                    <p>{text}</p>
+                  </div>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section className={styles.end}>
+          <h2>Siap ikut lomba?</h2>
+          <SignIn />
+        </section>
       </main>
-
-      <footer className={`${styles.container} ${styles.footer}`}>
+      <footer className={`${styles.wrap} ${styles.footer}`}>
         <Wordmark />
-        <div className={styles.footerCredit}>
-          <p><strong>SMK SMAK Makassar</strong></p>
-          <p>Dikelola Persama</p>
-        </div>
+        <div><p><strong>SMK SMAK Makassar</strong></p><p>Dikelola Persama</p></div>
       </footer>
     </div>
   )

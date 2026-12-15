@@ -1,0 +1,229 @@
+.page {
+  --mint: #deefe8;
+  --deep: #073d3b;
+  --font-heading: Satoshi, var(--font-body);
+  background: var(--color-surface);
+  color: var(--deep);
+  overflow-x: clip;
+}
+
+.wrap {
+  width: min(100% - var(--gutter) * 2, 76rem);
+  margin-inline: auto;
+}
+
+.header, .footer, .brand, .actions, .header nav, .page a {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.header, .footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-block: 1rem;
+}
+
+.header {
+  padding-top: calc(1rem + env(safe-area-inset-top));
+  background: var(--mint);
+  box-shadow: 0 0 0 100vmax var(--mint);
+  clip-path: inset(0 -100vmax);
+}
+
+.brand {
+  gap: .4rem;
+  font: 800 1.25rem/1.2 var(--font-heading);
+  letter-spacing: -.045em;
+}
+
+.brand::before, .track span::before {
+  content: '';
+  width: 2.4rem;
+  height: 1.5rem;
+  background: url('/beranda/jalur-reaksi.svg') center / contain no-repeat;
+}
+
+.page a {
+  min-height: 2.875rem;
+  justify-content: center;
+  width: fit-content;
+  padding: .7rem 1.25rem;
+  border-radius: 4rem;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: .9375rem;
+  line-height: 1.4;
+}
+
+.header > a, .actions a:last-child { border: 1px solid #57847c; }
+.header nav a:hover { text-decoration: underline; }
+.page a svg { width: 1.25rem; height: 1.25rem; }
+.actions a:last-child svg { transform: rotate(90deg); }
+.page .primary { background: var(--deep); color: white; }
+.page .primary:hover { background: #00685e; }
+.header > a:hover, .actions a:last-child:hover { background: white; }
+
+.hero {
+  text-align: center;
+  padding-top: clamp(2.75rem, 5vw, 6rem);
+  background: url('/beranda/orbit.svg') center bottom / max(100%, 62rem) auto no-repeat,
+    radial-gradient(ellipse at top, #f7fff7, transparent 68%), var(--mint);
+  overflow: hidden;
+}
+
+.school { color: #23695f; font-size: clamp(.86rem, 1.3vw, 1rem); font-weight: 700; }
+.page :is(h1, h2, h3) { font-weight: 800; letter-spacing: -.055em; text-wrap: balance; }
+.page h1 {
+  margin: 1.25rem auto 0;
+  max-width: 72rem;
+  font-size: clamp(2rem, 10.2vw, 6.25rem);
+  line-height: 1.04;
+  color: var(--deep);
+}
+
+.hero h1 span { display: block; }
+.hero h1 span:last-child { color: #007469; }
+.lead {
+  max-width: 34rem;
+  margin: 1.5rem auto 0;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  text-wrap: balance;
+  color: #365b56;
+}
+
+.actions { justify-content: center; flex-wrap: wrap; margin: 2rem auto 0; }
+.actions a, .end a { min-height: 3.375rem; padding-inline: 1.625rem; }
+.scene { transform-origin: center bottom; margin-top: 1rem; }
+.scene img {
+  display: block;
+  width: min(110%, 40rem);
+  height: auto;
+  position: relative;
+  left: 50%;
+  translate: -50%;
+  mask-image: linear-gradient(to right, transparent, black 14% 86%, transparent), linear-gradient(transparent, black 14%);
+  mask-composite: intersect;
+}
+
+.ribbon { position: relative; overflow: hidden; background: var(--deep); color: #c0f6e5; }
+.track, .track > div, .track span { display: flex; align-items: center; width: max-content; }
+.track > div { min-width: 100vw; justify-content: space-around; }
+.track span { gap: 2.5rem; padding: 1.2rem 1.25rem; font-weight: 700; font-size: clamp(1rem, 1.65vw, 1.65rem); }
+.track span::before { filter: brightness(0) invert(1); width: 1.8rem; }
+.ribbon button {
+  display: none;
+  position: absolute;
+  inset: 50% var(--gutter) auto auto;
+  translate: 0 -50%;
+  place-items: center;
+  background: var(--mint);
+  color: var(--deep);
+  border: 0;
+  border-radius: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  cursor: pointer;
+  box-shadow: 0 0 0 5px var(--deep);
+  --color-focus: white;
+}
+
+.services, .guide, .end { padding-block: clamp(5rem, 10vw, 11rem); }
+.page h2 { font-size: clamp(2rem, 5.3vw, 5rem); scroll-margin-top: 2rem; }
+.inline {
+  display: inline-block;
+  vertical-align: -.04em;
+  width: 1.65em;
+  height: .82em;
+  border-radius: 2em;
+  background: url('/beranda/prestasi-1440.svg') 75% 30% / 210% auto;
+}
+
+.grid, .steps { margin-top: clamp(2rem, 4vw, 4rem); }
+.grid { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .875rem; }
+.grid article { background: var(--deep); color: white; border-radius: 1.75rem; padding: clamp(1.5rem, 3vw, 3rem); }
+.grid article:nth-child(2) { background: #96e5d6; color: var(--deep); }
+.grid article:last-child { background: #ffedc5; color: #553716; }
+.grid svg { width: 3rem; height: 3rem; stroke-width: 1.35; }
+.grid h3 { margin-block: clamp(3rem, 6vw, 6rem) .875rem; font-size: clamp(1.6rem, 2.3vw, 2.15rem); }
+.grid p, .panel p { line-height: 1.75; }
+
+.guide { background: var(--mint); }
+.guide h2 { max-width: 16ch; margin-inline: auto; text-align: center; }
+.steps { display: flex; gap: .625rem; }
+.steps details { flex: 1; min-width: 0; border-radius: 1.5rem; background: #f8fffc; }
+.steps details[open] { flex: 4; background: var(--deep); color: white; --color-focus: #eead4d; }
+.steps summary {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  border-radius: inherit;
+  cursor: pointer;
+  list-style: none;
+  font-size: clamp(1.05rem, 2vw, 1.55rem);
+  font-weight: 800;
+  letter-spacing: -.03em;
+}
+
+.steps summary::-webkit-details-marker { display: none; }
+.steps summary span { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.steps summary::after { content: '+'; margin-left: auto; font-size: 1.5rem; }
+.steps details[open] summary::after { content: '−'; }
+.steps details:not([open]):hover { background: #a9eddf; }
+.panel { padding: 1rem 1.5rem 2rem; }
+.panel svg {
+  display: block;
+  margin: 0 auto 2rem;
+  padding: 1.75rem;
+  width: 8rem;
+  height: 8rem;
+  border-radius: 50%;
+  background: #a9eddf;
+  color: var(--deep);
+  stroke-width: 1.2;
+  transform: rotate(-10deg);
+}
+
+.end { text-align: center; background: #87e1d0; padding-inline: var(--gutter); }
+.end a { margin: 2rem auto 0; }
+.footer { padding-block: 2rem calc(2rem + env(safe-area-inset-bottom)); font-size: .875rem; }
+.footer > div { text-align: right; }
+
+@media (min-width: 52rem) {
+  .steps details:not([open]) summary { writing-mode: vertical-rl; width: 100%; height: 100%; min-height: 23rem; }
+  .steps details:not([open]) summary::after { margin: auto 0 0; }
+}
+
+@media (max-width: 51.999rem) {
+  .grid { grid-template-columns: 1fr; }
+  .grid h3 { margin-top: 1.5rem; }
+  .steps { flex-direction: column; }
+  .steps details, .steps details[open] { flex: auto; }
+  .header nav { display: none; }
+  .hero { background-size: 100% auto, auto; }
+}
+
+@media (max-width: 30rem) {
+  .actions { gap: .5rem; }
+  .actions a { font-size: .83rem; gap: .375rem; padding-inline: .8rem; min-height: 3rem; }
+  .actions a svg { width: 1rem; }
+  .footer { flex-direction: column; }
+  .footer > div { text-align: center; }
+  .inline { width: 1.25em; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .track { animation: flow 36s linear infinite; }
+  .ribbon button { display: grid; }
+  .steps details { transition: background-color .25s ease; }
+  .panel svg { animation: pop .45s ease-out; }
+  .page a { transition: background-color .2s ease, transform .2s ease; }
+  .page a:hover { transform: translateY(-2px); }
+  .page a:active { transform: translateY(1px); }
+  .inline { transition: background-size .7s ease-out; }
+  .inline:hover { background-size: 230% auto; }
+}
+
+@keyframes flow { to { transform: translateX(-50%); } }
+@keyframes pop { from { transform: rotate(4deg) scale(.8); } }

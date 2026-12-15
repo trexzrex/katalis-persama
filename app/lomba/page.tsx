@@ -22,40 +22,33 @@ export default async function CompetitionCatalogPage() {
   const entries = [
     ...(published.kind === 'ready' ? published.entries.map(competition => {
       const fixture = published.source === 'fixture'
-      const schoolRoute = competition.registrationMode === 'sekolah'
       const deadline = competition.applicationDeadline
       const upcoming = isUpcomingApplicationDeadline(deadline)
-      const hasUpcomingDeadline = !fixture && schoolRoute && canRegister && registrationPath(competition.slug) && upcoming
+      const hasUpcomingDeadline = !fixture && canRegister && registrationPath(competition.slug) && upcoming
       let state = 'neutral'
-      let status = 'Daftar mandiri'
+      let status = 'Belum dibuka'
       if (fixture) {
         state = 'demo'
         status = 'Simulasi'
       } else if (hasUpcomingDeadline) {
         status = 'Cek status pengajuan'
-      } else if (schoolRoute && deadline && !upcoming) {
+      } else if (deadline && !upcoming) {
         state = 'closed'
-        status = 'Pendaftaran ditutup'
-      } else if (schoolRoute) {
+        status = 'Pengajuan ditutup'
+      } else {
         state = 'pending'
-        status = 'Belum dibuka'
       }
-      return {
-        competition, status, state, deadline, schoolRoute,
-        routeLabel: schoolRoute ? 'Lewat sekolah' : 'Jalur mandiri',
-        priority: schoolRoute ? 'school' : 'organizer',
-      }
+      return { competition, status, state, deadline }
     }) : []),
     ...examples.map(competition => ({
-      competition, status: 'Contoh', state: 'demo', deadline: null, schoolRoute: false,
-      routeLabel: 'Jalur belum diumumkan', priority: null,
+      competition, status: 'Contoh', state: 'demo', deadline: null,
     })),
   ]
   return (
     <main id="konten" tabIndex={-1} className={styles.page}>
       <header className={styles.intro}>
         <h1>Katalog Lomba</h1>
-        <p>Lihat lomba, tenggat, dan status pendaftaran.</p>
+        <p>Lihat lomba, tenggat, dan status pengajuan lewat sekolah.</p>
       </header>
 
       {published.kind === 'unavailable' && (
@@ -75,7 +68,7 @@ export default async function CompetitionCatalogPage() {
         <p className={styles.eyebrow}>{published.kind === 'ready' && published.source === 'fixture' ? 'Uji panel' : 'Data contoh'} · Bukan pendaftaran nyata.</p>
       )}
       {entries.length > 0 && <ul className={styles.catalog} role="list">
-        {entries.map(({ competition, status, state, deadline, schoolRoute, routeLabel, priority }) => (
+        {entries.map(({ competition, status, state, deadline }) => (
           <li key={competition.slug}>
             <article className={styles.card}>
               <div className={styles.media} data-media={competition.slug === crystalSlug ? 'photo' : undefined} aria-hidden="true">
@@ -88,16 +81,16 @@ export default async function CompetitionCatalogPage() {
                 </div>
                  <div className={styles.cardTitle}>
                    <h2>{competition.title}</h2>
-                   <p className={styles.cardRoute}>{routeLabel}</p>
+                   <p className={styles.cardRoute}>Lewat sekolah</p>
                  </div>
                 <dl className={styles.cardDates}>
-                  <div data-priority={priority === 'school' || undefined}>
+                  <div data-priority="true">
                     <dt>Tenggat sekolah</dt>
                     <dd>{deadline
                       ? <time dateTime={`${deadline}:00+08:00`}>{shortSchoolDeadline.format(new Date(`${deadline}:00+08:00`))} WITA</time>
-                      : schoolRoute ? 'Belum diumumkan' : 'Tidak berlaku'}</dd>
+                      : 'Belum diumumkan'}</dd>
                   </div>
-                  <div data-priority={priority === 'organizer' || undefined}>
+                  <div>
                     <dt>Tenggat penyelenggara</dt>
                     <dd><time dateTime={competition.registrationDeadline}>{shortDate.format(new Date(competition.registrationDeadline))}</time></dd>
                   </div>

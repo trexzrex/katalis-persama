@@ -44,7 +44,6 @@ test('only published versions reach KATALIS; dates and registration links are va
     slug, title, category: 'Literasi', summary: 'Ringkasan dari panel Webpersama.',
     description: 'Deskripsi latihan untuk uji integrasi.', organizer: 'Penyelenggara Uji',
     requirements: 'Terbuka bagi siswa.', fee: 'Gratis', sourceUrl: 'https://example.test/info',
-    registrationMode: 'mandiri', registrationUrl: 'https://example.test/daftar',
     registrationDeadline: '2030-09-10',
     attendanceStages: [{ name: 'Presentasi', date: '2030-09-15' }, { name: 'Final' }],
   }
@@ -56,8 +55,7 @@ test('only published versions reach KATALIS; dates and registration links are va
     ['tanggal hadir tidak valid', { attendanceStages: [{ name: 'Final', date: '2027-02-29' }] }],
     ['jumlah tahap tanpa baris tahap', { attendanceStages: 1 }],
     ['daftar tahap kosong', { attendanceStages: [] }],
-    ['tautan pendaftaran bukan HTTPS', { registrationUrl: 'http://example.test/daftar' }],
-    ['tautan pendaftaran mandiri kosong', { registrationUrl: '' }],
+    ['tautan informasi bukan HTTPS', { sourceUrl: 'http://example.test/info' }],
   ]) {
     const response = await request(collection, { method: 'POST', token, data: { ...data, ...invalid, _status: 'published' } })
     if (response.ok) {
@@ -95,7 +93,9 @@ test('only published versions reach KATALIS; dates and registration links are va
     assert.ok(catalog.includes('Tantangan Poster Sains'))
     const page = await (await request(detailPage)).text()
     assert.match(page, /Tanggal belum diumumkan/)
-    assert.match(page, /Buka tautan simulasi/)
+    assert.equal(entry.registrationMode, 'sekolah')
+    assert.equal(entry.registrationUrl, null)
+    assert.doesNotMatch(page, /Buka tautan simulasi|Daftar mandiri/)
 
     const updateDraft = await request(`${record}?draft=true`, {
       method: 'PATCH', token, data: { title: privateTitle, _status: 'draft' },
@@ -138,7 +138,7 @@ test('only published versions reach KATALIS; dates and registration links are va
     const schoolCard = cards.find(card => card.includes(`<h2>${title}</h2>`))
     assert.match(schoolCard ?? '', />Lewat sekolah<\/p>/)
     const exampleCard = cards.find(card => card.includes('<h2>Tantangan Poster Sains</h2>'))
-    assert.match(exampleCard ?? '', />Jalur belum diumumkan<\/p>/)
+    assert.match(exampleCard ?? '', />Lewat sekolah<\/p>/)
   } finally {
     const cleanup = await request(record, { method: 'DELETE', token })
     assert.ok(cleanup.ok, `fixture cleanup returned ${cleanup.status}`)

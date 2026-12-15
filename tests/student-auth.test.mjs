@@ -31,9 +31,10 @@ function setEnvironment(t, overrides = {}) {
   }
 }
 
-async function submit(action, { origin = local, host = local, cookie, fields = {}, ip } = {}) {
+async function submit(action, { origin = local, host = local, cookie, fields = {}, ip, enhanced } = {}) {
   const { POST } = await import('../app/akun/tindakan/[action]/route.ts')
   const headers = new Headers()
+  if (enhanced) headers.set('Accept', 'application/json')
   if (origin) headers.set('Origin', origin)
   if (cookie) headers.set('Cookie', cookie)
   if (ip) headers.set('x-vercel-forwarded-for', ip)
@@ -41,6 +42,31 @@ async function submit(action, { origin = local, host = local, cookie, fields = {
     method: 'POST', headers, body: new URLSearchParams(fields),
   }), { params: Promise.resolve({ action }) })
 }
+
+test('phone removal requires one confirmation and sends no phone data', async t => {
+  setEnvironment(t)
+  const cookie = `katalis-session=${session}`
+  const service = t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok' }))
+  for (const fields of [{}, { konfirmasi: 'no' }, [['konfirmasi','hapus'],['konfirmasi','hapus']]]) {
+    const result = await submit('hapus-telepon', { cookie, fields })
+    assert.equal(result.headers.get('location'), '/akun/kelola/telepon?pesan=konfirmasiHapus')
+  }
+  const fields = { konfirmasi: 'hapus' }
+  assert.match((await submit('hapus-telepon', { fields })).headers.get('location'), /sessionEnded/)
+  assert.equal(service.mock.callCount(), 0)
+  const result = await submit('hapus-telepon', { cookie, fields, enhanced: true })
+  assert.equal(result.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await result.json(), { location: '/akun?pesan=teleponDihapus#hasil-akun' })
+  assert.deepEqual(JSON.parse(service.mock.calls[0].arguments[1].body), { action: 'remove-phone', session, confirmed: true })
+})
+
+test('enhanced login retains the session cookie and exposes only the destination', async t => {
+  setEnvironment(t)
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'ok', session }))
+  const result = await submit('masuk', { enhanced: true, fields: { nis: '001', password: 'fixture' } })
+  assert.match(result.headers.get('set-cookie'), /katalis-session=.*HttpOnly/i)
+  assert.deepEqual(await result.json(), { location: '/akun#hasil-akun' })
+})
 
 test('account routes are disabled unless token and environment both permit student accounts', async t => {
   const { studentAuthConfig } = await import('../lib/student-auth.ts')
