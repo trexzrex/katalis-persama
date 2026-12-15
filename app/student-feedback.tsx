@@ -153,17 +153,23 @@ export function StudentFeedback() {
     function online() {
       if (!pending) setStatus('')
     }
+    function offline() {
+      setStatus('Kamu sedang luring. Sambungkan internet lalu coba lagi.')
+    }
+    if (!navigator.onLine) offline()
     document.addEventListener('invalid', invalid, true)
     document.addEventListener('input', edit)
     document.addEventListener('submit', submit)
-    document.addEventListener('click', navigate)
+    document.addEventListener('click', navigate, true)
+    window.addEventListener('offline', offline)
     window.addEventListener('pageshow', reset)
     window.addEventListener('online', online)
     return () => {
       document.removeEventListener('invalid', invalid, true)
       document.removeEventListener('input', edit)
       document.removeEventListener('submit', submit)
-      document.removeEventListener('click', navigate)
+      document.removeEventListener('click', navigate, true)
+      window.removeEventListener('offline', offline)
       window.removeEventListener('pageshow', reset)
       window.removeEventListener('online', online)
       for (const form of forms) form.noValidate = false
