@@ -45,5 +45,9 @@ export async function postAccount(url: URL, fields: URLSearchParams) {
   const error = code.endsWith('Terbatas') ? failures.limited : failures[code]
   // Logout clears the cookie even if the upstream service is unavailable.
   if (error && !url.pathname.endsWith('/keluar')) return { error }
+  // A fragment-only navigation would leave the signed-out document on screen.
+  if (target.pathname === '/akun' && !target.search && target.hash === '#hasil-akun') {
+    target.hash = ''
+  }
   return { destination: target.href }
 }

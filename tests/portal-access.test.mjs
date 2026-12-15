@@ -145,6 +145,15 @@ async function startPortal(t, schedule = packedSchedule) {
   return { get, post, portal }
 }
 
+test('browser login replaces the signed-out account page', {
+  ...portalTest, skip: process.env.KATALIS_RUN_BROWSER_TEST !== '1',
+}, async t => {
+  const { portal } = await startPortal(t)
+  const browser = spawn('python', ['tests/account-browser.py', portal], { stdio: 'inherit' })
+  t.after(() => browser.kill())
+  assert.equal((await once(browser, 'exit'))[0], 0)
+})
+
 test('FigCraft build preserves verified access and changes only the password', portalTest, async t => {
   const { get, post, portal } = await startPortal(t)
   const detail = '/lomba/lomba-uji-kontrak'
