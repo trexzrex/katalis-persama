@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import { portalAccess, requirePortalAccess } from '../lib/student-portal'
 import { PortalIcon } from './portal-icons'
 import { PublicHome } from './public-home'
@@ -30,7 +31,7 @@ export default async function HomePage() {
         {tasks.map(({ href, icon, title, description }) => (
           <li key={href} data-enter="">
             <a className={styles.task} href={href} aria-labelledby={`tugas-${icon}`} aria-describedby={`ringkas-${icon}`}>
-              <span className={styles.taskIcon}><PortalIcon name={icon} /></span>
+              <Image className={styles.taskIcon} src={`/beranda${icon === 'calendar' ? '/jadwal' : href}.png`} width={270} height={224} unoptimized alt="" />
               <span>
                 <strong id={`tugas-${icon}`}>{title}</strong>
                 <span id={`ringkas-${icon}`}>{description}</span>

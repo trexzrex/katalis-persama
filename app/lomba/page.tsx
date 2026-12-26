@@ -71,13 +71,10 @@ export default async function CompetitionCatalogPage() {
         {entries.map(({ competition, status, state, deadline }) => (
           <li key={competition.slug}>
             <article className={styles.card}>
-              <div className={styles.media} data-media={competition.slug === crystalSlug ? 'photo' : undefined} aria-hidden="true">
-                {fallbackIcon}
-              </div>
+              <div className={styles.media} data-media={competition.slug === crystalSlug ? 'photo' : undefined} aria-hidden="true" />
               <div className={styles.cardBody}>
                 <div className={styles.cardMeta}>
                   <span className={styles.badge} data-state={state}>{status}</span>
-                  <span className={styles.mediaLabel}>{competition.slug === crystalSlug ? 'Foto ilustrasi' : 'Tanpa gambar'}</span>
                 </div>
                  <div className={styles.cardTitle}>
                    <h2>{competition.title}</h2>
@@ -108,6 +105,13 @@ export default async function CompetitionCatalogPage() {
           </li>
         ))}
       </ul>}
+      <section className={styles.scheduleTip}>
+        <div>
+          <h2>Ada jadwal lab saat lomba?</h2>
+          <p>Bandingkan tanggal wajib hadir dengan blok kelasmu. Sekolah tetap menentukan izin.</p>
+        </div>
+        <a className={styles.textLink} href="/kalender">Cek kalender <PortalIcon name="arrow" className={styles.arrow} /></a>
+      </section>
       {entries.some(({ competition }) => competition.slug === crystalSlug) && (
         <p className={styles.eyebrow}>
           Ilustrasi CRYSTAL: <a href="https://commons.wikimedia.org/wiki/File:Fluorite-282542.jpg">Rob Lavinsky, iRocks.com</a>
@@ -117,12 +121,3 @@ export default async function CompetitionCatalogPage() {
     </main>
   )
 }
-
-const fallbackIcon = (
-  <span className={styles.mediaIcon}>
-    <svg viewBox="0 0 28 24" width="28" height="24" fill="none">
-      <rect x="1" y="2" width="26" height="20" rx="2" />
-      <path d="m2 20 8-8 5 5 4-4 7 7M20 8h.01" />
-    </svg>
-  </span>
-)

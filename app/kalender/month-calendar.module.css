@@ -196,7 +196,8 @@
 
 .day[aria-current] {
   border-color: var(--color-prestige);
-  background: #d9eeea;
+  box-shadow: inset 0 0 0 1px var(--color-prestige);
+  background: #b4e9d9;
   font-weight: 750;
 }
 
@@ -273,7 +274,7 @@
 
 .dayDetail[data-status='conflict'] { border-color: transparent; color: var(--color-plum); background: var(--color-error-surface); }
 .dayDetail[data-status='clear'] { color: var(--color-success); background: var(--color-success-surface); }
-.dayDetail h3 { font: 700 1rem/1.4 var(--font-body); }
+.dayDetail h3 { font: 700 1.125rem/1.4 var(--font-heading); }
 
 .exampleNote {
   color: var(--color-prestige);

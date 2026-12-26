@@ -66,6 +66,9 @@
 
 .form {
   min-inline-size: 0;
+  background: var(--color-white);
+  border-radius: var(--radius-panel);
+  padding: clamp(1rem, 2vw, 1.75rem);
   margin-block-start: 1.625rem;
 }
 
@@ -110,6 +113,9 @@
 
 .option[data-unavailable] {
   cursor: default;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  border-color: var(--color-line);
 }
 
 .option:has(:focus-visible) {
@@ -176,7 +182,7 @@
   opacity: 1;
 }
 
-.message textarea[aria-invalid] {
+.message textarea[aria-invalid='true'] {
   border-color: var(--aspirasi-error);
 }
 

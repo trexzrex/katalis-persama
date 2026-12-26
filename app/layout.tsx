@@ -34,6 +34,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     KATALIS
                   </a>
                   <PortalNav canOpenAccount={access === 'ok'} showAspirasi={showAspirasi} />
+                  <a className={styles.persama} href="https://persama.my.id">PERSAMA ↗</a>
                 </>
               ) : (
                 <>

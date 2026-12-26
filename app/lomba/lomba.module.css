@@ -84,21 +84,26 @@
   background: center / 48px 64px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 64'%3E%3Cpath d='m24 8 8 8-8 8-8-8zm-24 32 8 8-8 8-8-8zm48 0 8 8-8 8-8-8z' fill='none' stroke='%23cfe1dc'/%3E%3C/svg%3E") repeat;
 }
 
-.mediaIcon {
-  display: grid;
-  place-items: center;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  color: var(--lomba-text-muted);
+.scheduleTip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--lomba-mint);
+  border-radius: 1rem;
+  padding: 1.5rem;
 }
 
-.mediaIcon svg { inline-size: 1.25rem; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-
-.media[data-media='photo']::after {
-  /* A failed decorative background leaves the motif and icon underneath. */
+.scheduleTip p { margin-top: .5rem; }
+.media::after {
   content: '';
   position: absolute;
   inset: 0;
+  background: url('/beranda/lomba.png') center / contain no-repeat;
+}
+
+.media[data-media='photo']::after {
   border-radius: inherit;
   background: url('./fluorite-crystal.webp') center / cover no-repeat;
 }
@@ -121,12 +126,6 @@
   font-size: 0.8125rem;
 }
 
-.mediaLabel {
-  margin-inline-start: auto;
-  color: var(--lomba-text-muted);
-  font-size: 0.75rem;
-}
-
 .page .cardBody h2 { font-size: 1.25rem; letter-spacing: -0.015em; }
 .cardTitle { display: grid; gap: 0.25rem; }
 .cardRoute { color: var(--lomba-text-muted); font-size: 0.875rem; }
@@ -146,6 +145,7 @@
 
 .cardDates {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: 0.5rem;
   inline-size: 100%;
   margin-block-start: auto;
@@ -169,7 +169,16 @@
 }
 
 .textLink { color: var(--lomba-teal); }
-.cardLink { inline-size: 100%; justify-content: space-between; border-block-start: 1px solid var(--lomba-line); }
+.cardBody .cardLink {
+  inline-size: 100%;
+  justify-content: space-between;
+  margin-block: .25rem .75rem;
+  border-radius: var(--radius-control);
+  padding: .75rem 1rem;
+  background: var(--lomba-teal);
+  color: white;
+  text-decoration: none;
+}
 
 .arrow {
   flex: none;
@@ -213,7 +222,8 @@
 }
 
 .message { padding: clamp(1rem, 2vw, 1.5rem); }
-.cutoff { display: grid; align-content: start; gap: 0.375rem; padding: 0.875rem 1rem; }
+.cutoff { display: grid; align-content: start; gap: .75rem; padding: clamp(1rem, 2vw, 1.75rem); }
+.detail .cutoff:has(.primary) { background: #e2f6ed; border-color: #b4e9d9; }
 .cutoff .sectionContent { justify-items: start; gap: 0.125rem; line-height: 1.4; }
 .cutoff .deadlineDate { color: var(--lomba-text-muted); font-size: 0.9375rem; }
 .cutoff .deadlineDate[data-emphasis] { color: var(--lomba-teal); font-size: 1.25rem; font-weight: 700; }
@@ -315,13 +325,13 @@
 
 @media (hover: hover) and (pointer: fine) {
   .textLink:hover { color: #0a6862; }
-  .cardLink:hover { background: var(--lomba-mint); }
+  .cardBody .cardLink:hover { background: #0a6862; }
   .primary:hover { background: #af2236; }
   .secondary:hover, .requirements > summary:hover { background: var(--lomba-mint); }
 }
 
 .page :is(a, summary, select, button):is(:focus-visible, :active) { transition-duration: var(--motion-instant); }
 .textLink:active { color: #741c18; }
-.cardLink:active { background: #cfe7de; }
+.cardBody .cardLink:active { background: #073d3b; }
 .primary:active { background: var(--color-ruby-active, #a82034); }
 .secondary:active, .requirements > summary:active { background: #cfe7de; }

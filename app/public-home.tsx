@@ -10,10 +10,16 @@ const services = [
 ] as const
 
 const steps = [
-  ['trophy', 'Pilih lomba', 'Buka detail lomba. Periksa syarat peserta, tahapan, dan batas waktu pengajuan lewat sekolah.'],
-  ['calendar', 'Cek bentrok', 'Di formulir pengajuan, cek semua tanggal wajib hadir. Meski jadwal tidak bentrok, izin tetap ditentukan sekolah.'],
-  ['arrow', 'Kirim pengajuan', 'Lengkapi formulir dan periksa kembali datamu sebelum mengirim pengajuan ke sekolah.'],
-  ['account', 'Pantau di Akun', 'Buka Akun untuk melihat bukti pengajuan dan keputusan sekolah. Bukti pengajuan bukan konfirmasi dari panitia.'],
+  ['lomba', 'Pilih lomba', 'Periksa syarat, tahapan, dan tenggat sekolah. Tenggat panitia bisa berbeda.'],
+  ['jadwal', 'Cek jadwal kelas', 'Pilih kelompok kelas. Cek apakah tanggal wajib hadir bentrok dengan blok lab.'],
+  ['pengajuan', 'Kirim pengajuan', 'Pastikan nama dari daftar sekolah dan kelompok kelasmu sudah benar sebelum mengirim.'],
+  ['keputusan', 'Pantau di Akun', 'Buka bukti pengajuan dan lihat apakah sekolah sudah menyetujui pengajuanmu.'],
+] as const
+
+const questions = [
+  ['Kalau jadwal bentrok, masih bisa mengajukan?', 'Bisa. Selesaikan cek jadwal dulu. Sekolah yang menentukan izin, termasuk saat hasil cek belum pasti.'],
+  ['Apakah bukti pengajuan berarti sudah terdaftar?', 'Bukti mencatat pengajuanmu ke sekolah. Meski sekolah sudah menyetujui, konfirmasi pendaftaran tetap dari panitia lomba.'],
+  ['Bisa kirim aspirasi tanpa nama?', 'Bisa. Pilih Tanpa nama. Petugas tidak melihat namamu, tetapi pesan tetap terhubung ke akunmu di sistem. Hindari menulis identitas di dalam pesan.'],
 ] as const
 
 function Wordmark() {
@@ -33,8 +39,9 @@ export function PublicHome() {
         <nav aria-label="Beranda publik">
           <a href="#layanan">Layanan</a>
           <a href="#cara-kerja">Cara kerja</a>
+          <a href="https://persama.my.id">PERSAMA ↗</a>
         </nav>
-        <a href="/akun">Masuk <PortalIcon name="arrow" /></a>
+        <a href="/akun">MASUK <PortalIcon name="arrow" /></a>
       </header>
       <main id="konten" tabIndex={-1}>
         <div className={styles.hero}>
@@ -69,17 +76,27 @@ export function PublicHome() {
             <h2 id="cara-kerja" tabIndex={-1}>
               {'Cara mengajukan lomba lewat sekolah'.split(' ').map(word => <span key={word} data-word="">{word} </span>)}
             </h2>
-            <div className={styles.steps}>
-              {steps.map(([icon, title, text], index) => (
-                <details key={icon} name="pengajuan" open={index === 0}>
-                  <summary><span aria-hidden="true">0{index + 1}</span>{title}</summary>
-                  <div className={styles.panel}>
-                    <PortalIcon name={icon} />
-                    <p>{text}</p>
-                  </div>
-                </details>
+            <ol className={styles.steps}>
+              {steps.map(([image, title, text], index) => (
+                <li key={image}>
+                  <Image src={`/beranda/${image}.png`} width={270} height={224} unoptimized alt="" />
+                  <span aria-hidden="true">{index + 1}</span>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </li>
               ))}
-            </div>
+            </ol>
+          </div>
+        </section>
+        <section className={`${styles.wrap} ${styles.faq}`} aria-labelledby="pertanyaan">
+          <h2 id="pertanyaan">Sebelum kamu masuk</h2>
+          <div>
+            {questions.map(([title, text]) => (
+              <details key={title}>
+                <summary>{title}</summary>
+                <p>{text}</p>
+              </details>
+            ))}
           </div>
         </section>
         <section className={styles.end}>
@@ -89,7 +106,7 @@ export function PublicHome() {
       </main>
       <footer className={`${styles.wrap} ${styles.footer}`}>
         <Wordmark />
-        <div><p><strong>SMK SMAK Makassar</strong></p><p>Dikelola Persama</p></div>
+        <div><p><strong>SMK SMAK Makassar</strong></p><a href="https://persama.my.id">Dikelola PERSAMA ↗</a></div>
       </footer>
     </div>
   )

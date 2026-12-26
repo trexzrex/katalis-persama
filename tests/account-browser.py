@@ -22,6 +22,14 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch()
     page = browser.new_page(service_workers='block')
     page.route('**/*', local_only)
+    for width in (320, 840, 1440):
+        page.set_viewport_size({'width': width, 'height': 860})
+        page.goto(origin + '/', wait_until='networkidle')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        expect(page.locator('footer a[href="https://persama.my.id"]')).to_be_visible()
+        expect(page.locator('#cara-kerja + ol img')).to_have_count(4)
+        page.locator('summary').first.click()
+        expect(page.locator('details[open] p').first).to_be_visible()
     page.goto(origin + '/akun', wait_until='networkidle')
     submit = page.get_by_role('button', name='MASUK', exact=True)
     page.locator('#nis').fill('012345')
@@ -40,6 +48,29 @@ with sync_playwright() as playwright:
     submit.click()
     logout = page.get_by_role('button', name='Keluar dari akun')
     expect(logout).to_be_visible(timeout=10000)
+    for width in (375, 768, 1440):
+        page.set_viewport_size({'width': width, 'height': 860})
+        for path in ('/', '/lomba', '/lomba/lomba-uji-kontrak', '/akun/daftar/lomba-uji-kontrak', '/kalender', '/aspirasi'):
+            page.goto(origin + path, wait_until='networkidle')
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (path, width)
+            if path == '/':
+                expect(page.locator('a[href="https://persama.my.id"]')).to_be_visible()
+                assert page.locator('header:visible').first.bounding_box()['height'] < 100
+                assert page.evaluate('Array.from(document.images).every(img => img.naturalWidth > 0)')
+            if path.startswith('/akun/daftar/'):
+                expect(page.get_by_role('button', name='Kirim pengajuan', exact=True)).to_be_disabled()
+            if path == '/aspirasi':
+                expect(page.locator('input[name=identitas]:checked')).to_have_count(0)
+                expect(page.locator('input[value=dengan-nama]')).to_be_disabled()
+                message = page.locator('#pesan-aspirasi')
+                expect(message).to_have_attribute('aria-invalid', 'false')
+                normal = message.evaluate('el => getComputedStyle(el).borderColor')
+                page.locator('input[value=tanpa-nama]').check()
+                page.get_by_role('button', name='Kirim aspirasi', exact=True).click()
+                expect(message).to_have_attribute('aria-invalid', 'true')
+                assert message.evaluate('el => getComputedStyle(el).borderColor') != normal
+    page.goto(origin + '/akun', wait_until='networkidle')
     logout.click()
     expect(submit).to_be_enabled()
+    page.wait_for_load_state('networkidle')
     browser.close()

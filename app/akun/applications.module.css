@@ -260,16 +260,14 @@
 .pendingGroup { display: none; }
 .groupForm:has(option:checked:not([selected])) .pendingGroup { display: inline; }
 .groupForm .secondaryButton {
-  --button-color: var(--color-prestige);
-  --button-surface: var(--color-white);
-  border-color: var(--color-prestige);
+  --button-surface: var(--color-prestige);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .groupForm .secondaryButton:hover:not(:active) { --button-surface: var(--color-tint); }
+  .groupForm .secondaryButton:hover:not(:active) { --button-surface: #10685e; }
 }
 
-.groupForm .secondaryButton:active { --button-surface: var(--color-line); }
+.groupForm .secondaryButton:active { --button-surface: #073d3b; }
 .calendarSection {
   display: grid;
   gap: .5rem;
@@ -306,7 +304,7 @@
   font-size: 1rem;
   line-height: 1.5;
 }
-.receiptCard { gap: .25rem; padding: .875rem .9375rem 1rem; }
+.receiptCard { gap: .75rem; padding: clamp(1rem, 3vw, 2rem); }
 .receiptMeta { color: var(--color-muted); font-size: .875rem; line-height: 1.4; }
 .receiptMeta time { display: block; }
 .receiptCard h2, .receiptFoot h2 { font: 700 1rem/1.35 var(--font-body); }
