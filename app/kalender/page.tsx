@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { formatCalendarDate, formatCalendarMonth, formatCalendarRange, monthView } from '../../lib/calendar-date'
 import {
-  agendaFor, blockAt, blockKind, blockSource, calendarBlockPeriods, checkAttendance, classGroups,
-  getClassSchedule, scheduleDisagreements, scheduleUnavailableReason, schoolDay, semesterRange,
+  blockAt, currentCalendar, type scheduleDisagreements, scheduleUnavailableReason, schoolDay,
 } from '../../lib/school-schedule'
 import { requirePortalAccess } from '../../lib/student-portal'
 import styles from '../school-schedule.module.css'
@@ -54,6 +53,9 @@ function SourceWarning({ range }: { range: Disagreement }) {
 export default async function CalendarPage({ searchParams }: PageProps<'/kalender'>) {
   await requirePortalAccess('/kalender')
   const query = await searchParams
+  const { agendaFor, blockKind, blockSource, calendarBlockPeriods, checkAttendance, classGroups,
+    getClassSchedule, managed: localCalendar, scheduleDisagreements, semesterRange } = await currentCalendar()
+  const schedule = getClassSchedule(query.kelas)
   if (!blockSource) {
     return (
       <main id="konten" tabIndex={-1} className={`${site.container} ${calendar.page}`} data-calendar-screen>
@@ -66,15 +68,14 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
   }
 
   const semester = query.semester === 'genap' ? 'genap' : 'gasal'
-  const example = semester === 'genap'
+  const example = semester === 'genap' && !localCalendar
   const invalidSemester = query.semester !== undefined && query.semester !== 'gasal' && query.semester !== 'genap'
-  const semesterName = example ? 'Genap' : 'Gasal'
-  const resultSemester = example ? 'Genap (contoh)' : 'Gasal'
-  const schedule = getClassSchedule(query.kelas)
+  const semesterName = semester === 'genap' ? 'Genap' : 'Gasal'
+  const resultSemester = example ? 'Genap (contoh)' : semesterName
   const invalidGroup = Boolean(query.kelas) && !schedule
   const groupName = schedule ? `${schedule.grade} ${schedule.group}` : undefined
   const today = schoolDay()
-  const current = example ? undefined : blockAt(schedule, today)
+  const current = example || (localCalendar && !calendarBlockPeriods(semester, schedule).some(p => includesDay(p, today))) ? undefined : blockAt(schedule, today)
   const events = agendaFor(semester, schedule)
   const eventsByMonth = new Map<string, typeof events>()
   for (const event of events.toSorted((a, b) => a.start.localeCompare(b.start))) {
@@ -167,7 +168,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
               aria-invalid={invalidSemester || undefined}
               aria-describedby={invalidSemester ? 'kesalahan-semester' : undefined}>
               <option value="gasal">Gasal</option>
-              <option value="genap">Genap (contoh)</option>
+              <option value="genap">{localCalendar ? 'Genap' : 'Genap (contoh)'}</option>
             </select>
           </div>
           {view && (
@@ -216,7 +217,8 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
         )}
         {!example && term && (
           <p className={styles.note}>
-            Periode Gasal: <DateRange start={term.start} end={term.end} />. Sumber peta blok: {blockSource.file} · {blockSource.sheet} · edisi {blockSource.version}.
+            Periode {semesterName}: <DateRange start={term.start} end={term.end} />. Sumber peta blok: {blockSource.file} · {blockSource.sheet} · edisi {blockSource.version}.
+            {localCalendar && schedule && !periods.length && ' Blok kelompok ini belum tersedia. Jadwal belum pasti.'}
           </p>
         )}
         {term && view && (

@@ -6,7 +6,7 @@ import {
   formatApplicationDeadline, formatWita, isUpcomingApplicationDeadline, REGISTRATION_RESULT, registrationConfig,
   registrationPath, registrationRevision, requestRegistration, scheduleResultLabel,
 } from '../../../../lib/competition-registration'
-import { blockAt, classGroups, checkAttendance, getClassSchedule } from '../../../../lib/school-schedule'
+import { blockAt, currentCalendar, type classGroups, type checkAttendance, type getClassSchedule } from '../../../../lib/school-schedule'
 import { ACCOUNT_RESULT_ID, CRYSTAL_DEMO_SLUG, isSession, studentCookie } from '../../../../lib/student-auth'
 import { portalAccess } from '../../../../lib/student-portal'
 import { getPublishedCompetition } from '../../../../lib/webpersama-catalog'
@@ -159,7 +159,7 @@ function AttendanceCalendar({ stages, demo, januaryUnavailable }: {
   }
 }
 
-function GroupPicker({ path, schedule, error, demo }: { path: string; schedule?: ClassSchedule; error?: string; demo?: boolean }) {
+function GroupPicker({ path, schedule, error, demo, groups }: { path: string; schedule?: ClassSchedule; error?: string; demo?: boolean; groups: typeof classGroups }) {
   if (demo) return (
     <form action={`${path}#${REGISTRATION_RESULT}`} method="get" className={styles.groupForm} aria-label="Cek jadwal kelompok" autoComplete="off">
       <DemoGroupSelect group={error ? undefined : schedule?.id} errorId={error ? 'galat-kelompok' : undefined} />
@@ -174,7 +174,7 @@ function GroupPicker({ path, schedule, error, demo }: { path: string; schedule?:
         aria-describedby={error ? 'galat-kelompok' : schedule ? 'panduan-ubah-kelompok' : undefined}
         aria-invalid={error ? true : undefined}>
         <option value="" disabled>Pilih kelompok kelas</option>
-        {classGroups.map(({ grade, groups }) => (
+        {groups.map(({ grade, groups }) => (
           <optgroup key={grade} label={`Tingkat ${grade}`}>
             {groups.map(({ id, group }) => <option key={id} value={id}>{grade} {group}</option>)}
           </optgroup>
@@ -221,9 +221,11 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
   if (entry && !entry.applicationDeadline && !receipt && result.status === 'closed') redirect(`/lomba/${slug}`)
   if (!entry && !receipt && competition.kind !== 'unavailable' && result.status === 'closed') notFound()
 
+  const { getClassSchedule, classGroups, checkAttendance } = await currentCalendar()
+  const selected = getClassSchedule(kelas)
   const canApply = result.status === 'open' && isUpcomingApplicationDeadline(result.deadline) && entry?.registrationMode === 'sekolah' &&
     entry.applicationDeadline === result.deadline && classGroups.length > 0
-  const schedule = demo && kelas !== 'X-A1' ? undefined : getClassSchedule(kelas)
+  const schedule = demo && kelas !== 'X-A1' ? undefined : selected
   const groupName = schedule ? (demo ? 'Contoh A' : `${schedule.grade} ${schedule.group}`) : ''
   const groupError = canApply && (pesan === 'invalid-fields' || (kelas !== undefined && !schedule)) ? notices['invalid-fields'] : undefined
   const checked = canApply && schedule && entry && !groupError && !saveUncertain ? checkAttendance(schedule, entry.attendanceStages) : undefined
@@ -312,11 +314,11 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
                       <summary>
                         <span><span className={styles.srOnly}>Ubah kelompok kelas: </span>{groupName}</span>
                       </summary>
-                      <GroupPicker path={path} schedule={schedule} />
+                      <GroupPicker path={path} schedule={schedule} groups={classGroups} />
                     </details>
                   </dd>
                 </dl>
-              ) : <GroupPicker path={path} schedule={schedule} error={groupError} demo={demo} />}
+              ) : <GroupPicker path={path} schedule={schedule} error={groupError} demo={demo} groups={classGroups} />}
             </section>
             <section className={styles.calendarSection} aria-label="Tanggal dan hasil cek jadwal">
               {!demo && <h2 className={styles.desktopCheckHeading}>Cek bentrok jadwal</h2>}

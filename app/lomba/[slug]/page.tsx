@@ -5,7 +5,7 @@ import { formatCalendarDate } from '../../../lib/calendar-date'
 import { formatApplicationDeadline, isUpcomingApplicationDeadline, registrationConfig, registrationPath, requestRegistration } from '../../../lib/competition-registration'
 import { competitions } from '../../../lib/competitions'
 import { APPLICATION_RESULT, APPLICATION_SLUG, applicationConfig } from '../../../lib/school-application'
-import { classGroups, getClassSchedule, isCalendarDate } from '../../../lib/school-schedule'
+import { currentCalendar, isCalendarDate } from '../../../lib/school-schedule'
 import { CRYSTAL_DEMO_SLUG, crystalFixture, isSession, studentCookie } from '../../../lib/student-auth'
 import { requirePortalAccess } from '../../../lib/student-portal'
 import { getPublishedCompetition } from '../../../lib/webpersama-catalog'
@@ -39,6 +39,7 @@ export default async function CompetitionDetailPage(props: CompetitionPageProps)
   const { params, searchParams } = props
   const [entry, query] = await Promise.all([getCompetition(props), searchParams])
   const { slug } = await params
+  const { classGroups, getClassSchedule } = await currentCalendar()
   const schedule = getClassSchedule(query.kelas)
   if (entry.kind === 'unavailable') {
     const retryQuery = schedule ? `?${new URLSearchParams({ kelas: schedule.id })}` : ''

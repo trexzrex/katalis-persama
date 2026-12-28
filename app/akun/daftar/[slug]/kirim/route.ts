@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server'
 import { createHash } from 'node:crypto'
 import { isUpcomingApplicationDeadline, REGISTRATION_RESULT, registrationConfig, registrationPath, registrationRevision, requestRegistration } from '../../../../../lib/competition-registration'
 import { field, readForm } from '../../../../../lib/native-form'
-import { blockSource, checkAttendance, getClassSchedule } from '../../../../../lib/school-schedule'
+import { currentCalendar } from '../../../../../lib/school-schedule'
 import { ACCOUNT_RESULT_ID, CRYSTAL_DEMO_SLUG, isSession, studentCookie } from '../../../../../lib/student-auth'
 import { getPublishedCompetition } from '../../../../../lib/webpersama-catalog'
 
@@ -23,6 +23,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!isSession(session)) return signIn()
 
   const form = await readForm(request)
+  const { blockSource, checkAttendance, getClassSchedule, managed } = await currentCalendar()
+  if (managed && !blockSource) return back('unavailable')
   const schedule = getClassSchedule(field(form, 'kelas'))
   if (!schedule || (config.fixture && schedule.id !== 'X-A1')) return back('invalid-fields')
 
@@ -35,7 +37,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   const packedSchedule = process.env.KATALIS_PUBLISHED_SCHEDULE
-  const scheduleRevision = blockSource && packedSchedule ? createHash('sha256').update(packedSchedule).digest('hex') : null
+  const scheduleRevision = managed && blockSource ? blockSource.version : blockSource && packedSchedule ? createHash('sha256').update(packedSchedule).digest('hex') : null
   const result = checkAttendance(schedule, competition.entry.attendanceStages)
   const outcome = await requestRegistration(config, { action: 'submit', slug, session, group: schedule.id, result, scheduleRevision })
   if (outcome.status === 'invalid') return signIn()
