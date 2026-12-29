@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { MotionArt } from '../motion-art'
 import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import {
@@ -55,6 +56,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     const listFailed = list?.status === 'unavailable' || list?.status === 'invalid'
     return (
       <AccountScreen account resultInContent={listFailed} notice={notice} title={name ? `Halo, ${name}` : 'Akun siswa'} lead={`${schoolClass ? `Kelas ${schoolClass} · ` : ''}SMK SMAK Makassar`}>
+        {pesan === 'sandiBerubah' && <MotionArt kind="Sandi" />}
+        {pesan === 'teleponTersimpan' && <MotionArt kind="Simpan" />}
+        {pesan === 'teleponDihapus' && <MotionArt kind="Hapus" />}
         {application && <a className={site.button} href={APPLICATION_RESULT}>Lanjut ke pengajuan uji</a>}
         {registration && <a className={site.button} href={`${registration}#${REGISTRATION_RESULT}`}>Lanjut ke pengajuan lomba</a>}
         <div className={applications.accountColumns} data-history={history || undefined}>

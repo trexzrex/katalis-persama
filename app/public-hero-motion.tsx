@@ -9,16 +9,12 @@ export function PublicHeroMotion() {
     if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let cancelled = false
     let cleanup: (() => void) | undefined
-    const start = performance.now()
     void Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([{ gsap }, { ScrollTrigger }]) => {
       if (cancelled) return
       gsap.registerPlugin(ScrollTrigger)
       const media = gsap.matchMedia()
       media.add('(prefers-reduced-motion: no-preference)', () => {
         const select = gsap.utils.selector(root)
-        if (performance.now() - start < 650 && !window.scrollY) {
-          gsap.from(select('[data-intro]'), { yPercent: 22, opacity: 0.65, duration: 0.7, stagger: 0.09, ease: 'power3.out', clearProps: 'transform,opacity' })
-        }
         const scene = root.querySelector('[data-scene]')
         if (!scene?.parentElement) return
         gsap.timeline({ scrollTrigger: { trigger: scene.parentElement, start: 'top top', end: 'bottom top', scrub: 0.5 } })

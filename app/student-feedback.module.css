@@ -23,5 +23,34 @@
   background: var(--color-prestige);
   pointer-events: none;
 }
-.status:not(:empty)::before {content:'';display:inline-block;width:.85rem;height:.85rem;margin-right:.65rem;border:2px solid #d2f3e9;border-right-color:transparent;border-radius:50%}
-@media(prefers-reduced-motion:no-preference){.status:not(:empty)::before{animation:spin .75s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
+.status[data-hidden] {clip-path:inset(50%);height:1px;overflow:hidden}
+.status[data-slow], .status:has(svg) {background:#fff1ce;color:#144647;width:min(520px,100% - 2rem);font-size:.9rem;box-shadow:0 8px 24px #1446471a}
+.status b {display:block;font:700 .94rem var(--font-heading)}
+.status:has(svg) {display:flex;align-items:center;gap:1rem}
+.status svg {flex:0 0 80px}
+.catalog {position:fixed;inset:0;z-index:4;background:#f4f8f7;color:#144647;padding:clamp(5rem,14vh,10rem) max(1rem,(100vw - 1072px)/2)}
+.catalog h1 {font:700 clamp(1.65rem,4vw,2.25rem) var(--font-heading);margin-bottom:1.5rem}
+.catalog strong {display:flex;align-items:center;justify-content:space-between;max-width:344px;padding:0 1rem;min-height:52px;background:#144647;color:white;border-radius:12px;font:700 .94rem var(--font-heading)}
+.catalog > div {display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:4rem}
+.catalog > div > div {padding:16px;background:white;border-radius:18px}
+.catalog i {display:block;background:currentColor;height:13px;margin-bottom:15px;border-radius:6px;color:#cde7df}
+.catalog i:first-child {height:148px;border-radius:12px;margin-bottom:26px}
+.catalog i:nth-child(2) {width:76%;height:20px}
+.catalog i:nth-child(3) {width:46%}
+.catalog i:last-child {width:34%;height:26px;margin-top:26px}
+@media(max-width:767px){
+  .catalog {padding-top:max(7rem,env(safe-area-inset-top) + 6rem)}
+  .catalog h1 {margin:0 8px 3.5rem}
+  .catalog strong {margin-inline:auto;width:calc(100% - 40px)}
+  .catalog > div{grid-template-columns:1fr}
+  .catalog > div > div:not(:first-child){display:none}
+}
+.status span::after,.catalog strong::after {content:'';display:inline-block;margin:0 14px 0 30px}
+@media(prefers-reduced-motion:no-preference){
+  .catalog i {animation:shade 1.28s ease-in-out infinite}
+  .catalog > div > div:nth-child(2) i {animation-delay:-.42s}
+  .catalog > div > div:nth-child(3) i {animation-delay:-.86s}
+  .status[data-slow] {animation:notice .18s ease-out}
+}
+@keyframes shade {0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes notice {from{transform:translateY(-20px);opacity:0}}

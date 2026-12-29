@@ -12,7 +12,7 @@
   min-block-size: 0;
 }
 
-.dockRow { display: none; }
+.dockRow { display: none; position:relative; z-index:5; }
 
 .container {
   inline-size: min(100% - var(--gutter) * 2, var(--content-max));
@@ -48,6 +48,7 @@
 .persama:hover { text-decoration: underline; }
 
 .navList {
+  isolation:isolate;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
@@ -547,9 +548,7 @@
     font-size: 0.9375rem;
   }
 
-  .navLink[data-active]::after {
-    view-transition-name: active-tab;
-    position: absolute;
+  .marker {
     inset: auto 0.625rem 0;
     block-size: 3px;
     background: var(--color-ruby);
@@ -671,9 +670,10 @@
     text-align: center;
   }
 
-  .navLink[data-active] {
+  .marker {
+    inset:0;
+    border-radius:inherit;
     background:#a6e9df;
-    view-transition-name: active-tab;
   }
 
   .navLink:active, .navLink[data-active]:active {
@@ -688,6 +688,14 @@
   }
 }
 
+.marker {position:absolute;z-index:-1;pointer-events:none}
+.navList:has([data-active][style]) .navLink:hover {background:transparent}
+@media(prefers-reduced-motion:no-preference){
+  .marker {view-transition-name:active-tab;transition:transform 260ms ease-out;transform:var(--tab-slide,none)}
+  .navLink:active .navIcon {transform:scale(.85)}
+  .taskIcon {animation:rise .85s .15s var(--motion-ease-out) backwards}
+  @keyframes rise {from{transform:translateY(22px) rotate(-8deg) scale(.78)}65%{transform:translateY(-6px) rotate(3deg)}}
+}
 @media (forced-colors: active) {
   .navLink[data-active] {
     border-color: CanvasText;

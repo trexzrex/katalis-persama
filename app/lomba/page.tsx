@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { MotionArt } from '../motion-art'
 import { isUpcomingApplicationDeadline, registrationConfig, registrationPath } from '../../lib/competition-registration'
 import { competitions } from '../../lib/competitions'
 import { requirePortalAccess } from '../../lib/student-portal'
@@ -70,7 +71,9 @@ export default async function CompetitionCatalogPage() {
         {entries.map(({ competition, status, state, deadline }) => (
           <li key={competition.slug}>
             <article className={styles.card}>
-              <div className={styles.media} data-media={competition.slug === crystalSlug ? 'photo' : undefined} aria-hidden="true" />
+              <div className={styles.media} data-media={competition.slug === crystalSlug ? 'photo' : undefined} aria-hidden="true">
+                {competition.slug !== crystalSlug && <MotionArt kind="Piala" />}
+              </div>
               <div className={styles.cardBody}>
                 <div className={styles.cardMeta}>
                   <span className={styles.badge} data-state={state}>{status}</span>

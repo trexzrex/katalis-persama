@@ -3,7 +3,6 @@ import Image from 'next/image'
 import { portalAccess, requirePortalAccess } from '../lib/student-portal'
 import { PortalIcon } from './portal-icons'
 import { PublicHome } from './public-home'
-import { Entrance } from './entrance'
 import styles from './site.module.css'
 
 export const metadata: Metadata = { title: 'Beranda' }
@@ -22,7 +21,6 @@ export default async function HomePage() {
   await requirePortalAccess('/')
   return (
     <main id="konten" tabIndex={-1} className={`${styles.container} ${styles.main} ${styles.homeMain}`}>
-      <Entrance />
       <header className={styles.hero} data-enter="">
         <p>Portal siswa SMK SMAK Makassar</p>
         <h1>Mau mulai<br />dari mana?</h1>

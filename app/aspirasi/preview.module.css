@@ -226,14 +226,6 @@
   text-align: center;
 }
 
-.envelope {
-  color: var(--aspirasi-teal);
-}
-
-.envelopeHalo {
-  fill: var(--aspirasi-mint);
-}
-
 .received h1 {
   margin-block-start: 1.3125rem;
   font-size: 1.625rem;

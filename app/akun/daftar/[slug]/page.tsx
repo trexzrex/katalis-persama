@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { MotionArt } from '../../../motion-art'
 import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { formatCalendarDate, formatCalendarMonth, formatCalendarRange, monthView } from '../../../../lib/calendar-date'
@@ -275,6 +276,7 @@ export default async function RegistrationPage({ params, searchParams }: PagePro
         <>
           <section className={`${styles.card} ${styles.receiptCard}`} aria-labelledby={REGISTRATION_RESULT}>
             <h2 id={REGISTRATION_RESULT} tabIndex={-1}>Pengajuan tercatat di KATALIS</h2>
+            <MotionArt kind={decision === 'approved' ? 'Izin' : 'Pengajuan'} />
             <p className={styles.receiptMeta}>Kelompok {demo ? 'Contoh A' : receipt.group.replace('-', ' ')}
               <time dateTime={receipt.receivedAt}>{formatWita(receipt.receivedAt)}</time>
             </p>

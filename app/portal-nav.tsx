@@ -27,6 +27,7 @@ export function PortalNav({ canOpenAccount, showAspirasi }: { canOpenAccount: bo
             <li key={href}>
               <a className={styles.navLink} href={href} aria-current={exactPage ? 'page' : activeSection ? 'location' : undefined}
                 data-active={exactPage || activeSection ? 'true' : undefined}>
+                {(exactPage || activeSection) && <span className={styles.marker} aria-hidden="true" />}
                 <PortalIcon name={icon} className={styles.navIcon} />
                 {label}
               </a>

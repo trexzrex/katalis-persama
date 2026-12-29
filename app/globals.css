@@ -132,4 +132,29 @@ dialog.popup::backdrop {background:#0a353670;overflow:hidden;overscroll-behavior
 .popup > div h2 {font-size:1.15rem;border-bottom:1px solid #dce5e3;padding-bottom:1rem}
 .popup > div h3 {font-size:1rem;margin-bottom:-.6rem}
 .popup > div button {border:0;border-radius:12px;color:white;background:#144647;min-height:46px;font:700 1rem var(--font-body);cursor:pointer}
-@media(prefers-reduced-motion:no-preference){.popup[open],.login-art {animation:arrive .22s ease-out} @keyframes arrive {from{opacity:0;transform:translateY(10px)}}}
+#konten button[data-pending] {
+  display:flex;align-items:center;justify-content:space-between;gap:0;min-height:52px;
+  padding:10px 16px;background:#144647;color:white;border-radius:12px;opacity:1;cursor:wait;font-size:0;
+}
+#konten button[data-pending]::before {content:attr(data-pending) '…';font:700 .94rem/1.35 var(--font-heading);text-align:left}
+#konten button[data-pending]::after,[data-dots]::after {
+  content:'';width:7px;height:7px;flex:none;border-radius:100%;background:#acd7cd;
+  box-shadow:-13px 0 #acd7cd,13px 0 #acd7cd;
+}
+#konten button[data-pending]::after {margin:0 14px}
+@media(prefers-reduced-motion:no-preference){
+  #konten button[data-pending]::after,[data-dots]::after {animation:dots 1.28s ease-out infinite}
+  @keyframes dots {
+    0%,19%,100% {box-shadow:-13px -8px #ffc354,13px 0 #acd7cd}
+    33%,52% {transform:translateY(-8px);background:#ffc354;box-shadow:-13px 8px #acd7cd,13px 8px #acd7cd}
+    67%,86% {transform:none;background:#acd7cd;box-shadow:-13px 0 #acd7cd,13px -8px #ffc354}
+  }
+  [data-intro],[data-enter],#konten:not([data-login-screen],[data-public-home] main) > :is(section,form,article,header,ul:not(:has([data-enter]))) {animation:arrive .62s var(--motion-ease-out) backwards}
+  [data-enter]:nth-child(2),[data-intro]:nth-child(2),#konten > section:nth-child(2) {animation-delay:.1s}
+  [data-enter]:nth-child(3),p[data-intro],#konten > section:nth-child(3) {animation-delay:.2s}
+  [data-enter]:nth-child(4) {animation-delay:.3s}
+  .popup[open] {animation:arrive .3s var(--motion-ease-out)}
+  .login-art,[data-scene] img,.avatar {animation:bob 1.5s ease-in-out 3;transform-origin:center bottom}
+  @keyframes bob {0%,100%{transform:none}50%{transform:translateY(-9px) rotate(1deg) scale(.97)}}
+  @keyframes arrive {from{opacity:.15;transform:translateY(28px)}}
+}

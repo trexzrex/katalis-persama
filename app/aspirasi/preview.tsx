@@ -1,6 +1,6 @@
 import { PortalIcon } from '../portal-icons'
 import Link from 'next/link'
-import { Entrance } from '../entrance'
+import { MotionArt } from '../motion-art'
 import site from '../site.module.css'
 import styles from './preview.module.css'
 
@@ -19,14 +19,7 @@ export function AspirasiPreview({ accountName, sent, failed }: {
   if (sent) {
     return (
       <main id="konten" data-aspirasi-preview tabIndex={-1} className={`${site.container} ${styles.received}`}>
-        <Entrance />
-        <svg data-enter="" aria-hidden="true" width="74" height="70" viewBox="0 0 74 70" className={styles.envelope}>
-          <circle cx="36" cy="34" r="34" className={styles.envelopeHalo} />
-          <path d="M14 19h43v30H14z" fill="white" stroke="currentColor" strokeWidth="2" />
-          <path d="m14 19 21.5 16L57 19" fill="none" stroke="currentColor" strokeWidth="2" />
-          <circle cx="58" cy="54" r="13" fill="currentColor" stroke="white" strokeWidth="2" />
-          <path d="m51 54 5 5 9-10" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <MotionArt kind="Aspirasi" />
         <h1 tabIndex={-1}>Aspirasi terkirim</h1>
         <p>Pesanmu sudah disimpan dan akan dibaca petugas sekolah.</p>
         <a className={styles.another} href="/aspirasi">Kirim aspirasi lain</a>

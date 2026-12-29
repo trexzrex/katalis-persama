@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, type ReactNode } from 'react'
+import { MotionArt } from './motion-art'
 
 export function Popup({ label, title, children, className, fallback, description }: {
   label: ReactNode; title: string; children: ReactNode; className?: string; fallback?: string; description?: string
@@ -15,7 +16,7 @@ export function Popup({ label, title, children, className, fallback, description
     <dialog className="popup" ref={dialog} aria-label={title} onClick={event => {
       if (event.target === event.currentTarget) dialog.current?.close()
     }}>
-      <div><h2>{title}</h2>{children}<button type="button" onClick={() => dialog.current?.close()}>Tutup</button></div>
+      <div>{fallback && <MotionArt kind="Tanggal" date={title} />}<h2>{title}</h2>{children}<button type="button" onClick={() => dialog.current?.close()}>Tutup</button></div>
     </dialog>
   </>
 }

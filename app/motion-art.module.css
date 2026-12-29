@@ -1,0 +1,25 @@
+.art {display:block;width:min(100%,270px);height:auto;margin-inline:auto;overflow:hidden;font-family:var(--font-heading);font-weight:700;text-anchor:middle}
+.art[data-art='Tanggal'] {width:154px}
+.art:is([data-art='Sandi'],[data-art='Simpan'],[data-art='Hapus']) {width:168px}
+.art[data-art='Piala'] {position:absolute;inset:0;height:100%;width:100%}
+.flap,.remove,.flip {opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  .lift {animation:lift 1s .15s ease-out backwards}
+  .stamp,.spark {transform-box:fill-box;transform-origin:center;animation:stamp .55s .53s ease-out backwards}
+  .spark {animation-delay:1s}
+  .letter {animation:lift .58s .58s ease-out backwards}
+  .flap,.flip,.open {transform-box:fill-box;transform-origin:top;animation:fold .32s .15s ease-out backwards}
+  .open {transform-origin:bottom;animation-direction:reverse;animation-delay:.4s}
+  .flip {animation-duration:.74s}
+  .check {stroke-dasharray:200;animation:draw .45s 1s ease-out backwards}
+  .lock {animation:lock 1s .15s ease-out backwards}
+  .save {animation:save .86s .15s ease-out backwards}
+  .remove {animation:remove .75s .15s ease-in backwards}
+}
+@keyframes lift {from{transform:translateY(52px);opacity:0}60%{transform:translateY(-8px);opacity:1}80%{transform:translateY(2px)}}
+@keyframes stamp {from{transform:translateY(-24px) scale(.2);opacity:0}65%{transform:scale(1.16)}}
+@keyframes fold {from{transform:scaleY(1);opacity:1}to{transform:scaleY(0);opacity:0}}
+@keyframes draw {from{stroke-dashoffset:200}to{stroke-dashoffset:0}}
+@keyframes lock {from{transform:translate(28px,-23px)}42%{transform:translateY(-23px)}75%{transform:translateY(4px)}}
+@keyframes save {from{transform:translateX(-94px);opacity:0}65%{transform:translateX(6px)}}
+@keyframes remove {from{opacity:1}30%{transform:translateX(-8px);opacity:1}to{transform:translate(116px,34px);opacity:0}}

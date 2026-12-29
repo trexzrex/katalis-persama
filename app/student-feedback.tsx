@@ -4,6 +4,13 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { fieldError, postAccount } from '../lib/student-feedback'
 import styles from './student-feedback.module.css'
+import { MotionArt } from './motion-art'
+
+const actions: Record<string, string> = {
+  masuk: 'Memeriksa akun', keluar: 'Keluar dari akun', aspirasi: 'Mengirim aspirasi',
+  kirim: 'Mengirim pengajuan', telepon: 'Menyimpan nomor', 'hapus-telepon': 'Menghapus nomor', sandi: 'Menyimpan sandi',
+}
+const offlineMessage = 'Kamu sedang luring. Sambungkan internet lalu coba lagi.'
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 function isField(target: EventTarget | null): target is Field {
@@ -65,6 +72,8 @@ function showFailure(form: HTMLFormElement, text: string) {
 export function StudentFeedback() {
   const pathname = usePathname()
   const [status, setStatus] = useState('')
+  const [slow, setSlow] = useState(false)
+  const [inline, setInline] = useState(false)
   useEffect(() => {
     const forms = Array.from(document.forms)
     for (const form of forms) {
@@ -75,12 +84,25 @@ export function StudentFeedback() {
     }
     let pending: HTMLFormElement | undefined
     let timeout: number | undefined
+    let warning: number | undefined
+    let moving: HTMLElement | null = null
+    function wait(label: string, onButton = false) {
+      window.clearTimeout(warning)
+      setSlow(false)
+      setInline(onButton)
+      setStatus(label)
+      warning = window.setTimeout(() => setSlow(true), 860)
+    }
     function reset() {
       window.clearTimeout(timeout)
+      window.clearTimeout(warning)
+      moving?.style.removeProperty('--tab-slide')
+      moving = null
       pending?.removeAttribute('aria-busy')
       pending?.querySelectorAll('[data-pending]').forEach(button => {
         button.removeAttribute('disabled')
         button.removeAttribute('data-pending')
+        button.removeAttribute('aria-label')
       })
       pending = undefined
       setStatus('')
@@ -111,12 +133,15 @@ export function StudentFeedback() {
       const enhanced = form.method === 'post' && url.origin === location.origin && url.pathname.startsWith('/akun/tindakan/')
       if (enhanced) event.preventDefault()
       pending = form
+      const label = form.method === 'get' ? (form.elements.namedItem('kelas') ? 'Memeriksa jadwal' : 'Memuat')
+        : actions[url.pathname.slice(url.pathname.lastIndexOf('/') + 1)] ?? 'Memproses'
       form.setAttribute('aria-busy', 'true')
       form.querySelectorAll('button[type="submit"]:enabled').forEach(button => {
-        button.setAttribute('data-pending', '')
+        button.setAttribute('data-pending', label)
+        button.setAttribute('aria-label', label)
         button.setAttribute('disabled', '')
       })
-      setStatus(form.method === 'get' ? 'Memuat…' : 'Memproses…')
+      wait(label, !!form.querySelector('[data-pending]'))
       if (!enhanced) {
         timeout = window.setTimeout(reset, 20000)
         return
@@ -143,18 +168,24 @@ export function StudentFeedback() {
       if (link.getAttribute('aria-haspopup') === 'dialog' || (link.pathname === location.pathname && link.search === location.search && link.hash)) return
       if (!navigator.onLine) {
         event.preventDefault()
-        setStatus('Kamu sedang luring. Sambungkan internet lalu coba lagi.')
+        offline()
       } else if (!pending) {
-        setStatus('Memuat…')
+        const target = Array.from(document.querySelectorAll<HTMLAnchorElement>('nav a')).find(a => a.pathname === link.pathname && a.offsetWidth)
+        moving = target?.closest('nav')?.querySelector<HTMLElement>('[data-active]') ?? null
+        if (moving && target) {
+          const from = moving.getBoundingClientRect(), to = target.getBoundingClientRect()
+          moving.style.setProperty('--tab-slide', `translate(${to.left - from.left}px, ${to.top - from.top}px)`)
+        }
+        wait(link.pathname === '/lomba' ? 'Memuat lomba' : 'Memuat')
         window.clearTimeout(timeout)
         timeout = window.setTimeout(reset, 15000)
       }
     }
     function online() {
-      if (!pending) setStatus('')
+      if (!pending) reset()
     }
     function offline() {
-      setStatus('Kamu sedang luring. Sambungkan internet lalu coba lagi.')
+      setStatus(offlineMessage)
     }
     if (!navigator.onLine) offline()
     document.addEventListener('invalid', invalid, true)
@@ -176,5 +207,12 @@ export function StudentFeedback() {
       reset()
     }
   }, [pathname])
-  return <div className={styles.status} role="status">{status}</div>
+  const offline = status === offlineMessage
+  const catalog = status === 'Memuat lomba'
+  return <>
+    {catalog && <div className={styles.catalog} aria-hidden="true"><h1>Katalog lomba</h1><strong data-dots>Memuat lomba…</strong><div>{[0,1,2].map(i => <div key={i}><i/><i/><i/><i/><i/></div>)}</div></div>}
+    <div className={styles.status} role="status" data-hidden={!offline && !slow && (inline || catalog) || undefined} data-slow={!offline && slow || undefined}>
+      {status && (offline ? <><MotionArt kind="Koneksi"/>{status}</> : slow ? <><b>Masih menunggu respons server</b>Tidak perlu menekan tombol lagi.</> : <span data-dots>{status}</span>)}
+    </div>
+  </>
 }

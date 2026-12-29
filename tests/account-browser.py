@@ -41,7 +41,15 @@ with sync_playwright() as playwright:
     expect(page.locator('#nis')).to_have_value('012345')
     page.context.set_offline(False)
     page.wait_for_function('navigator.onLine')
+    held = []
+    page.route('**/akun/tindakan/masuk', lambda route: held.append(route), times=1)
     submit.click()
+    expect(page.locator('[data-pending]')).to_be_disabled(timeout=2500)
+    expect(page.locator('[data-pending]')).to_have_attribute('data-pending', 'Memeriksa akun')
+    expect(page.get_by_text('Masih menunggu respons server')).to_be_visible(timeout=3500)
+    assert page.locator('[data-pending]').evaluate('el => el.getAnimations({subtree:true}).length > 0')
+    assert len(held) == 1
+    local_only(held.pop())
     expect(page.get_by_text('NIS atau kata sandi salah. Periksa kembali.')).to_be_visible()
     expect(submit).to_be_enabled()
     page.locator('#password').fill('012345')
@@ -57,6 +65,13 @@ with sync_playwright() as playwright:
                 expect(page.locator('a[href="https://persama.my.id"]')).to_be_visible()
                 assert page.locator('header:visible').first.bounding_box()['height'] < 100
                 assert page.evaluate('Array.from(document.images).every(img => img.naturalWidth > 0)')
+            if path == '/lomba':
+                trophy = page.locator('svg[data-art="Piala"]').first
+                expect(trophy).to_be_visible()
+                assert trophy.evaluate('el => el.getAnimations({subtree:true}).length > 0')
+                page.emulate_media(reduced_motion='reduce')
+                assert trophy.evaluate('el => el.getAnimations({subtree:true}).length === 0')
+                page.emulate_media(reduced_motion='no-preference')
             if path.startswith('/akun/daftar/'):
                 expect(page.get_by_role('button', name='Kirim pengajuan', exact=True)).to_be_disabled()
             if path == '/aspirasi':
