@@ -101,7 +101,7 @@
   padding-block-end: env(safe-area-inset-bottom, 0px);
 }
 
-.siteContent:has(:is([data-login-screen], [data-public-home])) > .siteHeader,
+.siteContent:has([data-public-home]) > .siteHeader,
 .pageContent:has([data-login-screen], [data-public-home], .homeMain, [data-account-home], [data-lomba-detail-preview], [data-aspirasi-preview]) > .siteFooter {
   display: none;
 }
@@ -548,6 +548,7 @@
   }
 
   .navLink[data-active]::after {
+    view-transition-name: active-tab;
     position: absolute;
     inset: auto 0.625rem 0;
     block-size: 3px;
@@ -671,8 +672,8 @@
   }
 
   .navLink[data-active] {
-    border-radius: 0;
-    border-block-start: 3px solid var(--color-ruby);
+    background:#a6e9df;
+    view-transition-name: active-tab;
   }
 
   .navLink:active, .navLink[data-active]:active {
@@ -731,4 +732,22 @@
     min-block-size: 0;
     gap: 0.75rem;
   }
+}
+
+.homeMain .hero {background:#144647 url('/beranda/belajar.png') right 6% bottom 36% / min(39%,19rem) auto no-repeat;min-height:clamp(10rem,23vw,18rem);align-content:center;color:#d5f4eb;gap:1rem}
+.homeMain .hero h1 {font-size:clamp(1.5rem,5vw,3.6rem)}
+.homeMain .hero p {font-size:clamp(.78rem,1.6vw,1rem)}
+.tasks .task {background:white;border:0;border-radius:20px}
+@media(max-width:767px){
+  .dockRow {background:transparent;border:0}
+  .dockRow .headerNav {border:1px solid #abdcd3;border-radius:40px;box-shadow:0 5px 20px #14464721;background:#f4fcf9;padding:.35rem}
+  .homeMain .tasks {margin-top:1.25rem;gap:1rem;grid-template-columns:1fr}
+  .homeMain .task {display:grid;grid-template-columns:22% 1fr auto;align-items:center;gap:.875rem;padding:.95rem;min-height:6.25rem}
+  .task .taskIcon {width:100%;height:auto}
+  .task .arrow {width:22px}
+  .task strong {font-size:1rem}
+  .task span span {font-size:.82rem}
+  .homeMain .hero {align-content:start;padding-top:1.2rem;background-position:right 6% bottom 20%;background-size:36% auto}
+  .homeMain .hero h1 {font-size:clamp(1.2rem,6.2vw,2rem)}
+  .task .arrow {align-self:center}
 }

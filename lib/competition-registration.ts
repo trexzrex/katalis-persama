@@ -72,7 +72,7 @@ type RegistrationReply = { status: 'open'; deadline: string; officialName: strin
 type RegistrationRequest = { slug: string; session: string } & (
   { action: 'status' } | { action: 'submit'; group: string; result: Attendance; scheduleRevision: string | null }
 )
-type RegistrationListEntry = { slug: string; title: string; decision: Decision }
+type RegistrationListEntry = { slug: string; title: string; decision: Decision; receivedAt?: string }
 type RegistrationListReply = { status: 'listed'; entries: RegistrationListEntry[] } | { status: 'closed' | 'invalid' | 'unavailable' }
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -152,7 +152,9 @@ export async function requestRegistrationList(config: RegistrationConfig, sessio
     if (typeof entry?.slug !== 'string' || !registrationPath(entry.slug) ||
         typeof entry.title !== 'string' || !entry.title.trim() || entry.title.length > 140 ||
         !isDecision(entry.decision)) return { status: 'unavailable' }
-    entries.push({ slug: entry.slug, title: entry.title, decision: entry.decision })
+    const receivedAt = entry.receivedAt
+    entries.push({ slug: entry.slug, title: entry.title, decision: entry.decision,
+      ...(typeof receivedAt === 'string' && Number.isFinite(Date.parse(receivedAt)) && { receivedAt }) })
   }
   return { status, entries }
 }

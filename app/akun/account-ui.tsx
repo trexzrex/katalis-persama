@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ACCOUNT_RESULT_ID, MAX_NIS, MAX_PASSWORD } from '../../lib/student-auth'
-import { ReactionMark } from '../brand'
+import { Password } from './password'
 import { Entrance } from '../entrance'
 import { PortalIcon } from '../portal-icons'
 import site from '../site.module.css'
@@ -23,6 +23,7 @@ export function AccountScreen({ title, lead, notice, login, animateLoginMark, ac
   const content = (
     <>
       <header className={styles.heading}>
+        {account && <span className="avatar" aria-hidden="true">{title.replace(/^Halo, /, '').split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase()}</span>}
         <h1 id="judul-akun">
           {notice || resultInContent ? title : <span id={ACCOUNT_RESULT_ID} tabIndex={-1} className={styles.stepTitle}>{title}</span>}
         </h1>
@@ -36,21 +37,13 @@ export function AccountScreen({ title, lead, notice, login, animateLoginMark, ac
   if (login) {
     return (
       <main id="konten" tabIndex={-1} className={styles.login} data-login-screen data-login-accent={animateLoginMark && !notice ? '' : undefined}>
-        <header className={styles.loginBrand}>
-          <p className={styles.brandTag}>Portal siswa</p>
-          <div className={styles.brandIdentity}>
-            <ReactionMark className={styles.brandMark} loginAccent />
-            <p className={styles.brandName}>KATALIS</p>
-            <p className={styles.brandSchool}>SMK SMAK Makassar</p>
-          </div>
-          <ReactionMark className={styles.brandAccent} />
-        </header>
+        <div className="login-art" aria-hidden="true" />
         <div className={styles.loginSurface}>
           <div className={styles.loginCard} data-enter="">
             {!notice && <Entrance />}
-            <Link className={styles.returnHome} href="/" prefetch={false}><PortalIcon name="back" />Kembali ke Beranda</Link>
             {content}
           </div>
+          <Link className={styles.returnHome} href="/" prefetch={false}><PortalIcon name="back" />Kembali ke Beranda</Link>
         </div>
       </main>
     )
@@ -84,7 +77,7 @@ export function NisField() {
   return (
     <p className={styles.field}>
       <label htmlFor="nis">NIS</label>
-      <input id="nis" name="nis" type="text" inputMode="numeric" pattern="[0-9]+" maxLength={MAX_NIS}
+      <input id="nis" name="nis" type="text" placeholder="Masukkan NIS" inputMode="numeric" pattern="[0-9]+" maxLength={MAX_NIS}
         autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" required />
     </p>
   )
@@ -94,8 +87,7 @@ export function PasswordField() {
   return (
     <p className={styles.field}>
       <label htmlFor="password">Kata sandi</label>
-      <input id="password" name="password" type="password" maxLength={MAX_PASSWORD}
-        autoComplete="current-password" autoCapitalize="none" spellCheck={false} enterKeyHint="done" required />
+      <Password max={MAX_PASSWORD} />
     </p>
   )
 }

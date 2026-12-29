@@ -298,3 +298,17 @@
   .received { padding-block-start: 6.8125rem; }
   .received h1 { font-size: 2.3125rem; }
 }
+.page {display:block;max-width:44rem;padding-block:1.6rem}
+.page .form {display:grid;gap:1.25rem;background:white;border-radius:20px;margin-top:1.25rem;padding:clamp(1rem,3vw,2rem)}
+.form .options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.options .option {padding:.8rem .45rem;min-height:3rem;display:flex;align-items:center;gap:.5rem;font-size:.88rem;border:0;border-radius:12px}
+.option:has(:checked){outline:none;background:#f1f7f5}
+.optionHint[hidden],.identityHint span:last-child,.identities:has([value='dengan-nama']:checked) .identityHint span:first-child,.form:not(:has([value='dengan-nama']:checked)) .accountName {display:none}
+.identities:has([value='dengan-nama']:checked) .identityHint span:last-child{display:block}
+.form .message,.form .accountName,.form .send,.form .privacy {margin:0}
+.form .message textarea {background:#f4f8f7;border:1px solid #d4e7e3;border-radius:12px;min-height:8rem}
+.form .send {width:100%;background:#be2639;color:white}
+.form .privacy {grid-area:auto;min-height:46px;padding:.75rem;display:flex;gap:.6rem;align-items:center;background:#e1f5ee;color:#144647;font-weight:700;cursor:pointer;border:0;border-radius:12px}
+.privacy svg {width:20px}
+.form .message textarea[aria-invalid=true] {border-color:#be2639}
+@media(max-width:380px){.form .options {grid-template-columns:1fr}}

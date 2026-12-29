@@ -335,3 +335,14 @@
 .cardBody .cardLink:active { background: #073d3b; }
 .primary:active { background: var(--color-ruby-active, #a82034); }
 .secondary:active, .requirements > summary:active { background: #cfe7de; }
+.catalog .card {padding:1.25rem;border:none;border-radius:20px;background:white}
+.catalog .media {border:0;border-radius:16px;background:#e2f5ee;overflow:hidden;aspect-ratio:1.55}
+.catalog .media::before {display:none}
+.catalog .media:not([data-media])::after {background-image:url('/beranda/piala.png')}
+.catalog .cardBody {padding:1.2rem 0 0}
+.catalog .cardLink {background:#144647;color:white}
+.detail .detailContent,.detail .cutoff {background:white;padding:clamp(1rem,2vw,1.5rem);border:0;border-radius:20px}
+.detail .cutoff:has(.primary) {background:white}
+.detail .primary {border-radius:12px;background:#be2639}
+.detail .requirements > summary {min-height:48px}
+@media(prefers-reduced-motion:no-preference){.media::after{animation:lift .45s ease-out} @keyframes lift{from{transform:translateY(18px) scale(.92);opacity:0}}}

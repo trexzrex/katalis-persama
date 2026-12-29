@@ -34,7 +34,7 @@ const messages = {
   sessionEnded: ended,
 } as const
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ pesan?: string | string[]; lanjut?: string | string[]; daftar?: string | string[]; tujuan?: string | string[]; ulang?: string | string[] }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ riwayat?: string; pesan?: string | string[]; lanjut?: string | string[]; daftar?: string | string[]; tujuan?: string | string[]; ulang?: string | string[] }> }) {
   const config = studentAuthConfig()
   if (!config) notFound()
 
@@ -44,7 +44,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const registrationSettings = registrationConfig()
   const registration = registrationSettings && registrationPath(daftar)
   const notice = typeof pesan === 'string' && Object.hasOwn(messages, pesan) ? messages[pesan as keyof typeof messages] : undefined
-  const { status, name, phone } = await portalSession()
+  const { status, name, phone, schoolClass } = await portalSession()
+  const history = (await searchParams).riwayat === '1'
 
   if (status === 'ok') {
     if (target && !registration && !application) redirect(target)
@@ -53,23 +54,27 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     const entries = list?.status === 'listed' ? list.entries : []
     const listFailed = list?.status === 'unavailable' || list?.status === 'invalid'
     return (
-      <AccountScreen account resultInContent={listFailed} notice={notice} title={name ? `Halo, ${name}` : 'Akun siswa'} lead="SMK SMAK Makassar">
+      <AccountScreen account resultInContent={listFailed} notice={notice} title={name ? `Halo, ${name}` : 'Akun siswa'} lead={`${schoolClass ? `Kelas ${schoolClass} · ` : ''}SMK SMAK Makassar`}>
         {application && <a className={site.button} href={APPLICATION_RESULT}>Lanjut ke pengajuan uji</a>}
         {registration && <a className={site.button} href={`${registration}#${REGISTRATION_RESULT}`}>Lanjut ke pengajuan lomba</a>}
-        <div className={applications.accountColumns}>
+        <div className={applications.accountColumns} data-history={history || undefined}>
           <div className={applications.accountHistory}>
             <section className={applications.accountSection} aria-labelledby="judul-pengajuan">
-            <h2 id="judul-pengajuan">Pengajuan lomba</h2>
+            <div className="history-title">{history ? <h1 id="judul-pengajuan">Riwayat pengajuan</h1> : <h2 id="judul-pengajuan">Pengajuan terbaru</h2>}
+              {(history || entries.length > 0) && <a href={history ? '/akun' : '/akun?riwayat=1'}>{history ? '‹ Kembali ke Akun' : 'Lihat riwayat ›'}</a>}
+            </div>
+            {history && !listFailed && <p>{entries.length} pengajuan · Terbaru lebih dulu</p>}
             {entries.length ? (
               <ul className={applications.entryList} role="list">
-                {entries.map(({ slug, title, decision }) => (
+                {(history ? entries : entries.slice(0,2)).map(({ slug, title, decision, receivedAt }) => (
                   <li key={slug} className={`${applications.card} ${applications.entry}`}>
                     <div className={applications.entryTitle}>
                       <h3>{title}</h3>
+                      {history && receivedAt && <time dateTime={receivedAt}>{new Date(receivedAt).toLocaleDateString('id-ID',{ dateStyle:'long', timeZone:'Asia/Makassar' })}</time>}
                     </div>
                     <DecisionBadge decision={decision} />
                     <div className={applications.entryAction}>
-                      <a className={applications.actionLink} aria-label={`Lihat bukti pengajuan ${title}`} href={`${registrationPath(slug)}#${REGISTRATION_RESULT}`}>Lihat bukti pengajuan</a>
+                      <a className={applications.actionLink} aria-label={`Lihat bukti pengajuan ${title}`} href={`${registrationPath(slug)}#${REGISTRATION_RESULT}`}>Bukti →</a>
                     </div>
                   </li>
                 ))}
@@ -144,7 +149,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   const loginNotice = notice ?? (status === 'invalid' ? ended : undefined)
   return (
-    <AccountScreen login title="MASUK" notice={loginNotice}
+    <AccountScreen login title="Selamat datang kembali!" lead="Masuk dengan akun sekolahmu." notice={loginNotice}
       animateLoginMark={!loginNotice && pesan === undefined && lanjut === undefined && daftar === undefined && tujuan === undefined}>
       {application && <p>Gunakan NIS dan kata sandi yang diberikan sekolah.</p>}
       <AccountForm action="masuk" label="MASUK" labelledBy="judul-akun">

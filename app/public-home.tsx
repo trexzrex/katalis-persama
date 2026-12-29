@@ -74,7 +74,7 @@ export function PublicHome() {
         <section className={styles.guide} aria-labelledby="cara-kerja">
           <div className={styles.wrap}>
             <h2 id="cara-kerja" tabIndex={-1}>
-              {'Cara mengajukan lomba lewat sekolah'.split(' ').map(word => <span key={word} data-word="">{word} </span>)}
+              {'Dari memilih lomba hingga keputusan sekolah'.split(' ').map(word => <span key={word} data-word="">{word} </span>)}
             </h2>
             <ol className={styles.steps}>
               {steps.map(([image, title, text], index) => (

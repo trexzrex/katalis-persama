@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     <ReactionMark className={styles.mark} />
                     KATALIS
                   </span>
-                  <a href="/akun" className={styles.textLink}>Masuk</a>
+                  <a className={styles.persama} href="https://persama.my.id">PERSAMA ↗</a>
                 </>
               )}
             </div>

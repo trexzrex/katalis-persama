@@ -140,7 +140,7 @@ export function StudentFeedback() {
       if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const link = event.target instanceof Element && event.target.closest('a[href]')
       if (!link || !(link instanceof HTMLAnchorElement) || link.target || link.hasAttribute('download') || link.origin !== location.origin) return
-      if (link.pathname === location.pathname && link.search === location.search && link.hash) return
+      if (link.getAttribute('aria-haspopup') === 'dialog' || (link.pathname === location.pathname && link.search === location.search && link.hash)) return
       if (!navigator.onLine) {
         event.preventDefault()
         setStatus('Kamu sedang luring. Sambungkan internet lalu coba lagi.')

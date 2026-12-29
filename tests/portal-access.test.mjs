@@ -176,7 +176,7 @@ test('FigCraft build preserves verified access and changes only the password', p
     assert.equal(response.status, 307, path)
     assert.equal(new URL(response.headers.get('location'), portal).pathname, '/akun')
     assert.match(response.headers.get('cache-control'), /no-store/)
-    assert.doesNotMatch(await response.text(), /Lomba Uji Kontrak|Lomba Mandiri Uji|Kalender Kelas|Pengajuan tercatat|Tambah nomor telepon|Ganti kata sandi/)
+    assert.doesNotMatch(await response.text(), /Lomba Uji Kontrak|Lomba Mandiri Uji|Kalender kelas|Pengajuan tercatat|Tambah nomor telepon|Ganti kata sandi/)
   }
   const loginScreen = await get(`/akun?tujuan=${encodeURIComponent(detail)}`)
   assert.equal(loginScreen.status, 200)
@@ -201,7 +201,7 @@ test('FigCraft build preserves verified access and changes only the password', p
   assert.equal(studentHome.status, 200)
   assert.match(studentHome.headers.get('cache-control'), /no-store/)
   const studentHtml = await studentHome.text()
-  assert.match(studentHtml, /Cek jadwal kelas\./)
+  assert.match(studentHtml, /Mau mulai/)
   assert.doesNotMatch(studentHtml, /Langkah awal menuju prestasi\./)
   for (const [href, label] of [['/', 'Beranda'], ['/lomba', 'Lomba'], ['/kalender', 'Kalender'], ['/aspirasi', 'Aspirasi'], ['/akun', 'Akun']]) {
     assert.match(studentHtml, new RegExp(`href="${href}"[^>]*>[^<]*<svg[^]*?</svg>${label}</a>`))
@@ -211,10 +211,10 @@ test('FigCraft build preserves verified access and changes only the password', p
   const aspirasi = await get('/aspirasi', headers)
   assert.equal(aspirasi.status, 200)
   const aspirasiHtml = await aspirasi.text()
-  assert.match(aspirasiHtml, /Kirim Aspirasi/)
+  assert.match(aspirasiHtml, /Kirim aspirasi/)
   assert.match(aspirasiHtml, /Nama dari akun belum tersedia\./)
   assert.match(aspirasiHtml, /Tanpa nama/)
-  assert.match(aspirasiHtml, /Petugas sekolah yang ditunjuk dapat membaca pesan ini\./)
+  assert.match(aspirasiHtml, /petugas sekolah yang ditunjuk yang bisa membaca aspirasimu\./)
   assert.match(aspirasiHtml, /action="\/akun\/tindakan\/aspirasi"/)
   assert.equal((await get('/aspirasi?pesan=gagal', headers)).status, 200)
 
@@ -387,45 +387,7 @@ test('School detail with verified open intake does not offer Daftar when the for
   assert.match(html, /Kelompok kelas belum tersedia/)
 })
 
-test('Kalender groups filtered school agenda by start month without exposing the source label', portalTest, async t => {
-  const { get, post } = await startPortal(t)
-  const login = await post('/akun/tindakan/masuk', { nis: '012345', password: '012345' })
-  assert.equal(login.status, 303)
-  const headers = { Cookie: login.headers.get('set-cookie').split(';', 1)[0] }
-  const readAgenda = async query => {
-    const response = await get(`/kalender?${query}`, headers)
-    assert.equal(response.status, 200)
-    const html = (await response.text()).replaceAll('<!-- -->', '')
-    const section = html.slice(0, html.indexOf('</main>')).split('<section').at(-1)
-    return { html, section }
-  }
-
-  const { html, section } = await readAgenda('kelas=X-A1')
-  assert.match(html, /href="#agenda-sekolah">Ke agenda sekolah/)
-  assert.match(section, /<details[^>]*><summary[^>]*id="agenda-sekolah"/)
-  assert.equal((section.match(/<details\b/g) ?? []).length, 3)
-  assert.doesNotMatch(section, /<details[^>]*\bopen\b|Sumber:|Dokumen agenda uji|Agenda tingkat XI uji/)
-  assert.match(section, /Menampilkan agenda umum dan agenda untuk X A1\./)
-  const monthList = section.slice(section.indexOf('</summary>') + '</summary>'.length)
-  const months = Array.from(monthList.matchAll(/<details[^>]*><summary[^>]*>([^]*?)<\/summary>([^]*?)<\/details>/g))
-  assert.equal(months.length, 2)
-  assert.match(months[0][1], /Desember 2098/)
-  assert.match(months[0][2], /Agenda umum uji[^]*datetime="2098-12-30"[^]*datetime="2099-01-02"[^]*Agenda lintas bulan uji/i)
-  assert.match(months[1][1], /Januari 2099/)
-  assert.match(months[1][2], /Libur semester uji[^]*Kedua sumber berbeda/)
-  assert.doesNotMatch(months[1][2], /Agenda lintas bulan uji/)
-
-  const allGroups = await readAgenda('semester=gasal')
-  assert.match(allGroups.section, /Menampilkan agenda umum dan agenda semua tingkat\./)
-  assert.match(allGroups.section, /Agenda tingkat XI uji/)
-
-  const empty = await readAgenda('semester=genap&kelas=X-A1')
-  assert.match(empty.html, /Genap \(contoh\)/)
-  assert.match(empty.section, /Agenda Genap belum tersedia di KATALIS\./)
-  assert.doesNotMatch(empty.section, /<details\b|Agenda lintas bulan uji/)
-})
-
-test('Kalender renders one class schedule for the displayed month and keeps the date and agenda links', portalTest, async t => {
+test('Calendar filters events, shows multiple marks and keeps date fallback links', portalTest, async t => {
   const { get, post } = await startPortal(t)
   const login = await post('/akun/tindakan/masuk', { nis: '012345', password: '012345' })
   assert.equal(login.status, 303)
@@ -437,32 +399,20 @@ test('Kalender renders one class schedule for the displayed month and keeps the 
   }
 
   const january = await readCalendar('kelas=X-A1&bulan=2099-01')
-  assert.match(january, /href="#daftar-tanggal"[^>]*>[^]*?Ke jadwal kelas bulan ini<\/a>/)
-  const monthlySchedule = /<summary id="daftar-tanggal"[^>]*>([^]*?)<\/details>/.exec(january)?.[1]
-  assert.ok(monthlySchedule, 'monthly class schedule')
-  assert.match(monthlySchedule, /Jadwal kelas bulan ini[^]*?Januari 2099<\/small>/)
-  assert.doesNotMatch(january, /<h3[^>]*>Daftar (?:contoh )?blok<\/h3>|Daftar blok dan agenda/)
-  assert.match(monthlySchedule, /href="\/kalender\?kelas=X-A1&amp;semester=gasal&amp;tanggal=2099-01-11#rincian-tanggal"[^]*?Kedua sumber berbeda/)
-  assert.equal((monthlySchedule.match(/Kedua sumber berbeda/g) ?? []).length, 1, 'adjacent dates with the same warning share one row')
-  assert.doesNotMatch(monthlySchedule, /Agenda lintas bulan uji|Libur semester uji/)
-  assert.match(january, /Sumber peta blok: Peta contoh/)
-  assert.match(january, /Ke agenda sekolah/)
-
+  assert.match(january, /Januari 2099/)
+  assert.match(january, /tanggal=2099-01-11#rincian-tanggal" aria-label="11 Januari 2099, Libur, Lab"/)
+  assert.match(january, /<dialog[^>]+aria-label="11 Januari 2099"[^]*?Libur semester uji[^]*?Lab contoh[^]*?berbeda/)
+  assert.doesNotMatch(january, /Agenda tingkat XI uji|Dokumen agenda uji|<dialog[^>]* open|id="rincian-tanggal"/)
   const selected = await readCalendar('kelas=X-A1&tanggal=2099-01-12')
-  const selectedSchedule = /<summary id="daftar-tanggal"[^>]*>([^]*?)<\/details>/.exec(selected)?.[1]
-  assert.ok(selectedSchedule, 'monthly class schedule with a selected date')
-  assert.match(selectedSchedule, /tanggal=2099-01-12#rincian-tanggal" aria-current="true"/)
-
+  assert.match(selected, /id="rincian-tanggal"[^]*?12 Januari 2099[^]*?Libur semester uji/)
   const december = await readCalendar('kelas=X-A1&bulan=2098-12')
-  assert.doesNotMatch(december, /id="daftar-tanggal"|Daftar (?:contoh )?blok|Lab contoh/)
-  assert.match(december, /Ke agenda sekolah/)
-
-  const allGroups = await readCalendar('bulan=2099-01')
-  assert.doesNotMatch(allGroups, /id="daftar-tanggal"|Jadwal kelas bulan ini/)
-  assert.match(allGroups, /Ke agenda sekolah/)
-
+  assert.match(december, /Agenda umum uji[^]*?Agenda lintas bulan uji/)
+  assert.doesNotMatch(december, /Lab contoh/)
+  assert.match(january, /Agenda lintas bulan uji/)
+  const all = await readCalendar('bulan=2099-01')
+  assert.match(all, /Agenda tingkat XI uji/)
+  assert.doesNotMatch(all, /Lab contoh/)
   const example = await readCalendar('kelas=X-A1&semester=genap')
-  assert.match(example, /Contoh jadwal kelas bulan ini/)
+  assert.match(example, /Genap \(contoh\)/)
   assert.match(example, /Sumber contoh: Peta contoh/)
-  assert.doesNotMatch(example, /Daftar contoh blok/)
 })

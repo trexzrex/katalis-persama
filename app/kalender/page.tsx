@@ -1,24 +1,23 @@
 import type { Metadata } from 'next'
-import { formatCalendarDate, formatCalendarMonth, formatCalendarRange, monthView } from '../../lib/calendar-date'
-import {
-  blockAt, currentCalendar, type scheduleDisagreements, scheduleUnavailableReason, schoolDay,
-} from '../../lib/school-schedule'
+import { formatCalendarDate, formatCalendarMonth, monthView } from '../../lib/calendar-date'
+import { currentCalendar, scheduleUnavailableReason, schoolDay } from '../../lib/school-schedule'
+import { Popup } from '../popup'
 import { requirePortalAccess } from '../../lib/student-portal'
 import styles from '../school-schedule.module.css'
-import { PortalIcon } from '../portal-icons'
 import site from '../site.module.css'
-import { MonthCalendar, type CalendarMark } from './month-calendar'
 import calendar from './month-calendar.module.css'
 
 export async function generateMetadata(): Promise<Metadata> {
   await requirePortalAccess('/kalender')
   return {
-    title: 'Kalender Kelas',
+    title: 'Kalender kelas',
     description: 'Peta blok per kelas dan kalender pendidikan SMK SMAK Makassar.',
   }
 }
 
-const kindLabel = { lab: 'Blok lab', teori: 'Blok teori', agenda: null }
+const colors = { Libur: '#dc3846', Lab: '#efb400', Ujian: '#8654c8', Agenda: '#2777c9', Teori: '#16947a' }
+type Category = keyof typeof colors
+function dot(category: Category) { return <i key={category} aria-hidden="true" style={{backgroundColor:colors[category]}} /> }
 const dayStatus = {
   conflict: 'Bentrok — blok lab',
   unknown: 'Belum bisa dipastikan',
@@ -26,29 +25,8 @@ const dayStatus = {
 }
 const exampleNotice = 'Contoh dari jadwal Gasal — jadwal resmi Genap belum terbit.'
 
-function DateRange({ start, end }: { start: string; end: string }) {
-  return (
-    <>
-      <time dateTime={start}>{formatCalendarDate(start)}</time>
-      {end !== start && <> – <time dateTime={end}>{formatCalendarDate(end)}</time></>}
-    </>
-  )
-}
-
 type DateWindow = { start: string; end: string }
-type Disagreement = ReturnType<typeof scheduleDisagreements>[number]
-
 const includesDay = (range: DateWindow, day: string) => range.start <= day && day <= range.end
-
-function SourceWarning({ range }: { range: Disagreement }) {
-  const dates = range.start === range.end ? formatCalendarDate(range.start) : formatCalendarRange(range.start, range.end)
-  return (
-    <p className={styles.warning}>
-      <strong>Kedua sumber berbeda pada {dates}.</strong>{' '}
-      Peta blok {range.blockLabel ? `mencatat ${range.blockLabel.toLocaleLowerCase('id-ID')}` : 'mencatat kegiatan kelas'}; kalender pendidikan mencatat libur semester. Jadwal belum bisa dipastikan. Konfirmasikan ke sekolah.
-    </p>
-  )
-}
 
 export default async function CalendarPage({ searchParams }: PageProps<'/kalender'>) {
   await requirePortalAccess('/kalender')
@@ -60,14 +38,14 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
     return (
       <main id="konten" tabIndex={-1} className={`${site.container} ${calendar.page}`} data-calendar-screen>
         <header className={`${site.intro} ${calendar.intro}`}>
-          <h1>Kalender Kelas</h1>
+          <h1>Kalender kelas</h1>
           <p className={site.lead}>{scheduleUnavailableReason}</p>
         </header>
       </main>
     )
   }
 
-  const semester = query.semester === 'genap' ? 'genap' : 'gasal'
+  const semester = query.semester === 'genap' || (!query.semester && localCalendar && semesterRange('genap') && schoolDay() >= semesterRange('genap')!.start) ? 'genap' : 'gasal'
   const example = semester === 'genap' && !localCalendar
   const invalidSemester = query.semester !== undefined && query.semester !== 'gasal' && query.semester !== 'genap'
   const semesterName = semester === 'genap' ? 'Genap' : 'Gasal'
@@ -75,58 +53,43 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
   const invalidGroup = Boolean(query.kelas) && !schedule
   const groupName = schedule ? `${schedule.grade} ${schedule.group}` : undefined
   const today = schoolDay()
-  const current = example || (localCalendar && !calendarBlockPeriods(semester, schedule).some(p => includesDay(p, today))) ? undefined : blockAt(schedule, today)
-  const events = agendaFor(semester, schedule)
-  const eventsByMonth = new Map<string, typeof events>()
-  for (const event of events.toSorted((a, b) => a.start.localeCompare(b.start))) {
-    const month = event.start.slice(0, 7)
-    const monthEvents = eventsByMonth.get(month)
-    if (monthEvents) monthEvents.push(event)
-    else eventsByMonth.set(month, [event])
-  }
-  const disagreements = scheduleDisagreements(semester, schedule)
-  const todayDisagreements = disagreements.filter(range => includesDay(range, today))
+  const terms = localCalendar ? ['gasal', 'genap'] as const : [semester] as const
+  const events = [...new Set(terms.flatMap(t => agendaFor(t, schedule)))]
+  const disagreements = terms.flatMap(t => scheduleDisagreements(t, schedule))
   const term = semesterRange(semester)
-  const periods = calendarBlockPeriods(semester, schedule)
+  const periods = terms.flatMap(t => calendarBlockPeriods(t, schedule))
+  const range = localCalendar ? {start:semesterRange('gasal')!.start, end:semesterRange('genap')!.end} : term
   const previousSemester = query['semester-tampilan']
   const changedSemester = (previousSemester === 'gasal' || previousSemester === 'genap') && previousSemester !== semester
-  const view = term ? monthView(term, today,
+  const view = range && term ? monthView(range, today < term.start ? term.start : today > term.end ? term.end : today,
     changedSemester ? undefined : query.bulan, changedSemester ? undefined : query.tanggal) : undefined
   const filterError = invalidGroup || invalidSemester
-  const day = view?.selected
-  const dayBlock = day ? periods.find(period => includesDay(period, day)) : undefined
-  const dayEvents = day ? events.filter(event => includesDay(event, day)) : []
-  const dayDisagreements = day ? disagreements.filter(range => includesDay(range, day)) : []
-  const monthDates = term && view ? view.weeks.flat().filter(date => date !== null && includesDay(term, date)) : []
+  const monthDates = range && view ? view.weeks.flat().filter(date => date !== null && includesDay(range, date)) : []
   const dayChecks = !example && schedule ? checkAttendance(schedule, monthDates.map(date => ({ date }))).dates : []
   const checksByDate = new Map(dayChecks.map(check => [check.date, check]))
-  const dayCheck = day ? checksByDate.get(day) : undefined
-  const todayInTerm = term && includesDay(term, today)
-  const todayCoverage = !todayInTerm ? `di luar periode ${semesterName}.`
-    : example ? 'jadwal Genap di sini hanya contoh.'
-      : !schedule ? 'pilih kelompok untuk melihat blok kelas hari ini.'
-        : 'di luar cakupan peta blok kelompok ini.'
-
-  function markFor(date: string): CalendarMark | undefined {
-    const check = checksByDate.get(date)
-    if (check) return check.status === 'conflict' ? 'lab' : check.status === 'unknown' ? 'uncertain' : 'note'
-    if (disagreements.some(range => includesDay(range, date))) return 'uncertain'
-    if (periods.some(period => includesDay(period, date)) || events.some(event => includesDay(event, date))) return 'note'
-  }
-
-  function noteFor(date: string, mark: CalendarMark) {
-    const period = periods.find(period => includesDay(period, date))
-    if (!period) return
-    const kind = kindLabel[blockKind(period)]
-    const label = mark === 'uncertain' ? 'Jadwal belum pasti' : kind ?? period.label
-    return {
-      label, mark,
-      caption: [period.block, label !== period.label && period.label].filter(Boolean).join(' · '),
-      actionable: mark !== 'lab',
-      periodStart: period.start,
-      reason: mark === 'uncertain' ? checksByDate.get(date)?.reason : undefined,
-      sourcesDisagree: disagreements.some(range => includesDay(range, date)),
+  function details(date: string) {
+    const rows: [Category, string][] = []
+    for (const e of events.filter(event => includesDay(event, date))) {
+      const kind = /libur|cuti bersama|hari raya|tahun baru|kemerdekaan|wafat yesus|kenaikan yesus|maulid|isra mi|natal/i.test(e.label) ? 'Libur'
+        : e.exams || /\b(PAS|PTS|ujian|remedial|asesmen)\b/i.test(e.label) ? 'Ujian' : 'Agenda'
+      rows.push([kind, e.label])
     }
+    const period = periods.find(p => includesDay(p,date))
+    if (period) {
+      const kind = blockKind(period)
+      rows.push([kind === 'lab' ? 'Lab' : kind === 'teori' ? 'Teori' : /remedial|ujian/i.test(period.label) ? 'Ujian' : 'Agenda',
+        [groupName,period.block,period.label].filter(Boolean).join(' · ')])
+    }
+    const check = checksByDate.get(date)
+    const content = <div className={calendar.detail}>
+      {rows.map(([k,label],i) => <p key={i}><small>{dot(k)}{k}</small><strong>{label}</strong></p>)}
+      {!rows.length && <p>Belum ada agenda tercatat.</p>}
+      {!schedule && <p>Pilih kelompok untuk melihat jadwal blok.</p>}
+      {example && <p>{exampleNotice}</p>}
+      {check && <p><strong>{dayStatus[check.status]}</strong>{check.reason} {check.status === 'clear' && 'Bukan izin resmi sekolah.'}</p>}
+      {disagreements.some(range => includesDay(range,date)) && <p>Kalender dan peta blok berbeda. Konfirmasikan ke sekolah.</p>}
+    </div>
+    return { kinds:[...new Set(rows.map(([k]) => k))], content }
   }
 
   function calendarHref(query: Record<string, string>, target: string) {
@@ -137,7 +100,7 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
   return (
     <main id="konten" tabIndex={-1} className={`${site.container} ${calendar.page}`} data-calendar-screen>
       <header className={`${site.intro} ${calendar.intro}`}>
-        <h1>Kalender Kelas</h1>
+        <h1>Kalender kelas</h1>
         <p className={site.lead}>Jadwal <span className={calendar.fullIntro}>blok dan agenda sekolah</span><span className={calendar.shortIntro}>kelas</span> · {blockSource.year}.</p>
       </header>
 
@@ -175,7 +138,6 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
             <>
               <input type="hidden" name="semester-tampilan" value={semester} />
               <input type="hidden" name="bulan" value={view.month} />
-              {day && <input type="hidden" name="tanggal" value={day} />}
             </>
           )}
           <button className={styles.submit} type="submit">Tampilkan jadwal</button>
@@ -204,101 +166,35 @@ export default async function CalendarPage({ searchParams }: PageProps<'/kalende
             <a className={site.textLink} href={calendarHref({ semester: 'gasal' }, 'jadwal')}>Kembali ke Gasal</a>
           </div>
         )}
-        {day !== today && (
-          !example && (current || todayDisagreements.length > 0) ? (
-            <div className={styles.notice}>
-              <p className={styles.source}>Hari ini · <time dateTime={today}>{formatCalendarDate(today)}</time> · WITA</p>
-              {current && <p><strong>Peta blok kelas:</strong> {current.block && `${current.block} · `}{current.label}</p>}
-              {todayDisagreements.map((range, index) => <SourceWarning key={index} range={range} />)}
-            </div>
-          ) : (
-            <p className={styles.note}><strong>Hari ini · <time dateTime={today}>{formatCalendarDate(today)}</time> · WITA</strong> — {todayCoverage}</p>
-          )
-        )}
-        {!example && term && (
-          <p className={styles.note}>
-            Periode {semesterName}: <DateRange start={term.start} end={term.end} />. Sumber peta blok: {blockSource.file} · {blockSource.sheet} · edisi {blockSource.version}.
-            {localCalendar && schedule && !periods.length && ' Blok kelompok ini belum tersedia. Jadwal belum pasti.'}
-          </p>
-        )}
-        {term && view && (
-          <MonthCalendar view={view} term={term} today={today} href={calendarHref} example={example} markFor={markFor} noteFor={noteFor}
-            dayStatus={dayCheck?.status ?? (dayDisagreements.length ? 'unknown' : undefined)}
-            dayStatusLabel={dayCheck ? dayStatus[dayCheck.status] : dayDisagreements.length ? dayStatus.unknown : undefined}>
-            {day ? (
-              <>
-                {example && <p className={calendar.exampleNote}>{exampleNotice}</p>}
-                {dayCheck ? (
-                  <div className={calendar.dayReason}>
-                    <p>{dayCheck.reason}{dayCheck.status === 'clear' && ' Bukan izin resmi sekolah.'}{dayCheck.status === 'unknown' && ' Konfirmasikan ke sekolah.'}</p>
-                  </div>
-                ) : dayDisagreements.map((range, index) => <SourceWarning key={index} range={range} />)}
-                <div className={calendar.agendaGroup}>
-                  <h4>{example ? 'Contoh blok kelas' : 'Peta blok kelas'}</h4>
-                  <p>
-                    {dayBlock ? [dayBlock.block, kindLabel[blockKind(dayBlock)], dayBlock.label].filter(Boolean).join(' · ')
-                      : !groupName ? 'Pilih kelompok untuk melihat blok pada tanggal ini.'
-                        : example ? 'Tidak ada contoh blok pada tanggal ini. Tanggal kosong tidak berarti libur.' : 'Tidak ada blok yang tercatat pada tanggal ini.'}
-                  </p>
-                </div>
-                <div className={calendar.agendaGroup}>
-                  <h4>Agenda sekolah</h4>
-                  {dayEvents.length ? <ul>{dayEvents.map((event, index) => <li key={index}>{event.label}</li>)}</ul>
-                    : <p>{events.length ? 'Tidak ada agenda yang tercatat pada tanggal ini.' : `Agenda ${semesterName} belum tersedia di KATALIS.`}</p>}
-                </div>
-              </>
-            ) : <p className={styles.note}>Pilih tanggal untuk melihat {example ? 'contoh blok' : 'blok dan agenda yang tercatat'}.</p>}
-          </MonthCalendar>
-        )}
-        <a className={`${site.textLink} ${styles.jumpLink}`} href="#agenda-sekolah">Ke agenda sekolah</a>
-      </section>
-
-      <section className={`${styles.section} ${calendar.agendaSection}`} aria-labelledby={eventsByMonth.size ? 'judul-agenda-sekolah' : 'agenda-sekolah'}>
-        {eventsByMonth.size ? (
-          <>
-            <h2 id="judul-agenda-sekolah" className={calendar.visuallyHidden}>Agenda sekolah · {semesterName}</h2>
-            <details className={calendar.schoolAgenda}>
-              <summary id="agenda-sekolah">
-                <span>
-                  <span className={calendar.agendaTitle}>Agenda sekolah · {semesterName}</span>
-                  <span className={`${styles.note} ${calendar.agendaCaption}`}>
-                    {groupName ? `Menampilkan agenda umum dan agenda untuk ${groupName}.` : 'Menampilkan agenda umum dan agenda semua tingkat.'}
-                  </span>
-                </span>
-                <PortalIcon name="chevronRight" className={calendar.agendaChevron} />
-              </summary>
-              <div className={calendar.agendaMonths}>
-                {[...eventsByMonth].map(([month, monthEvents]) => (
-                  <details className={calendar.agendaMonth} key={month}>
-                    <summary>
-                      <span>{formatCalendarMonth(month)}</span>
-                      <span className={calendar.agendaMonthMeta}>
-                        <span className={styles.note}>{monthEvents.length} agenda</span>
-                        <PortalIcon name="chevronRight" className={calendar.agendaChevron} />
-                      </span>
-                    </summary>
-                    <ol className={`${styles.rows} ${calendar.agendaRows}`} role="list">
-                      {monthEvents.map(event => (
-                        <li className={styles.row} key={`${event.start}-${event.end}-${event.label}`}>
-                          <p className={styles.date}><DateRange start={event.start} end={event.end} /></p>
-                          <div>
-                            <p className={styles.rowTitle}>{event.label}</p>
-                            {disagreements.filter(range => range.event === event).map((range, index) => <SourceWarning key={index} range={range} />)}
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  </details>
-                ))}
-              </div>
-            </details>
-          </>
-        ) : (
-          <>
-            <h2 id="agenda-sekolah" tabIndex={-1}>Agenda sekolah · {semesterName}</h2>
-            <p className={styles.note}>Agenda {semesterName} belum tersedia di KATALIS.</p>
-          </>
-        )}
+        {schedule && !calendarBlockPeriods(semester,schedule).length && <p>Blok kelompok ini belum tersedia. Belum bisa dipastikan.</p>}
+        {range && view && <div className={calendar.month}>
+          <nav aria-label="Navigasi bulan">
+            <h3 id="bulan-kalender" tabIndex={-1}>{formatCalendarMonth(view.month)}</h3>
+            {(['previous','next'] as const).map(direction => {
+              const before = direction === 'previous'
+              const month = view[direction]
+              if (!month) return null
+              const params = { bulan: month, semester: localCalendar && month >= semesterRange('genap')!.start.slice(0,7) ? 'genap' : localCalendar ? 'gasal' : semester }
+              return <a key={direction} aria-label={before ? 'Bulan sebelumnya' : 'Bulan berikutnya'} href={calendarHref(params,'bulan-kalender')}>{before ? '‹' : '›'}</a>
+            })}
+          </nav>
+          <table aria-labelledby="bulan-kalender">
+            <thead><tr>{['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+            <tbody>{view.weeks.map((week,index) => <tr key={index}>{week.map((date,col) => {
+              if (!date || !includesDay(range,date)) return <td key={col} />
+              const { kinds, content } = details(date)
+              const title = formatCalendarDate(date)
+              return <td key={date}><Popup className={calendar.day} title={title} description={[title, date === today && 'Hari ini', ...kinds].filter(Boolean).join(', ')}
+                fallback={calendarHref({tanggal:date},'rincian-tanggal')}
+                label={<><time dateTime={date} aria-current={date === today ? 'date' : undefined}>{Number(date.slice(-2))}</time><span>{kinds.map(dot)}</span></>}>
+                {content}
+              </Popup></td>
+            })}</tr>)}</tbody>
+          </table>
+          <div className={calendar.legend}>{(Object.keys(colors) as Category[]).map(k => <span key={k}>{dot(k)}{k}</span>)}</div>
+          {view.selected && query.tanggal === view.selected && <section id="rincian-tanggal"><h3>{formatCalendarDate(view.selected)}</h3>{details(view.selected).content}</section>}
+        </div>}
+        <p>Ketuk tanggal untuk melihat detail.</p>
       </section>
     </main>
   )

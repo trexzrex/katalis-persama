@@ -19,6 +19,7 @@ export const portalSession = cache(async () => {
   return {
     status: result.status,
     name: result.status === 'ok' ? result.officialName ?? null : null,
+    schoolClass: result.status === 'ok' ? result.schoolClass ?? null : null,
     phone: result.status === 'ok' ? result.phone ?? null : null,
   }
 })

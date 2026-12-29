@@ -47,8 +47,7 @@ export default async function CompetitionCatalogPage() {
   return (
     <main id="konten" tabIndex={-1} className={styles.page}>
       <header className={styles.intro}>
-        <h1>Katalog Lomba</h1>
-        <p>Lihat lomba, tenggat, dan status pengajuan lewat sekolah.</p>
+        <h1>Katalog lomba</h1>
       </header>
 
       {published.kind === 'unavailable' && (

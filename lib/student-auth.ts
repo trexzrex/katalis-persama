@@ -94,7 +94,7 @@ type PhoneRequest = { action: 'phone'; session: string; value: string } |
 type AuthRequest = LoginRequest | SessionRequest | PasswordRequest | PhoneRequest
 
 type LoginResult = { status: 'ok'; session: string } | { status: 'invalid' | 'limited' | 'unavailable' }
-type SessionResult = { status: 'ok'; officialName?: string; phone?: string } | { status: 'invalid' | 'unavailable' }
+type SessionResult = { status: 'ok'; officialName?: string; schoolClass?: string; phone?: string } | { status: 'invalid' | 'unavailable' }
 type PasswordResult = { status: 'ok' } |
   { status: 'invalid' | 'wrong-password' | 'invalid-fields' | 'limited' | 'unavailable' }
 type PhoneResult = { status: 'ok' } | { status: 'invalid' | 'invalid-fields' | 'limited' | 'unavailable' }
@@ -115,7 +115,7 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
       signal: AbortSignal.timeout(5000),
     })
     if (!response.ok) return { status: 'unavailable' }
-    const data: { status?: unknown; session?: unknown; officialName?: unknown; phone?: unknown } | null = await response.json()
+    const data: { status?: unknown; session?: unknown; officialName?: unknown; phone?: unknown; schoolClass?: unknown } | null = await response.json()
     const status = data?.status
     switch (request.action) {
       case 'login':
@@ -128,6 +128,7 @@ export async function requestStudentAuth(config: StudentAuthConfig, request: Aut
           return {
             status: 'ok',
             ...(isAccountName(data?.officialName) && { officialName: data.officialName }),
+            ...(typeof data?.schoolClass === 'string' && /^XI{0,3} [A-G]$/.test(data.schoolClass) && { schoolClass: data.schoolClass }),
             ...(isPhone(data?.phone) && { phone: data.phone }),
           }
         }

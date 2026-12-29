@@ -476,3 +476,22 @@
   .selectField select { appearance: auto; padding-inline-end: .75rem; }
   .selectField svg { display: none; }
 }
+
+.accountColumns .accountSection {border:0;border-radius:20px;padding:clamp(1rem,2vw,1.75rem);background:white}
+.accountColumns[data-history] {grid-template-columns:1fr;max-width:50rem;margin:auto;width:100%}
+.accountColumns[data-history] .accountAccess {display:none}
+.accountSection .entry {grid-template-columns:minmax(0,1fr) auto;gap:.65rem;padding:1rem 0 .5rem;border:0;border-top:1px solid var(--color-line);border-radius:0}
+.entry .entryAction {grid-column:2;grid-row:1/3;align-self:center;border:0}
+.entryAction .actionLink {padding:.75rem 1rem;background:#144647;color:white;text-decoration:none;border-radius:12px}
+.entry .badge {grid-column:1;font-size:.8rem}
+.badge[data-tone='pending'] {background:#fff0ca;color:#794510}
+.badge[data-tone='approved'] {background:#d2f3e9;color:#12634f}
+.entryTitle time {font-size:.85rem;color:var(--color-muted)}
+.applicationPage .receiptCard,.applicationPage .receiptFoot {border:0;border-radius:20px;background:white;padding:1.35rem}
+.receiptPage .receiptCard {background:#d2f3e9}
+.applicationPage .groupForm button {background:#144647;color:white;border-radius:12px}
+.applicationPage .formActions {background:#144647;color:white;border-radius:20px;padding:1.2rem}
+.formActions .submitForm .muted {color:#d2f3e9}
+.formActions .submitForm button:disabled {background:#386363;color:white;opacity:1}
+@media(max-width:760px){.applicationPage .formContent{background:white;border-radius:20px;border:0;padding:1rem;gap:1rem}}
+@media(max-width:500px){.accountSection h2,.entryTitle h3{font-size:1rem}.entry .badge{font-size:.75rem}.entryAction .actionLink{padding:.65rem .8rem}}

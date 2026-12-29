@@ -9,10 +9,10 @@ import styles from './site.module.css'
 export const metadata: Metadata = { title: 'Beranda' }
 
 const tasks = [
-  { href: '/lomba', icon: 'trophy', title: 'Lihat Lomba', description: 'Lihat lomba dan tenggat pendaftaran.' },
-  { href: '/kalender', icon: 'calendar', title: 'Cek Jadwal', description: 'Buka blok kelas dan agenda sekolah.' },
-  { href: '/aspirasi', icon: 'aspirasi', title: 'Kirim Aspirasi', description: 'Sampaikan masukan dengan atau tanpa nama.' },
-  { href: '/akun', icon: 'account', title: 'Buka Akun', description: 'Lihat bukti dan keputusan pengajuanmu.' },
+  { href: '/lomba', icon: 'trophy', title: 'Lihat lomba', description: 'Syarat dan batas waktu' },
+  { href: '/kalender', icon: 'calendar', title: 'Cek jadwal', description: 'Jadwal lab dan agenda' },
+  { href: '/aspirasi', icon: 'aspirasi', title: 'Kirim aspirasi', description: 'Saran untuk sekolah' },
+  { href: '/akun', icon: 'account', title: 'Buka akun', description: 'Bukti dan izin sekolah' },
 ] as const
 
 export default async function HomePage() {
@@ -24,8 +24,8 @@ export default async function HomePage() {
     <main id="konten" tabIndex={-1} className={`${styles.container} ${styles.main} ${styles.homeMain}`}>
       <Entrance />
       <header className={styles.hero} data-enter="">
-        <h1>Cari lomba.<br /> Cek jadwal kelas.</h1>
         <p>Portal siswa SMK SMAK Makassar</p>
+        <h1>Mau mulai<br />dari mana?</h1>
       </header>
       <ul className={styles.tasks} role="list">
         {tasks.map(({ href, icon, title, description }) => (

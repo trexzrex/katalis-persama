@@ -60,7 +60,11 @@ with sync_playwright() as playwright:
             if path.startswith('/akun/daftar/'):
                 expect(page.get_by_role('button', name='Kirim pengajuan', exact=True)).to_be_disabled()
             if path == '/aspirasi':
-                expect(page.locator('input[name=identitas]:checked')).to_have_count(0)
+                expect(page.locator('input[value=tanpa-nama]')).to_be_checked()
+                page.get_by_role('button', name='Kebijakan Privasi').click()
+                expect(page.get_by_role('dialog')).to_be_visible()
+                page.keyboard.press('Escape')
+                expect(page.get_by_role('dialog')).to_be_hidden()
                 expect(page.locator('input[value=dengan-nama]')).to_be_disabled()
                 message = page.locator('#pesan-aspirasi')
                 expect(message).to_have_attribute('aria-invalid', 'false')

@@ -158,7 +158,7 @@ export default async function CompetitionDetailPage(props: CompetitionPageProps)
           </dl>
         </section>
 
-         <details className={styles.requirements}>
+         <details className={styles.requirements} open>
            <summary>Syarat</summary>
            {!crystalDemo && !posterDemo && (competition.summary.trim() || competition.description.trim()) && (
              <div className={styles.sectionContent}>

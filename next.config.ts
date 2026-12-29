@@ -8,7 +8,7 @@ const lanOrigins = Object.values(os.networkInterfaces()).flatMap(items => items 
 const config: NextConfig = {
   allowedDevOrigins: lanOrigins,
   async headers() {
-    return ['/', '/lomba/:path*', '/kalender/:path*', '/akun/:path*'].map(source => ({
+    return ['/', '/lomba/:path*', '/kalender/:path*', '/akun/:path*', '/aspirasi/:path*'].map(source => ({
       source,
       headers: [
         { key: 'Cache-Control', value: 'private, no-store, max-age=0' },

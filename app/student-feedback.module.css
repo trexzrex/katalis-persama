@@ -23,3 +23,5 @@
   background: var(--color-prestige);
   pointer-events: none;
 }
+.status:not(:empty)::before {content:'';display:inline-block;width:.85rem;height:.85rem;margin-right:.65rem;border:2px solid #d2f3e9;border-right-color:transparent;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){.status:not(:empty)::before{animation:spin .75s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
