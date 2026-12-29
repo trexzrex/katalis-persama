@@ -231,8 +231,8 @@ test('FigCraft build preserves verified access and changes only the password', p
   assert.match(schoolHtml, /href="\/akun\/daftar\/lomba-uji-kontrak\?kelas=X-A1">Ajukan lewat sekolah<\/a>/)
   assert.match(schoolHtml, /Persetujuan sekolah belum berarti terdaftar di panitia/)
   assert.match(schoolHtml, /Timeline Lomba/)
-  const requirements = /<details(?![^>]*\sopen\b)[^>]*><summary>Syarat<\/summary>(.*?)<\/details>/s.exec(schoolHtml)?.[1]
-  assert.ok(requirements, 'Syarat starts closed')
+  const requirements = /<details[^>]*\sopen\b[^>]*><summary>Syarat<\/summary>(.*?)<\/details>/s.exec(schoolHtml)?.[1]
+  assert.ok(requirements, 'Syarat langsung terlihat dan bisa ditutup')
   for (const info of ['Ringkasan uji', 'Deskripsi uji', 'Panitia uji', 'Tenggat penyelenggara', 'Situs penyelenggara']) {
     assert.ok(requirements.includes(info), `${info} remains available inside Syarat`)
   }
