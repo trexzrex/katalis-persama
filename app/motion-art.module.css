@@ -1,6 +1,5 @@
 .art {display:block;width:min(100%,270px);height:auto;margin-inline:auto;overflow:hidden;font-family:var(--font-heading);font-weight:700;text-anchor:middle}
 .art[data-art='Tanggal'] {width:154px}
-.art:is([data-art='Sandi'],[data-art='Simpan'],[data-art='Hapus']) {width:168px}
 .art[data-art='Piala'] {position:absolute;inset:0;height:100%;width:100%}
 .flap,.remove,.flip {opacity:0}
 @media(prefers-reduced-motion:no-preference){

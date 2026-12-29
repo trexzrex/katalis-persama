@@ -56,7 +56,7 @@ test('phone removal requires one confirmation and sends no phone data', async t 
   assert.equal(service.mock.callCount(), 0)
   const result = await submit('hapus-telepon', { cookie, fields, enhanced: true })
   assert.equal(result.headers.get('cache-control'), 'no-store')
-  assert.deepEqual(await result.json(), { location: '/akun?pesan=teleponDihapus#hasil-akun' })
+  assert.deepEqual(await result.json(), { location: '/akun/kelola/telepon?pesan=teleponDihapus' })
   assert.deepEqual(JSON.parse(service.mock.calls[0].arguments[1].body), { action: 'remove-phone', session, confirmed: true })
 })
 
@@ -175,7 +175,7 @@ test('password change needs the signed-in session and rejects bad input before W
   assert.equal(service.mock.callCount(), 0)
 
   const changed = await submit('sandi', { cookie, fields: { current, next, confirm: next } })
-  assert.equal(changed.headers.get('Location'), '/akun?pesan=sandiBerubah#hasil-akun')
+  assert.equal(changed.headers.get('Location'), '/akun/kelola/sandi?pesan=sandiBerubah')
   assert.equal(service.mock.callCount(), 1)
 
   service.mock.mockImplementation(async () => Response.json({ status: 'wrong-password' }))

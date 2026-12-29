@@ -283,11 +283,18 @@ test('FigCraft build preserves verified access and changes only the password', p
   assert.match(phoneFields[0], /\bname="nomor"/)
   assert.doesNotMatch(phoneFields[0], /\bdisabled=""/)
   assert.match(phoneHtml, /<form[^>]*action="\/akun\/tindakan\/telepon"[^>]*method="post"/)
-  assert.match(phoneHtml, /<button[^>]*type="submit"[^>]*>Simpan nomor<\/button>/)
+  assert.match(phoneHtml, /<button[^>]*type="submit"[^>]*>Simpan nomor<svg/)
 
   const savedPhone = await post('/akun/tindakan/telepon', { nomor: '0812 3456 7890' }, cookie)
   assert.equal(savedPhone.status, 303)
-  assert.equal(savedPhone.headers.get('location'), '/akun?pesan=teleponTersimpan#hasil-akun')
+  assert.equal(savedPhone.headers.get('location'), `${phone}?pesan=teleponTersimpan`)
+  const saved = await (await get(savedPhone.headers.get('location'), headers)).text()
+  assert.match(saved, /data-art="Simpan"[^]*Nomor tersimpan[^]*Kelola nomor/)
+  assert.doesNotMatch(saved, /Pengajuan terbaru|0812 3456 7890/)
+  const editPhone = await (await get(phone, headers)).text()
+  assert.match(editPhone, /•••• 7890/)
+  assert.doesNotMatch(editPhone, /0812 3456 7890/)
+  assert.doesNotMatch(await (await get('/akun?pesan=teleponTersimpan', headers)).text(), /data-art="Simpan"|Nomor telepon diperbarui/)
   const accountWithPhone = await (await get('/akun', headers)).text()
   assert.match(accountWithPhone, /Nomor telepon/)
   assert.match(accountWithPhone, /•••• 7890/)
@@ -299,7 +306,8 @@ test('FigCraft build preserves verified access and changes only the password', p
   const removal = '/akun/tindakan/hapus-telepon'
   assert.equal((await post(removal, {}, cookie)).headers.get('location'), '/akun/kelola/telepon?pesan=konfirmasiHapus')
   assert.match(await (await get(phone, headers)).text(), /Hapus nomor/)
-  assert.equal((await post(removal, { konfirmasi: 'hapus' }, cookie)).headers.get('location'), '/akun?pesan=teleponDihapus#hasil-akun')
+  assert.equal((await post(removal, { konfirmasi: 'hapus' }, cookie)).headers.get('location'), `${phone}?pesan=teleponDihapus`)
+  assert.match(await (await get(`${phone}?pesan=teleponDihapus`, headers)).text(), /data-art="Hapus"[^]*Nomor sudah dihapus/)
   assert.doesNotMatch(await (await get(phone, headers)).text(), /Hapus nomor|value="0812 3456 7890"/)
 
   const aspirationSent = await post('/akun/tindakan/aspirasi', { identitas: 'tanpa-nama', pesan: 'Saran uji' }, cookie)
@@ -324,7 +332,7 @@ test('FigCraft build preserves verified access and changes only the password', p
     assert.doesNotMatch(field, /\bdisabled=""/)
     assert.match(field, /\bname="(?:current|next|confirm)"/)
   }
-  assert.match(passwordHtml, /<button[^>]*>Simpan kata sandi<\/button>/)
+  assert.match(passwordHtml, /<button[^>]*>Simpan kata sandi<svg/)
 
   const short = await post('/akun/tindakan/sandi', { current: '012345', next: '1234567', confirm: '1234567' }, cookie)
   assert.equal(short.headers.get('location'), '/akun/kelola/sandi?pesan=sandiPendek')
@@ -334,10 +342,10 @@ test('FigCraft build preserves verified access and changes only the password', p
   assert.equal(wrongCurrent.headers.get('location'), '/akun/kelola/sandi?pesan=sandiLama')
   const changed = await post('/akun/tindakan/sandi', { current: '012345', next: 'SandiBaru123', confirm: 'SandiBaru123' }, cookie)
   assert.equal(changed.status, 303)
-  assert.equal(changed.headers.get('location'), '/akun?pesan=sandiBerubah#hasil-akun')
-  const afterChange = await get('/akun?pesan=sandiBerubah', headers)
+  assert.equal(changed.headers.get('location'), `${password}?pesan=sandiBerubah`)
+  const afterChange = await get(`${password}?pesan=sandiBerubah`, headers)
   assert.equal(afterChange.status, 200)
-  assert.match(await afterChange.text(), /Kata sandi diperbarui\./)
+  assert.match(await afterChange.text(), /data-art="Sandi"[^]*Kata sandi tersimpan/)
   assert.equal((await get('/akun/kelola/lain', headers)).status, 404)
 
   for (const path of protectedPaths) {

@@ -1,6 +1,5 @@
 import { PortalIcon } from '../portal-icons'
-import Link from 'next/link'
-import { MotionArt } from '../motion-art'
+import { ResultCard } from '../result-card'
 import site from '../site.module.css'
 import styles from './preview.module.css'
 
@@ -17,15 +16,9 @@ export function AspirasiPreview({ accountName, sent, failed }: {
   failed: boolean
 }) {
   if (sent) {
-    return (
-      <main id="konten" data-aspirasi-preview tabIndex={-1} className={`${site.container} ${styles.received}`}>
-        <MotionArt kind="Aspirasi" />
-        <h1 tabIndex={-1}>Aspirasi terkirim</h1>
-        <p>Pesanmu sudah disimpan dan akan dibaca petugas sekolah.</p>
-        <a className={styles.another} href="/aspirasi">Kirim aspirasi lain</a>
-        <Link className={site.textLink} href="/" prefetch={false}>Kembali ke Beranda</Link>
-      </main>
-    )
+    return <ResultCard kind="Aspirasi" title="Aspirasi terkirim" href="/aspirasi" action="Kirim aspirasi lain">
+      Petugas sekolah akan membaca pesanmu. Tidak perlu mengirim ulang.
+    </ResultCard>
   }
 
   return (

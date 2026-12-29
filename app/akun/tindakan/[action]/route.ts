@@ -94,7 +94,7 @@ async function handleAction(request: NextRequest, { params }: { params: Promise<
       if (next !== confirm) return back('sandiBeda')
       if (next === current) return back('sandiSama')
       const result = await requestStudentAuth(config, { action: 'password', session, current, next })
-      if (result.status === 'ok') return go(`${account}?pesan=sandiBerubah`)
+      if (result.status === 'ok') return back('sandiBerubah')
       if (result.status === 'invalid') return go(`${account}?pesan=sessionEnded`)
       const message = result.status === 'wrong-password' ? 'sandiLama'
         : result.status === 'invalid-fields' ? 'sandiTidakBerlaku'
@@ -112,7 +112,7 @@ async function handleAction(request: NextRequest, { params }: { params: Promise<
       if (!remove && !isPhone(value)) return response(303, '/akun/kelola/telepon?pesan=teleponTidakBerlaku')
       const result = await requestStudentAuth(config, remove ? { action: 'remove-phone', session, confirmed: true }
         : { action: 'phone', session, value })
-      if (result.status === 'ok') return go(`${account}?pesan=${remove ? 'teleponDihapus' : 'teleponTersimpan'}`)
+      if (result.status === 'ok') return response(303, `/akun/kelola/telepon?pesan=${remove ? 'teleponDihapus' : 'teleponTersimpan'}`)
       if (result.status === 'invalid') return go(`${account}?pesan=sessionEnded`)
       const message = result.status === 'limited' ? 'teleponTerbatas' : remove ? 'hapusGagal' : 'teleponGagal'
       return response(303, `/akun/kelola/telepon?pesan=${message}`)

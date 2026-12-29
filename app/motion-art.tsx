@@ -2,7 +2,7 @@ import styles from './motion-art.module.css'
 
 type Kind = 'Piala' | 'Tanggal' | 'Aspirasi' | 'Pengajuan' | 'Izin' | 'Sandi' | 'Simpan' | 'Hapus' | 'Koneksi'
 
-export function MotionArt({kind, date}: {kind: Kind; date?: string}) {
+export function MotionArt({kind, date, maskedPhone}: {kind: Kind; date?: string; maskedPhone?: string}) {
   const [day, month] = date?.split(' ') ?? []
   const letter = kind === 'Aspirasi' || kind === 'Pengajuan'
   const seal = kind === 'Sandi' || kind === 'Simpan' || kind === 'Izin'
@@ -56,9 +56,10 @@ export function MotionArt({kind, date}: {kind: Kind; date?: string}) {
       <rect x="84" y="21" width="102" height="174" rx="19"/><rect x="91" y="28" width="88" height="160" rx="13" fill="white"/>
       <path d="M116 37h38" stroke="#144647" strokeWidth="5"/><circle cx="135" cy="74" r="20" fill="#a7e2ce"/>
       <circle cx="135" cy="68" r="7"/><rect x="122" y="77" width="26" height="12" rx="6"/>
-      <path d="M103 116h64M112 128h46M117 176h36" stroke="#d2e9e4" strokeWidth="5"/>
+      <rect x="117" y="174" width="36" height="4" rx="2" fill="#a7e2ce"/>
+      {kind === 'Hapus' && <path d="M103 116h64M112 128h46" stroke="#d2e9e4" strokeWidth="5"/>}
       <g className={kind === 'Hapus' ? styles.remove : styles.save}>
-        <rect x="63" y="107" width="144" height="42" rx="12" fill="#107568"/><text x="135" y="134" fill="white" fontSize="19">••••  ••••</text>
+        <rect x="63" y="107" width="144" height="42" rx="12" fill="#107568"/><text x="135" y="134" fill="white" fontSize="19">{maskedPhone ?? '••••  ••••'}</text>
       </g>
       {kind === 'Hapus' && <g className={styles.stamp}><rect x="189" y="139" width="36" height="42" rx="7"/><path d="M188 134h38M202 128h10" stroke="#144647" strokeWidth="6"/><path d="M201 150v19M212 150v19" stroke="white" strokeWidth="4"/></g>}
     </>}

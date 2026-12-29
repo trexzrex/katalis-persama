@@ -1,73 +1,66 @@
-.manage {
-  display: grid;
-  align-content: start;
-  gap: 1rem;
-  inline-size: min(100% - var(--gutter) * 2, 32rem);
-  margin-inline: auto;
-  padding-block: 1rem 2rem;
+.manage {width:min(1072px,100% - 32px);margin:36px auto 64px;display:grid;gap:20px;color:#144647}
+.manage + footer {display:none}
+.back {justify-self:start;display:flex;align-items:center;min-height:44px;font:700 16px/1.5 var(--font-heading);text-decoration:none}
+.back:hover {text-decoration:underline}
+.panel {width:min(536px,100%);min-width:0;margin:auto;position:relative;background:white;border-radius:20px;padding:28px 36px 40px}
+.panel h1 {font-size:27px;line-height:1.5;margin-bottom:31px}
+.panel h2 {font-size:17px;line-height:1.5}
+.panel p:not([data-tone]) {font-size:14px;line-height:1.3;color:#405e5b}
+.panel [data-tone] {margin-bottom:16px}
+.panel label {font:700 15px/24px var(--font-heading)}
+.panel form > div:has(input) {gap:8px;min-width:0}
+.panel input:not([type=checkbox]) {min-width:0;min-height:52px;border:1px solid #c2d9d4;border-radius:12px;padding:10px 16px}
+.panel input::placeholder {color:#526d68;font-size:14px}
+.panel button {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:10px 20px;width:100%;border:none;border-radius:12px;background:#144647;color:white;font:700 16px/1.4 var(--font-heading);cursor:pointer}
+.panel button:hover {filter:brightness(1.1)}
+.panel button[data-pending] svg {display:none}
+.phoneCard > p:not(.stored) {margin-top:28px}
+.privacy {margin:30px 0 26px}
+.privacy p {margin-top:10px;max-width:46ch}
+.panel .privacy p,.panel .remove p {font-size:15px}
+.manage[data-stored] .panel {padding:28px 32px 30px}
+.manage[data-stored] h1 {font-size:25px;margin-bottom:18px}
+.panel p.stored {font-size:16px;margin-bottom:27px}
+.stored ~ div input::placeholder {color:transparent}
+.manage[data-stored] .phoneCard button {margin-top:32px}
+.remove {border-top:1px solid #d6e6e2;margin-top:28px;padding-top:31px}
+.remove h2 {font-size:19px;margin-bottom:15px}
+.remove label {display:flex;align-items:center;gap:14px;min-height:44px;margin:20px 0;font:600 15px/1.4 var(--font-body);cursor:pointer}
+.remove input {width:22px;height:22px;accent-color:#144647;margin:0}
+.remove button,.passwordCard button {background:#be283f}
+.remove:not(:has(:checked)) button {background:#80535b;cursor:not-allowed}
+.passwordField + .passwordField {margin-top:32px}
+.passwordCard p {margin-top:16px}
+.passwordCard button {margin-top:32px}
+.passwordCard .help {position:absolute;top:100%;left:36px}
+.mobile {display:none}
+@media(min-width:768px){
+  .manage[data-stored] .back {position:absolute}
+  .manage[data-stored] {margin-top:60px}
+  .privacy {margin-bottom:44px}
+  .panel .privacy p {max-width:370px}
 }
-
-.manage[data-account-manage='telepon'] { inline-size: min(100% - var(--gutter) * 2, 44rem); }
-.header { display: grid; justify-items: start; gap: .375rem; }
-.header h1 {
-  font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.5rem);
-  line-height: 1.2;
-  letter-spacing: -.025em;
-}
-.manage[data-account-manage='telepon'] .header h1 { font-size: clamp(1.75rem, 1.55rem + .65vw, 2rem); }
-.back { font-size: .9375rem; }
-.back svg { flex: none; inline-size: 1rem; block-size: 1rem; }
-.manage[data-account-manage='telepon'] .back { text-decoration: none; }
-
-.card {
-  padding: .9375rem;
-  border: 1px solid var(--color-line);
-  border-radius: .875rem;
-  background: var(--color-white);
-  min-inline-size: 0;
-}
-.cardHeading { display: grid; gap: .375rem; }
-.cardHeading h2 { font-size: 1.25rem; line-height: 1.2; }
-.cardHeading p { color: var(--color-muted); font-size: .875rem; }
-.phoneCard { margin-block-start: .5rem; gap: .5rem; }
-.phoneField { margin-block-start: 1.5625rem; }
-.card label { font-size: .875rem; }
-.card input:disabled { background: var(--color-surface); opacity: 1; }
-.card input::placeholder { color: var(--color-muted); }
-.card .phoneField input { border-radius: .625rem; }
-.card .passwordField input { min-block-size: 2.75rem; padding-block: .5rem; }
-.passwordField input::placeholder { font-size: .875rem; }
-.caption { display: grid; gap: .25rem; color: var(--color-muted); font-size: .8125rem; }
-
-.passwordCard { gap: 1rem; padding: 1rem; }
-.passwordCard label { font-size: .9375rem; }
-.card button:disabled { cursor: not-allowed; }
-.card .tealButton:disabled {
-  --button-color: var(--color-prestige);
-  --button-surface: var(--color-tint);
-  border-color: var(--color-line);
-}
-.card .rubyButton:disabled {
-  --button-color: var(--color-ruby-active);
-  --button-surface: var(--color-error-surface);
-  border-color: color-mix(in srgb, var(--color-ruby) 25%, var(--color-white));
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .manage[data-account-manage='telepon'] .back:hover { text-decoration: underline; }
-}
-
-@media (max-width: 359px) {
-  .phoneField { margin-block-start: .625rem; }
-}
-
-@media (min-width: 390px) and (max-width: 899px) {
-  .cardHeading h2 { font-size: 1.375rem; }
-}
-
-@media (min-width: 900px) {
-  .manage { padding-block-start: 1.375rem; }
-  .header { gap: .75rem; }
-  .manage[data-account-manage='telepon'] { padding-block-start: 1.5rem; }
-  .phoneCard { margin-block-start: .3125rem; }
+@media(min-width:768px) and (max-width:899px){.manage[data-stored] .back {position:static}}
+@media(max-width:767px){
+  .manage {width:min(100% - 32px,448px);margin:27px auto 28px;gap:20px}
+  .back {order:2;margin-left:8px}
+  .panel,.manage[data-stored] .panel {background:none;padding:0}
+  .panel h1,.manage[data-stored] h1 {font-size:clamp(20px,6.15vw,24px);margin:0 8px 28px}
+  .mobile {display:block}
+  .desktop,.stored {display:none}
+  .stored ~ div input::placeholder {color:#405e5b}
+  .panel form {background:white;border-radius:20px;padding:24px 20px 28px}
+  .phoneCard > p:not(.stored) {margin-top:20px}
+  .privacy {border-top:1px solid #d6e6e2;margin:25px 0 30px;padding-top:18px}
+  .privacy h2 {font-size:16px}
+  .panel .privacy p {font-size:14px;margin-top:8px}
+  .panel button {font-size:15px}
+  .manage[data-stored] .phoneCard {padding-block:32px 44px}
+  .manage[data-stored] h1 {font-size:25px;margin-bottom:22px}
+  .manage[data-stored] .phoneCard button {margin-top:40px}
+  .panel .remove {margin-top:24px;border:none;padding-block:28px 32px}
+  .remove label {margin:24px 0 30px}
+  .passwordCard .help {position:static;margin-top:10px}
+  .passwordCard p {margin-top:26px}
+  .passwordCard button {margin-top:14px}
 }
